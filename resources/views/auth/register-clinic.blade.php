@@ -33,7 +33,7 @@
 
                 <p class="text-center mt-4 text-base sm:text-lg text-slate-600 max-w-5xl mx-auto lg:mx-0">
                     Registra tu clínica en <span class="text-lg font-black text-slate-900 tracking-tight">
-                        Open<span class="text-indigo-600">Doctor</span><span class="text-emerald-500">Online</span></span>. Permite que los pacientes encuentren tu centro, agenden citas en línea y conozcan a tu equipo de especialistas.
+                        Open<span class="text-indigo-600">Doctor</span><span class="text-emerald-700">Online</span></span>. Permite que los pacientes encuentren tu centro, agenden citas en línea y conozcan a tu equipo de especialistas.
                 </p>
             </div>
 

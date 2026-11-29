@@ -3,7 +3,7 @@
     meta_description="Agenda citas médicas en línea con especialistas en {{ ucwords(str_replace('-', ' ', request('specialty'))) }}. Telemedicina y consulta presencial disponible."
     keywords="citas médicas en línea, citas médicas, {{ ucwords(str_replace('-', ' ', request('specialty'))) }}, telemedicina, especialistas médicos, consulta médica"
 >
-    <main class="max-w-7xl mx-auto px-4 py-8 mt-5">
+    <main class="max-w-7xl mx-auto px-4 py-8">
 
         @if($showingSuggestions)
             <!-- 🚨 BANNER DE ALTO CONTRASTE CON CIERRE REACTIVO LOCAL EN ALPINE.JS -->
@@ -66,13 +66,9 @@
                 <button type="button" @click="show = false" class="text-red-400 hover:text-red-600 font-black text-sm px-2">×</button>
             </div>
         @endif
-        
-        <!-- BARRA DE FILTROS NATIVA (INMUNE A LIVEWIRE) -->
-         <div class="bg-white border-gray-100 dark:border-gray-700 rounded-2xl p-5 my-5">
-        <x-medical-search-bar :specialties="$specialties" :cities="$cities" :showCity="$physicalLocationsFound" :symptoms="$symptoms" />
-        </div>
+                
         <!-- ENCABEZADO DE RESULTADOS ESTILIZADO -->
-        <div class="mt-12 mb-8 bg-white border border-slate-150/60 rounded-3xl shadow-sm overflow-hidden animate-fade-in">
+        <div class="my-5 bg-white border border-slate-150/60 rounded-3xl shadow-sm overflow-hidden animate-fade-in">
             <div class="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-50">
                 <div class="flex items-center gap-3">
                     <div class="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl shadow-inner border border-indigo-100/40 flex-shrink-0">
@@ -135,6 +131,11 @@
                 @endif
             @endif
         </div>
+
+        <!-- BARRA DE FILTROS NATIVA (INMUNE A LIVEWIRE) -->
+        <div class="bg-white border-gray-100 dark:border-gray-700 rounded-2xl p-5 my-5">
+        <x-medical-search-bar :specialties="$specialties" :cities="$cities" :showCity="$physicalLocationsFound" :symptoms="$symptoms" :collapsible="true" />
+        </div>        
 
         <!-- CONTENEDOR GRID DE TARJETAS -->
         <div x-data="{ redirecting: false }" class="space-y-6">
@@ -445,7 +446,7 @@
                 <div class="max-w-lg space-y-2">
                     <h2 class="text-lg font-black text-slate-800 dark:text-white tracking-tight">
                         Especialista no disponible aún en <span class="text-lg font-black text-slate-900 tracking-tight">
-                    Open<span class="text-indigo-600">Doctor</span><span class="text-emerald-500">Online</span></span>
+                    Open<span class="text-indigo-600">Doctor</span><span class="text-emerald-700">Online</span></span>
                     </h2>
                     <p class="text-md text-slate-500 leading-relaxed dark:text-gray-400">
                         Estamos en pleno lanzamiento. El especialista que buscas aún está configurando su agenda, pero puedes agendar con un médico general disponible ahora mismo.

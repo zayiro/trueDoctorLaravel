@@ -97,7 +97,7 @@
 
                         <!-- Módulo Informativo Integrado en la estructura -->
                         <div class="space-y-3 pt-6">
-                            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">¿Cómo funciona la teleconsulta?</h3>
+                            <h3 class="text-xs font-bold text-slate-600 uppercase tracking-wider">¿Cómo funciona la teleconsulta?</h3>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div class="flex items-start gap-3 bg-white p-3 rounded-xl border border-slate-100 shadow-sm">
                                     <svg class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
@@ -123,7 +123,7 @@
                         <div class="relative w-full max-w-sm md:max-w-none group">
                             <!-- Efecto sutil de brillo perimetral en la imagen al hacer hover -->
                             <div class="absolute inset-0 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-2xl opacity-0 group-hover:opacity-5 transition-opacity duration-300"></div>
-                            <img src="{{ asset('images/telemedicina.png') }}" 
+                            <img src="{{ asset('images/telemedicina.webp') }}" width="1164" height="437" 
                                 alt="Doctora realizando consulta médica virtual por videollamada en plataforma OpenDoctor" 
                                 loading="lazy"
                                 class="w-full h-auto rounded-2xl shadow-[0_10px_35px_rgba(0,0,0,0.03)] border border-slate-200/60 object-cover transform group-hover:scale-[1.01] transition-all duration-300">
@@ -163,7 +163,7 @@
                         </p>
                         <!-- Grid de Estudios Soportados (UI Limpia) -->
                         <div class="space-y-4 pt-5 border-t border-slate-100">
-                            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Estudios Soportados</h3>
+                            <h3 class="text-xs font-bold text-slate-600 uppercase tracking-wider">Estudios Soportados</h3>
                             
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <!-- 1. Laboratorio -->
@@ -173,7 +173,7 @@
                                     </div>
                                     <div>
                                         <p class="text-slate-800 text-sm font-semibold">Laboratorio</p>
-                                        <p class="text-[11px] text-slate-400">Sangre, orina y bioquímica</p>
+                                        <p class="text-[11px] text-slate-600">Sangre, orina y bioquímica</p>
                                     </div>
                                 </div>
 
@@ -184,7 +184,7 @@
                                     </div>
                                     <div>
                                         <p class="text-slate-800 text-sm font-semibold">Radiografía</p>
-                                        <p class="text-[11px] text-slate-400">Placas Rayos X convencionales</p>
+                                        <p class="text-[11px] text-slate-600">Placas Rayos X convencionales</p>
                                     </div>
                                 </div>
 
@@ -195,7 +195,7 @@
                                     </div>
                                     <div>
                                         <p class="text-slate-800 text-sm font-semibold">Ecografía</p>
-                                        <p class="text-[11px] text-slate-400">Ultrasonido y Doppler</p>
+                                        <p class="text-[11px] text-slate-600">Ultrasonido y Doppler</p>
                                     </div>
                                 </div>
 
@@ -206,7 +206,7 @@
                                     </div>
                                     <div>
                                         <p class="text-slate-800 text-sm font-semibold">Tomografía</p>
-                                        <p class="text-[11px] text-slate-400">Estudios seriados (TAC)</p>
+                                        <p class="text-[11px] text-slate-600">Estudios seriados (TAC)</p>
                                     </div>
                                 </div>
 
@@ -217,7 +217,7 @@
                                     </div>
                                     <div>
                                         <p class="text-slate-800 text-sm font-semibold">Resonancia</p>
-                                        <p class="text-[11px] text-slate-400">RMN de alta definición</p>
+                                        <p class="text-[11px] text-slate-600">RMN de alta definición</p>
                                     </div>
                                 </div>
 
@@ -228,7 +228,7 @@
                                     </div>
                                     <div>
                                         <p class="text-slate-800 text-sm font-semibold">DICOM</p>
-                                        <p class="text-[11px] text-slate-400">Archivos médicos (.dcm)</p>
+                                        <p class="text-[11px] text-slate-600">Archivos médicos (.dcm)</p>
                                     </div>
                                 </div>
                             </div>
@@ -239,7 +239,7 @@
                         <!-- Tarjeta Blanca de Acción -->
                         <div class="w-full bg-white rounded-2xl border border-slate-200/60 p-6 md:p-8 text-center space-y-6">
                             <div class="space-y-1">
-                                <p class="text-xs uppercase tracking-wider font-bold text-slate-400">Procesador Inteligente</p>
+                                <p class="text-xs uppercase tracking-wider font-bold text-slate-600">Procesador Inteligente</p>
                                 <h3 class="text-slate-800 font-extrabold text-lg">¿Listo para comenzar?</h3>
                             </div>
 
@@ -273,7 +273,7 @@
                             </a>
 
                             <div class="pt-3 border-t border-slate-200">
-                                <p class="text-[11px] text-slate-400 leading-normal">
+                                <p class="text-[11px] text-slate-600 leading-normal">
                                     Tu privacidad está asegurada. Cumplimos con estándares estrictos de protección de datos de salud.
                                 </p>
                             </div>
@@ -404,7 +404,7 @@
                 
                 <p class="mt-4 text-base sm:text-lg text-slate-600 max-w-2xl mx-auto lg:mx-0">
                 Únete al directorio de especialistas de <span class="text-lg font-black text-slate-900 tracking-tight">
-                    Open<span class="text-indigo-600">Doctor</span><span class="text-emerald-500">Online</span></span>. Permite que cientos de pacientes encuentren tu perfil, agenden citas en línea y conozcan tu trayectoria profesional.
+                    Open<span class="text-indigo-600">Doctor</span><span class="text-emerald-700">Online</span></span>. Permite que cientos de pacientes encuentren tu perfil, agenden citas en línea y conozcan tu trayectoria profesional.
                 </p>
 
                 <!-- Lista de Beneficios con Heroicons -->
@@ -476,7 +476,7 @@
                 <!-- Contenedor de Imagen -->
                 <div class="relative overflow-hidden transform lg:rotate-1 hover:rotate-0 transition duration-300">
                 <img 
-                    src="{{ asset('images/professional-directory-register-medical.png') }}" 
+                    src="{{ asset('images/professional-directory-register-medical.webp') }}" 
                     alt="Médico especialista registrándose en plataforma OpenDoctor para gestionar citas médicas en línea" 
                     class="h-[350px] w-full object-cover sm:h-[450px] md:w-[500px]"
                     style="mask-image: linear-gradient(to bottom, black 75%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, black 75%, transparent 100%);"

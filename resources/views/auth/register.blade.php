@@ -17,7 +17,7 @@
                     
                     <p class="text-center mt-4 text-base sm:text-lg text-slate-600 max-w-5xl mx-auto lg:mx-0">
                         Encuentra al especialista ideal en <span class="text-lg font-black text-slate-900 tracking-tight">
-                        Open<span class="text-indigo-600">Doctor</span><span class="text-emerald-500">Online</span></span>. Explora perfiles de cientos de médicos, conoce su trayectoria profesional y agenda tu cita en línea de forma rápida y segura.<span class="text-lg font-black text-slate-900 tracking-tight">                        
+                        Open<span class="text-indigo-600">Doctor</span><span class="text-emerald-700">Online</span></span>. Explora perfiles de cientos de médicos, conoce su trayectoria profesional y agenda tu cita en línea de forma rápida y segura.<span class="text-lg font-black text-slate-900 tracking-tight">                        
                     </p>
             </div>
             <div class="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center">

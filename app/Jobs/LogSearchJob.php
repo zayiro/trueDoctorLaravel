@@ -60,6 +60,11 @@ class LogSearchJob implements ShouldQueue
             return;
         }
 
+        // busquedaslimpias: solo cuentan especialidades que existen en el catálogo (descarta sondeos y texto basura).
+        if (!\App\Models\Specialty::where('slug', $specialtySlug)->exists()) {
+            return;
+        }
+
         // Ciudad buscada (la que eligió el visitante). Un número suelto es un código sin resolver: no sirve.
         $city = trim((string) $this->city);
         if ($city !== '' && ctype_digit($city)) {
@@ -81,6 +86,11 @@ class LogSearchJob implements ShouldQueue
         }
 
         $citySlug = Str::slug($city !== '' ? $city : (string) ($geo->city ?? '')) ?: 'unknown';
+
+        // busquedaslimpias-ciudad: una «ciudad» con palabras de SQL, demasiado larga o con cadenas de dígitos es un sondeo: no se cuenta.
+        if (strlen($citySlug) > 60 || preg_match('/(union|select|order-by|varchar|sleep|benchmark|waitfor|information-schema)|^(and|or)-|[0-9]{8,}/', $citySlug)) {
+            return;
+        }
         $countryName = $country !== '' ? $country : (string) ($geo->country ?? 'Unknown');
 
         // La misma persona repitiendo la misma búsqueda en una hora cuenta una sola vez.

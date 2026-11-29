@@ -8,7 +8,7 @@
     .hc-ai{background:#f1f5f9;color:#334155;border-bottom-left-radius:.3rem}
     .hc-report{border:1px dashed #93c5fd;background:#eff6ff;border-radius:.75rem;padding:.65rem .8rem;font-size:.78rem;color:#1e3a8a;line-height:1.4}
     .hc-report strong{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.15rem}
-    .hc-cap{text-align:center;font-size:.7rem;color:#94a3b8;margin-top:.6rem}
+    .hc-cap{text-align:center;font-size:.7rem;color:#475569;margin-top:.6rem}
 </style>
 
 <!-- Chat de Salud con IA -->

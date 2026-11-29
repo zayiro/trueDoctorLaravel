@@ -3,10 +3,67 @@
     'cities',
     'symptoms',
     'showCity' => true,
+    'collapsible' => false,
 ])
 
+@php
+    // Resumen de la búsqueda activa (solo se usa cuando collapsible = true)
+    $currentSpecialtySlug = request('specialty');
+    $currentSpecialtyName = null;
+    if (filled($currentSpecialtySlug)) {
+        $currentSpecialtyName = collect($specialties)->firstWhere('slug', $currentSpecialtySlug)?->name
+            ?? ucwords(str_replace('-', ' ', $currentSpecialtySlug));
+    }
+    $currentCityName = request('city_name');
+
+    $hasActiveSearch = filled($currentSpecialtyName) || filled($currentCityName);
+    $useCollapsible  = $collapsible && $hasActiveSearch;
+    $startCollapsed  = $useCollapsible;
+@endphp
+
 <!-- BARRA DE BÚSQUEDA CON TABS RESPONSIVOS -->
-<div x-data="{ activeTab: 'specialty' }">
+<div x-data="{ activeTab: 'specialty', expanded: {{ $startCollapsed ? 'false' : 'true' }} }">
+
+    @if($useCollapsible)
+    <!-- 🔽 RESUMEN COMPACTO DE LA BÚSQUEDA (toca para expandir/ocultar) -->
+    <button type="button"
+        @click="expanded = !expanded"
+        :aria-expanded="expanded.toString()"
+        class="w-full flex items-center justify-between gap-3 bg-slate-50 hover:bg-slate-100 border border-slate-200/70 rounded-2xl px-4 py-3 text-left transition"
+        :class="expanded ? 'mb-5' : ''">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="p-2 bg-blue-50 text-blue-600 rounded-xl flex-shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.604 10.604z" /></svg>
+            </div>
+            <div class="min-w-0">
+                @if(filled($currentSpecialtyName))
+                    <p class="text-sm text-slate-700 truncate">
+                        <span class="text-xs font-black text-slate-600 uppercase tracking-wider">Especialidad:</span>
+                        <span class="font-bold">{{ $currentSpecialtyName }}</span>
+                    </p>
+                @endif
+                @if(filled($currentCityName))
+                    <p class="text-sm text-slate-700 truncate">
+                        <span class="text-xs font-black text-slate-600 uppercase tracking-wider">Ciudad:</span>
+                        <span class="font-bold">{{ $currentCityName }}</span>
+                    </p>
+                @endif
+                <p class="text-[11px] font-bold text-blue-600 mt-0.5" x-text="expanded ? 'Ocultar buscador' : 'Cambiar búsqueda'">Cambiar búsqueda</p>
+            </div>
+        </div>
+        <svg class="w-5 h-5 text-slate-500 flex-shrink-0 transition-transform duration-200" :class="expanded ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+    </button>
+    @endif
+
+    <!-- CONTENIDO COMPLETO DEL BUSCADOR -->
+    <div x-show="expanded"
+        x-transition:enter="transition ease-out duration-200"
+        x-transition:enter-start="opacity-0 -translate-y-2"
+        x-transition:enter-end="opacity-100 translate-y-0"
+        x-transition:leave="transition ease-in duration-150"
+        x-transition:leave-start="opacity-100 translate-y-0"
+        x-transition:leave-end="opacity-0 -translate-y-2"
+        @if($startCollapsed) style="display: none;" @endif>
     
     <!-- Pestañas de Navegación (Mobile y Desktop) -->
     <div class="flex gap-0 border-b border-slate-200 mb-6 overflow-x-auto">
@@ -60,7 +117,7 @@
                 x-on:keydown.escape="closeDropdown()"
             >
                 <input type="hidden" name="specialty" :value="selectedSlug">
-                <label for="specialty" class="block text-xs font-black text-slate-400 uppercase ml-1 mb-1 tracking-wider">Especialidad Médica</label>
+                <label for="specialty" class="block text-xs font-black text-slate-600 uppercase ml-1 mb-1 tracking-wider">Especialidad Médica</label>
                 
                 <div class="relative">
                     <input 
@@ -82,10 +139,10 @@
                     </div>
 
                     <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
-                        <button type="button" x-show="searchQuery.length > 0" x-on:click="clearSelection()" class="text-slate-400 hover:text-slate-600 focus:outline-none p-1 rounded-full hover:bg-slate-200/50">
+                        <button type="button" aria-label="Limpiar selección" x-show="searchQuery.length > 0" x-on:click="clearSelection()" class="text-slate-400 hover:text-slate-600 focus:outline-none p-1 rounded-full hover:bg-slate-200/50">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                         </button>
-                        <button type="button" x-show="searchQuery.length === 0" x-on:click="toggleDropdown()" class="text-slate-400 hover:text-slate-600 focus:outline-none p-1">
+                        <button type="button" aria-label="Abrir lista de opciones" x-show="searchQuery.length === 0" x-on:click="toggleDropdown()" class="text-slate-400 hover:text-slate-600 focus:outline-none p-1">
                             <svg class="w-4 h-4 transition-transform duration-250" :class="isOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
                         </button>
                     </div>
@@ -117,7 +174,7 @@
                 <input type="hidden" name="city_name" :value="selectedCity.name || ''" />
                 <input type="hidden" name="city_countryName" :value="selectedCity.countryName || ''" />
                 
-                <label for="city" class="block text-xs font-black text-slate-400 uppercase ml-1 mb-1 tracking-wider">En qué ciudad?</label>
+                <label for="city" class="block text-xs font-black text-slate-600 uppercase ml-1 mb-1 tracking-wider">En qué ciudad?</label>
                 
                 <div class="relative">
                     <input 
@@ -143,12 +200,12 @@
                     <!-- Botoneras de control integradas (Derecha) -->
                     <div class="absolute inset-y-0 right-0 pr-2 flex items-center gap-0.5">
                         <!-- Limpiar selección -->
-                        <button type="button" x-show="searchQuery.length > 0" x-on:click="clearSelection()" class="text-slate-400 hover:text-slate-600 focus:outline-none p-1 rounded-full hover:bg-slate-200/50">
+                        <button type="button" aria-label="Limpiar selección" x-show="searchQuery.length > 0" x-on:click="clearSelection()" class="text-slate-400 hover:text-slate-600 focus:outline-none p-1 rounded-full hover:bg-slate-200/50">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                         </button>
                         
                         <!-- Desplegar por defecto si está vacío -->
-                        <button type="button" x-show="searchQuery.length === 0" x-on:click="toggleDropdown()" class="text-slate-400 hover:text-slate-600 focus:outline-none p-1">
+                        <button type="button" aria-label="Abrir lista de opciones" x-show="searchQuery.length === 0" x-on:click="toggleDropdown()" class="text-slate-400 hover:text-slate-600 focus:outline-none p-1">
                             <svg class="w-4 h-4 transition-transform duration-250" :class="isOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
                         </button>
                     </div>
@@ -214,7 +271,7 @@
             @restore-booking-buttons.window="loading = false">
                         
             <div class="flex-1 min-w-[200px] relative">                
-                <label for="symptom" class="block text-xs font-black text-slate-400 uppercase ml-1 mb-1 tracking-wider">¿Qué síntomas tienes?</label>
+                <label for="symptom" class="block text-xs font-black text-slate-600 uppercase ml-1 mb-1 tracking-wider">¿Qué síntomas tienes?</label>
                 <div class="relative">                    
                     <input type="search" 
                     name="symptom" 
@@ -254,6 +311,8 @@
     
     <!-- Muestra el componente de doctores cerca a mi -->
     <div class=""><x-nearby-doctors-trigger :radius="50" /></div>
+    </div>
+    <!-- /CONTENIDO COMPLETO DEL BUSCADOR -->
 </div>
 <script>
     window.handleSearchSubmit = function(event) {

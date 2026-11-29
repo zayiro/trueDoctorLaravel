@@ -51,12 +51,9 @@
 
                 {{-- Subtítulo con buen ancho en móvil --}}
                 <p class="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">
-                    <template x-if="state === 'ready' && doctors.length > 0">
-                        <span class="text-blue-600 font-medium" x-text="`${doctors.length} especialista(s) encontrados cerca de tu ubicación`"></span>
-                    </template>
-                    <template x-if="state !== 'ready' || doctors.length === 0">
-                        <span>Explora consultorios disponibles en tu zona en el mapa</span>
-                    </template>
+                    {{-- rendimiento4: el texto por defecto viene ya en el HTML (sin esperar a Alpine) para que la tarjeta no cambie de tamaño al cargar --}}
+                    <span x-show="state !== 'ready' || doctors.length === 0">Explora consultorios disponibles en tu zona en el mapa</span>
+                    <span x-cloak x-show="state === 'ready' && doctors.length > 0" class="text-blue-600 font-medium" x-text="`${doctors.length} especialista(s) encontrados cerca de tu ubicación`"></span>
                 </p>
 
                 {{-- Barra inferior exclusiva de Móvil: Badge + Acción clara --}}

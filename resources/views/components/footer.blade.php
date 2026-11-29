@@ -6,8 +6,8 @@
         .od-footer-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:32px 24px; }
         .od-footer-brand { grid-column:1 / -1; }
         .od-footer-logo { font-size:1.25rem; font-weight:900; letter-spacing:-0.02em; color:#0f172a; }
-        .od-footer-logo .d { color:#4f46e5; } .od-footer-logo .o { color:#10b981; }
-        .od-footer-tag { margin:8px 0 14px; font-size:.8125rem; line-height:1.5; color:#94a3b8; max-width:22rem; }
+        .od-footer-logo .d { color:#4f46e5; } .od-footer-logo .o { color:#047857; }
+        .od-footer-tag { margin:8px 0 14px; font-size:.8125rem; line-height:1.5; color:#64748b; max-width:22rem; }
         .od-footer-status { display:inline-flex; align-items:center; gap:6px; padding:2px 10px; border-radius:999px; font-size:.75rem; font-weight:700; background:#ecfdf5; color:#047857; border:1px solid #d1fae5; }
         .od-footer-dot { width:6px; height:6px; border-radius:999px; background:#10b981; animation:od-pulse 2s cubic-bezier(.4,0,.6,1) infinite; }
         @keyframes od-pulse { 50% { opacity:.4; } }
@@ -20,8 +20,8 @@
         .od-footer-list a { font-size:.875rem; font-weight:500; color:#64748b; text-decoration:none; transition:color .15s; }
         .od-footer-list a:hover { color:#4f46e5; }
         .od-footer-new { margin-left:6px; padding:1px 7px; border-radius:999px; font-size:.625rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase; background:#eef2ff; color:#4f46e5; vertical-align:middle; }
-        .od-footer-bottom { margin-top:32px; padding-top:20px; border-top:1px solid #f1f5f9; display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; font-size:.75rem; color:#94a3b8; }
-        .od-footer-bottom a { font-weight:600; color:#94a3b8; text-decoration:none; } .od-footer-bottom a:hover { color:#4f46e5; }
+        .od-footer-bottom { margin-top:32px; padding-top:20px; border-top:1px solid #f1f5f9; display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; font-size:.75rem; color:#64748b; }
+        .od-footer-bottom a { font-weight:600; color:#64748b; text-decoration:none; } .od-footer-bottom a:hover { color:#4f46e5; }
         @media (min-width:768px) {
             .od-footer-grid { grid-template-columns:minmax(0,1.6fr) repeat(3, minmax(0,1fr)); gap:32px; }
             .od-footer-brand { grid-column:auto; }

@@ -29,7 +29,7 @@
             
             <p class="text-md text-slate-600 max-w-4xl mx-auto leading-relaxed">
                 En <span class="text-lg font-black text-slate-900 tracking-tight">
-                            Open<span class="text-indigo-600">Doctor</span><span class="text-emerald-500">Online</span></span> garantizamos la seguridad de los pacientes. 
+                            Open<span class="text-indigo-600">Doctor</span><span class="text-emerald-700">Online</span></span> garantizamos la seguridad de los pacientes. 
                 @if($type === 'clinic')
                     Tu centro médico no será público ni podrá habilitar agendas hasta que verifiquemos el <strong>código REPS institucional</strong> y el NIT de la organización.
                 @else

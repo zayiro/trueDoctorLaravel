@@ -159,8 +159,14 @@
         <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
 
         <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        {{-- rendimiento3: Figtree servida desde el propio dominio (sin CSS bloqueante de un tercero) --}}
+        <link rel="preload" href="{{ asset('fonts/figtree/figtree-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="{{ asset('fonts/figtree/figtree-latin-600-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+        <style>
+            @font-face { font-family: 'Figtree'; font-style: normal; font-weight: 400; font-display: swap; src: url('{{ asset('fonts/figtree/figtree-latin-400-normal.woff2') }}') format('woff2'); }
+            @font-face { font-family: 'Figtree'; font-style: normal; font-weight: 500; font-display: swap; src: url('{{ asset('fonts/figtree/figtree-latin-500-normal.woff2') }}') format('woff2'); }
+            @font-face { font-family: 'Figtree'; font-style: normal; font-weight: 600; font-display: swap; src: url('{{ asset('fonts/figtree/figtree-latin-600-normal.woff2') }}') format('woff2'); }
+        </style>
 
         {{-- wireui --}}
         <wireui:scripts />
@@ -172,11 +178,12 @@
         @livewireStyles        
 
         <!-- CSS de Flatpickr -->
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" media="print" onload="this.media='all'">
+        <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"></noscript>
         <!-- JS de Flatpickr -->
-        <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
         <!-- JS de Flatpickr para localización en español -->
-        <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/es.js"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/es.js"></script>
 
         @stack('meta')
 
@@ -229,13 +236,16 @@
 
         @wireUiScripts       
 
-        <script src="https://cdn.jsdelivr.net/npm/flowbite@4.0.1/dist/flowbite.min.js"></script>
+        {{-- flowbitelocal: misma versión (4.0.1) servida desde el propio dominio y con defer --}}
+        <script defer src="{{ asset('js/flowbite.min.js') }}"></script>
 
         <!-- ======================================================== -->
         <!-- CAPTURA DE GEOLOCALIZACIÓN -->
         <!-- ======================================================== -->
         <script>
+            // rendimiento2: el permiso de ubicación se pide tras la primera interacción de la persona, no al cargar la página.
             document.addEventListener('DOMContentLoaded', () => {
+                const odAutoGeo = () => {
                 // 1. Validar si el usuario ya otorgó o rechazó el permiso en sesiones anteriores
                 const locationDecision = localStorage.getItem('opendoctor_location_consent');
                 
@@ -276,6 +286,16 @@
                         { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
                     );
                 }
+            };
+                let odGeoHecho = false;
+                const odGeoEventos = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+                const odGeoLanzar = () => {
+                    if (odGeoHecho) { return; }
+                    odGeoHecho = true;
+                    odGeoEventos.forEach((e) => window.removeEventListener(e, odGeoLanzar));
+                    odAutoGeo();
+                };
+                odGeoEventos.forEach((e) => window.addEventListener(e, odGeoLanzar, { passive: true }));
             });
         </script>
 

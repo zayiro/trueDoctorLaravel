@@ -53,7 +53,7 @@
                     
                     <p class="text-center mt-4 text-base sm:text-lg text-slate-600 max-w-5xl mx-auto lg:mx-0">
                     Únete al directorio de especialistas de <span class="text-lg font-black text-slate-900 tracking-tight">
-                        Open<span class="text-indigo-600">Doctor</span><span class="text-emerald-500">Online</span></span>. Permite que cientos de pacientes encuentren tu perfil, agenden citas en línea y conozcan tu trayectoria profesional.
+                        Open<span class="text-indigo-600">Doctor</span><span class="text-emerald-700">Online</span></span>. Permite que cientos de pacientes encuentren tu perfil, agenden citas en línea y conozcan tu trayectoria profesional.
                     </p>
             </div>
             <div class="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center">
@@ -257,7 +257,7 @@
                     <!-- Contenedor de Imagen -->
                     <div class="relative overflow-hidden transform lg:rotate-1 hover:rotate-0 transition duration-300">
                     <img 
-                        src="{{ asset('images/professional-directory-register-medical.png') }}" 
+                        src="{{ asset('images/professional-directory-register-medical.webp') }}" 
                         alt="Médico especialista usando plataforma OpenDoctor" 
                         class="h-[350px] w-full object-cover sm:h-[450px] md:w-[500px]"
                         style="mask-image: linear-gradient(to bottom, black 75%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, black 75%, transparent 100%);"

@@ -16,7 +16,7 @@
     <p>
         Usamos cookies necesarias para que el sitio funcione y, si lo aceptas, cookies de analítica y de preferencias
         (por ejemplo, recordar la última especialidad que buscaste). Puedes cambiar tu decisión cuando quieras.
-        <a href="{{ route('privacy.show') }}#cookies">Más información</a>.
+        <a href="{{ route('privacy.show') }}#cookies">Más información sobre las cookies</a>.
     </p>
     <div class="od-cc-actions">
         <button type="button" class="od-cc-btn od-cc-btn-ghost" data-od-cc="necessary">Solo necesarias</button>
