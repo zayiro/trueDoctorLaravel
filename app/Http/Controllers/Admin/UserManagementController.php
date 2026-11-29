@@ -72,7 +72,17 @@ class UserManagementController extends Controller
         //$contactMessages = ContactMessage::orderBy('id', 'asc')->paginate(15);
         $contactMessages = ContactMessage::orderBy('created_at', 'desc')->paginate(15);
 
-        return view('administrator.contact.index', compact('contactMessages'));
+        // Los mensajes que se muestran quedan como leídos (baja el contador del menú); se avisa cuáles eran nuevos.
+        $newContactIds = $contactMessages->getCollection()->where('is_read', false)->pluck('id')->all();
+        if ($newContactIds) {
+            try {
+                ContactMessage::whereIn('id', $newContactIds)->update(['is_read' => true]);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('No se pudieron marcar como leídos los mensajes de contacto: ' . $e->getMessage());
+            }
+        }
+
+        return view('administrator.contact.index', compact('contactMessages', 'newContactIds'));
     }
 
     /**

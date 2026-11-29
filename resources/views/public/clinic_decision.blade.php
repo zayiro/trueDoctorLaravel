@@ -42,6 +42,7 @@
                             Verificado
                         </span>
                     </div>
+                    <a href="{{ route('partner.profile.show', ['slug' => $clinic->slug]) }}" class="inline-block mt-2 text-xs font-bold text-indigo-600 hover:underline">Ver perfil completo de la clínica →</a>
                     
                     <!-- CONTEXTUALIZACIÓN DE ESPECIALIDADES DE LA CLÍNICA -->
                     <div class="flex flex-wrap gap-1.5 mt-2">

@@ -22,6 +22,10 @@ class ExamAnalysisController extends Controller
             $query->where('customer_email', 'like', '%' . $request->search . '%');
         }
 
+        if ($request->filled('status') && in_array($request->status, ['pending', 'processing', 'completed', 'failed', 'error'], true)) {
+            $query->where('status', $request->status);
+        }
+
         $exams = $query->paginate(10)->withQueryString();
 
         return view('administrator.exams.index', compact('exams'));

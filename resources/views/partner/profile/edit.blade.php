@@ -192,6 +192,8 @@
                     <div class="shadow overflow-hidden sm:rounded-2xl bg-white border border-gray-100">
                         <div class="px-4 py-5 bg-white sm:p-6 space-y-6">
                             
+                            @include('partner.partials.profile-completeness', ['c' => \App\Support\ProfileExtras::doctorCompleteness($doctor)])
+
                             <!-- Grid de Datos Base (UX e Identidad Unificada OpenDoctor) -->
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                                 
@@ -488,6 +490,8 @@
                                     placeholder="Escribe sobre tus enfoques clínicos, estudios o un saludo de confianza para los pacientes..."
                                     class="w-full rounded-[2rem] border-slate-200 p-5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-inner text-slate-800 placeholder-slate-400/80 leading-relaxed">{{ old('bio', $doctor->bio) }}</textarea>
                             </div>
+
+                            @include('partner.profile.partials.extras', ['doctor' => $doctor])
 
                         </div>
 

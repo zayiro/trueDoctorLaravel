@@ -30,7 +30,14 @@ class Clinic extends Model
         'rating'        => 'float',
         'reviews_count' => 'integer',
         'languages'     => 'json',
+        'social_links'  => 'array',
     ];
+    /** Seguros y EPS con los que trabaja la clínica (catálogo `insurances`). */
+    public function insurances(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(\App\Models\Insurance::class, 'clinic_insurance')->withTimestamps();
+    }
+
     public function createVirtualAddress()
     {
         $exists = $this->addresses()->where('type', 'virtual')->exists();

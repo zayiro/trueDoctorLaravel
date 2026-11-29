@@ -61,6 +61,7 @@ class ProfileDoctorController extends Controller
             'bio'               => 'nullable|string|max:1000',
             'specialties'       => 'required|array|min:1',
             'specialties.*'     => 'integer|exists:specialties,id',
+            ...\App\Support\ProfileExtras::rules('doctor'),
             'habilitation_nit'  => ['nullable', 'string', 'max:20', 'regex:' . \App\Services\Incapacity\Habilitation::NIT_REGEX, 'required_with:habilitation_reps'],
             'habilitation_reps' => ['nullable', 'string', 'max:12', 'regex:' . \App\Services\Incapacity\Habilitation::REPS_REGEX, 'required_with:habilitation_nit'],
         ], [
@@ -76,6 +77,7 @@ class ProfileDoctorController extends Controller
             'gender.required'          => 'Debes seleccionar un género.',
             'languages.required'        => 'Debes seleccionar al menos un idioma para tu atención.',
             'specialties.required' => 'Debes seleccionar al menos una especialidad médica.',
+            ...\App\Support\ProfileExtras::messages(),
         ]);
 
         $cleanPhone = preg_replace('/[^0-9]/', '', trim($request->phone));
@@ -102,6 +104,9 @@ class ProfileDoctorController extends Controller
 
         // 4. AQUÍ SE GUARDAN LAS ESPECIALIDADES (Sincronización masiva de la tabla pivot)
         $doctor->specialties()->sync($request->specialties);
+
+        // Formación, seguros/EPS, tipos de paciente y redes (información pública declarada)
+        \App\Support\ProfileExtras::saveDoctor($doctor, $request);
 
         // Habilitación del prestador (NIT y código REPS) para las incapacidades.
         $doctor->forceFill([

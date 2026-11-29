@@ -28,9 +28,23 @@ class Doctor extends Model
 
     protected $casts = [
         'languages' => 'json', 
+        'social_links'  => 'array',
+        'patient_types' => 'array',
         'active'    => 'boolean',
     ];
     
+    /** Formación declarada por el médico (perfil público). */
+    public function educations(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\DoctorEducation::class, 'doctor_id')->orderBy('sort')->orderBy('id');
+    }
+
+    /** Seguros y EPS con los que trabaja (catálogo `insurances`). */
+    public function insurances(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(\App\Models\Insurance::class, 'doctor_insurance')->withTimestamps();
+    }
+
     public function createVirtualAddress()
     {
         $exists = $this->addresses()

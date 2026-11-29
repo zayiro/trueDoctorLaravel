@@ -29,6 +29,8 @@ $breadcrumbs = [
             .cr-btn-red{color:#dc2626;background:#fef2f2}.cr-btn-red:hover{background:#fee2e2}
             .cr-btn-solid{color:#fff;background:#2563eb}.cr-btn-solid:hover{background:#1d4ed8}.cr-btn-solid[disabled]{opacity:.6;cursor:not-allowed}
             .cr-btn-gray{color:#475569;background:#f1f5f9}.cr-btn-gray:hover{background:#e2e8f0}
+            .cr-new{display:inline-block;margin-left:.5rem;padding:.1rem .55rem;font-size:.7rem;font-weight:700;color:#fff;background:#dc2626;border-radius:9999px;vertical-align:middle}
+            .cr-link{display:inline-block;margin-top:.5rem;font-size:.85rem;font-weight:600;color:#1d4ed8;text-decoration:underline}
             .cr-replied{display:inline-block;margin-top:.5rem;padding:.15rem .6rem;font-size:.75rem;font-weight:600;color:#047857;background:#ecfdf5;border-radius:9999px}
             .cr-modal{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:1rem}
             .cr-backdrop{position:absolute;inset:0;background:rgba(15,23,42,.55)}
@@ -68,9 +70,13 @@ $breadcrumbs = [
                         @forelse ($contactMessages as $contactRecord)
                            <div class="cr-item" data-contacto-item data-contacto-reply>
                                <div class="cr-main">
-                                   <div class="font-semibold text-slate-900">{{ $contactRecord->name }}</div>
+                                   <div class="font-semibold text-slate-900">{{ $contactRecord->name }}@if (in_array($contactRecord->id, $newContactIds ?? [])) <span class="cr-new">Nuevo</span>@endif</div>
                                    <div class="text-slate-500 text-xs">{{ $contactRecord->email }}</div>
                                    <div class="font-semibold text-slate-900 mt-2">{{ $contactRecord->subject }}</div>
+                                   @php $profileLink = \App\Support\ContactOrigin::profileUrl($contactRecord); @endphp
+                                   @if ($profileLink)
+                                       <a href="{{ $profileLink['url'] }}" target="_blank" rel="noopener" class="cr-link">Ver perfil de {{ $profileLink['name'] }} →</a>
+                                   @endif
                                    <p class="text-slate-700 mt-1 whitespace-pre-line">{{ $contactRecord->message }}</p>
                                    <div class="font-normal text-slate-400 text-xs mt-2">
                                        {{ \Carbon\Carbon::parse($contactRecord->created_at)->locale('es')->isoFormat('dddd D [de] MMMM [de] YYYY [a las] H:mm A') }}

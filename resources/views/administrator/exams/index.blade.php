@@ -8,6 +8,13 @@ $breadcrumbs = [
         'name' => 'Lista de Examenes Médicos',
     ]
 ];
+$statusLabels = [
+    'pending'    => ['Pendiente', 'bg-amber-100 text-amber-800'],
+    'processing' => ['Procesando', 'bg-blue-100 text-blue-800'],
+    'completed'  => ['Completado', 'bg-emerald-100 text-emerald-800'],
+    'failed'     => ['Fallido', 'bg-red-100 text-red-800'],
+    'error'      => ['Error', 'bg-rose-100 text-rose-800'],
+];
 @endphp
 
 <x-admin-layout :breadcrumbs="$breadcrumbs">
@@ -30,7 +37,13 @@ $breadcrumbs = [
                 <p class="text-sm text-gray-500">Historial de análisis procesados.</p>
             </div>
             
-            <form method="GET" action="{{ route('administrator.exams.index') }}" class="flex gap-2">
+            <form method="GET" action="{{ route('administrator.exams.index') }}" class="flex flex-wrap gap-2">
+                <select name="status" class="rounded-lg border-gray-300 text-sm focus:ring-indigo-500">
+                    <option value="">Todos los estados</option>
+                    @foreach ($statusLabels as $value => [$label, $style])
+                        <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
                 <input 
                     type="text" 
                     name="search" 
@@ -51,6 +64,8 @@ $breadcrumbs = [
                     <div class="flex-1 min-w-0">
                         <!-- Especialidad y Fecha -->
                         <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                            @php [$statusLabel, $statusStyle] = $statusLabels[$exam->status] ?? [$exam->status, 'bg-gray-100 text-gray-600']; @endphp
+                            <span class="px-2 py-0.5 text-xs font-semibold rounded-full {{ $statusStyle }}">{{ $statusLabel }}</span>
                             <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider">
                                 Análisis de exámenes
                             </span>

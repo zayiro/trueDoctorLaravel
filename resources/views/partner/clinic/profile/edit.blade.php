@@ -190,6 +190,8 @@
                     <div class="shadow overflow-hidden sm:rounded-2xl bg-white border border-gray-100 dark:bg-gray-800 dark:border-gray-700">
                         <div class="px-4 py-5 bg-white sm:p-6 space-y-6 dark:bg-gray-800">
                             
+                            @include('partner.partials.profile-completeness', ['c' => \App\Support\ProfileExtras::clinicCompleteness($clinic)])
+
                             <!-- Grid de Datos Base -->
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 
@@ -274,11 +276,11 @@
                                 <div class="flex flex-col">
                                     <x-label for="phone" value="Número Celular Corporativo" class="mb-1 text-slate-500 font-bold text-xs" />
                                     <div class="flex rounded-2xl border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-indigo-500 overflow-hidden shadow-inner dark:bg-gray-700 dark:border-gray-600">
-                                        <select name="country_code" required class="bg-slate-50 text-slate-600 text-xs border-0 border-r border-slate-200 focus:ring-0 px-7 cursor-pointer outline-none dark:bg-gray-600 dark:text-white dark:border-gray-500">
-                                            <option value="+57" {{ old('country_code', substr($clinic->phone ?? '', 0, 3)) == '+57' ? 'selected' : '' }}>🇨🇴 +57</option>
-                                            <option value="+54" {{ old('country_code', substr($clinic->phone ?? '', 0, 3)) == '+54' ? 'selected' : '' }}>🇦🇷 +54</option>
-                                            <option value="+55" {{ old('country_code', substr($clinic->phone ?? '', 0, 3)) == '+55' ? 'selected' : '' }}>🇧🇷 +55</option>
-                                            <option value="+56" {{ old('country_code', substr($clinic->phone ?? '', 0, 3)) == '+56' ? 'selected' : '' }}>🇨🇱 +56</option>
+                                        <select name="phone_code" required class="bg-slate-50 text-slate-600 text-xs border-0 border-r border-slate-200 focus:ring-0 px-7 cursor-pointer outline-none dark:bg-gray-600 dark:text-white dark:border-gray-500">
+                                            <option value="+57" {{ old('phone_code', substr($clinic->phone ?? '', 0, 3)) == '+57' ? 'selected' : '' }}>🇨🇴 +57</option>
+                                            <option value="+54" {{ old('phone_code', substr($clinic->phone ?? '', 0, 3)) == '+54' ? 'selected' : '' }}>🇦🇷 +54</option>
+                                            <option value="+55" {{ old('phone_code', substr($clinic->phone ?? '', 0, 3)) == '+55' ? 'selected' : '' }}>🇧🇷 +55</option>
+                                            <option value="+56" {{ old('phone_code', substr($clinic->phone ?? '', 0, 3)) == '+56' ? 'selected' : '' }}>🇨🇱 +56</option>
                                         </select>
                                         <input type="tel" name="phone" id="phone" required maxlength="10" pattern="[0-9]{10}" 
                                             placeholder="3001234567" 
@@ -364,6 +366,8 @@
                                     placeholder="Describe la infraestructura, misión de la clínica o enfoques de atención para inspirar confianza en los pacientes..."
                                     class="w-full rounded-[2rem] border-slate-200 p-5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-inner text-slate-800 placeholder-slate-400/80 leading-relaxed dark:bg-gray-700 dark:border-gray-600 dark:text-white">{{ old('bio', $clinic->bio ?? '') }}</textarea>
                             </div>
+
+                            @include('partner.partials.profile-insurances-social', ['owner' => $clinic, 'accent' => 'indigo', 'who' => 'clinic'])
 
                         </div>
 

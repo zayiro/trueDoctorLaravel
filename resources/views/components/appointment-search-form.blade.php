@@ -75,7 +75,7 @@
     <!-- 👇 MODAL DE LECTURA PURA GLOBAL (CONFIRMACIÓN INFORMATIVA) -->
     <div x-show="openModal" 
          @click.self="openModal = false"
-         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs"
+         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs" style="padding:1.5rem 1rem;overflow-y:auto"
          x-transition:enter="transition ease-out duration-200"
          x-transition:enter-start="opacity-0"
          x-transition:enter-end="opacity-100"
@@ -84,11 +84,11 @@
          x-transition:leave-end="opacity-0"
          x-cloak>
         
-        <div class="bg-white w-full max-w-md p-6 rounded-[2rem] shadow-2xl border border-slate-100 mx-4 text-left relative overflow-hidden">
+        <div class="bg-white w-full max-w-md p-6 rounded-[2rem] shadow-2xl border border-slate-100 text-left relative" style="max-height:calc(100vh - 3rem);max-height:calc(100dvh - 3rem);display:flex;flex-direction:column;overflow:hidden;margin:auto">
             <div class="h-2 w-full bg-indigo-600 absolute top-0 left-0 right-0"></div>
             
             <!-- Cabecera Informativa -->
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100 mt-2">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 mt-2" style="flex-shrink:0">
                 <div>
                     <h3 class="text-sm font-black text-slate-800 uppercase tracking-wider">Información de Consulta</h3>
                     <p class="text-[10px] font-mono text-indigo-600 font-bold" x-text="'REF: ' + appointment?.reference"></p>
@@ -97,6 +97,8 @@
             </div>
 
             <!-- Ficha Médica de Lectura limpia -->
+            <style>.pcita-scroll::-webkit-scrollbar{width:6px}.pcita-scroll::-webkit-scrollbar-track{background:transparent}.pcita-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:9999px}</style>
+            <div class="pcita-scroll" style="flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent;margin:0 -.5rem;padding:0 .5rem">
             <template x-if="appointment">
                 <div class="mt-4 space-y-3.5 text-xs font-bold text-slate-700">
                     
@@ -149,10 +151,11 @@
                     </div>
                 </div>
             </template>
+            </div>
 
             <!-- Botón de cierre único (Lectura Pura) -->
-            <div class="mt-5 pt-3 border-t border-slate-100">
-                <button type="button" @click="openModal = false" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-black py-3 rounded-xl transition uppercase tracking-wider text-xs text-center">
+            <div class="mt-4 pt-3 border-t border-slate-100" style="flex-shrink:0">
+                <button type="button" @click="openModal = false" class="pcita-btn w-full bg-blue-600 hover:bg-indigo-700 text-white font-black py-3 rounded-xl shadow-md active:scale-95 transition uppercase tracking-wider text-xs text-center">
                     Cerrar Consulta
                 </button>
             </div>

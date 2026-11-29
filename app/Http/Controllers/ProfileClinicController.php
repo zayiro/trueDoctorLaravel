@@ -58,7 +58,7 @@ class ProfileClinicController extends Controller
             'name'             => 'required|string|max:255',
             'email'            => 'required|email|max:255|unique:users,email,' . $user->id,
             'phone'            => 'required|string|max:10',
-            'country_code'     => 'nullable|string|alpha|size:2',
+            'phone_code'       => 'nullable|string|in:+57,+54,+55,+56',
             'nit'              => 'required|string|max:20|unique:clinics,nit,' . $clinic->id,
             'reps_code'        => 'required|string|max:12|unique:clinics,reps_code,' . $clinic->id,
             'experience_years' => 'required|integer|min:0|max:150',
@@ -67,7 +67,8 @@ class ProfileClinicController extends Controller
             'specialties'      => 'nullable|array',
             'specialties.*'    => 'exists:specialties,id',
             'bio'              => 'nullable|string|max:1500',
-        ]);
+            ...\App\Support\ProfileExtras::rules('clinic'),
+        ], \App\Support\ProfileExtras::messages());
 
         // 2. Procesamiento transaccional de datos cruzados
         DB::transaction(function () use ($request, $user, $clinic) {
@@ -80,7 +81,7 @@ class ProfileClinicController extends Controller
 
             // Reconstruir el número telefónico concatenando el indicativo de país de forma estandarizada            
             $cleanPhone = preg_replace('/[^0-9]/', '', trim($request->phone));
-            $fullPhone = $request->country_code ? $request->country_code . $cleanPhone : '+57' . $cleanPhone;
+            $fullPhone = $request->phone_code ? $request->phone_code . $cleanPhone : '+57' . $cleanPhone;
             
             // Preservar el slug actual de producción si ya existe para proteger el SEO de Google
             $stableSlug = $clinic->slug ?: Str::slug($request->input('name'));
@@ -106,6 +107,9 @@ class ProfileClinicController extends Controller
             // 🔒 VINCULACIÓN MULTI-TENANT: Sincronizar especialidades en la tabla intermedia clinic_specialty
             // El método sync() elimina los registros antiguos que no se marquen y añade los nuevos de forma limpia
             $clinic->specialties()->sync($request->input('specialties', []));
+
+            // Seguros/EPS y redes sociales (información pública declarada)
+            \App\Support\ProfileExtras::saveClinic($clinic, $request);
         });
 
         return back()->with('success', 'El perfil institucional y el catálogo de especialidades han sido actualizados con éxito.');

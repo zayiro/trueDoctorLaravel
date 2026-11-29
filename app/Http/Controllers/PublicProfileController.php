@@ -489,9 +489,13 @@ class PublicProfileController extends Controller
     /**
      * Muestra el perfil público premium de un médico especialista a través de su slug.
      */
-    public function showProfile(string $slug, ReviewService $reviewService)
+    public function showProfile(string $slug, ReviewService $reviewService, \App\Services\Availability\AvailabilityResolver $availability)
     {
         $doctor = $this->findPublicDoctor($slug);
+
+        if (!$doctor && ($clinicPage = $this->clinicProfileResponse($slug))) {
+            return $clinicPage;
+        }
 
         if (!$doctor) {
             return $this->friendlyUnavailable(
@@ -510,12 +514,120 @@ class PublicProfileController extends Controller
             ->paginate(self::REVIEWS_PER_PAGE, pageName: 'resenas')
             ->fragment('resenas');
 
+        // Datos de la ficha (Fase B). Si falla el armado se reintenta sin la próxima cita; nunca se muestra un error crudo.
+        $reviewSummaryData = $reviewService->summary($doctor);
+        try {
+            $pp = \App\Support\PublicProfileData::build($doctor, $availability, $clinicAddresses, $reviewSummaryData);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Ficha pública: falló el armado, se reintenta sin disponibilidad', ['doctor_id' => $doctor->id, 'error' => $e->getMessage()]);
+            try {
+                $pp = \App\Support\PublicProfileData::build($doctor, null, $clinicAddresses, $reviewSummaryData);
+            } catch (\Throwable $e2) {
+                \Illuminate\Support\Facades\Log::error('Ficha pública: no se pudo armar', ['doctor_id' => $doctor->id, 'error' => $e2->getMessage()]);
+
+                return $this->friendlyUnavailable(
+                    'No pudimos cargar este perfil',
+                    'Intenta de nuevo en unos minutos o busca otro especialista.'
+                );
+            }
+        }
+
         return view('public.partner-profile', [
             'doctor'          => $doctor,
             'clinicAddresses' => $clinicAddresses,
             'reviews'         => $reviews,
             'reviewSummary'   => $reviewService->summary($doctor),
             'canReview'       => $reviewService->canReview(auth()->user(), $doctor),
+            'pp'              => $pp,
+        ]);
+    }
+
+    /**
+     * Ficha pública de una clínica en /partner-profile/{slug-de-clínica} (Fase C).
+     * Devuelve null si el slug no es de una clínica (el llamador muestra el aviso amable de "no encontramos este perfil").
+     * Reglas de visibilidad = las de /medical-partner/{slug}; el dueño y los administradores pueden ver una vista previa.
+     */
+    private function clinicProfileResponse(string $slug)
+    {
+        $clinic = Clinic::with('user')->where('slug', $slug)->first();
+
+        if (!$clinic) {
+            return null;
+        }
+
+        $user    = auth()->user();
+        $canPreview = $user && (
+            (int) $user->id === (int) $clinic->user_id
+            || in_array((string) ($user->role ?? ''), ['admin', 'administrator', 'superadmin'], true)
+        );
+        // Vista previa solo mientras la ficha NO es pública; si ya lo es, el dueño la ve igual que cualquier visitante.
+        $preview = $canPreview && !($clinic->validation_status === 'approved' && $clinic->active && $clinic->isListable());
+
+        if (!$preview) {
+            if ($clinic->validation_status !== 'approved' || !$clinic->active) {
+                return $this->friendlyUnavailable(
+                    'Esta clínica aún no está disponible',
+                    'Estamos terminando de preparar el perfil de esta clínica. Vuelve pronto o, mientras tanto, busca otros especialistas.'
+                );
+            }
+
+            if (!$clinic->isListable()) {
+                return view('public.profiles.clinic_coming_soon', [
+                    'clinic'         => $clinic,
+                    'seoTitle'       => $clinic->name . ' | Próximamente en OpenDoctor',
+                    'seoDescription' => $clinic->name . ' está integrando a su equipo médico en OpenDoctor. Muy pronto podrás agendar aquí.',
+                    'metaRobots'     => 'noindex, follow',
+                ]);
+            }
+        }
+
+        $summary = app(ReviewService::class)->summary($clinic);
+
+        try {
+            $pc = \App\Support\PublicClinicData::build($clinic, app(AvailabilityResolver::class), $preview, $summary);
+        } catch (\Throwable $e) {
+            Log::warning('Ficha de clínica: falló el armado, se reintenta sin disponibilidad', ['clinic_id' => $clinic->id, 'error' => $e->getMessage()]);
+            try {
+                $pc = \App\Support\PublicClinicData::build($clinic, null, $preview, $summary);
+            } catch (\Throwable $e2) {
+                Log::error('Ficha de clínica: no se pudo armar', ['clinic_id' => $clinic->id, 'error' => $e2->getMessage()]);
+
+                return $this->friendlyUnavailable(
+                    'No pudimos cargar este perfil',
+                    'Intenta de nuevo en unos minutos o busca otro especialista.'
+                );
+            }
+        }
+
+        // Reseñas (publicadas, paginadas) y galería de la clínica (Fase D). Si algo falla, la ficha sigue sin esa sección.
+        $reviews   = null;
+        $canReview = false;
+        $gallery   = collect();
+
+        try {
+            $reviews = $clinic->reviews()->published()->with('user:id,name')
+                ->latest()->latest('id')
+                ->paginate(self::REVIEWS_PER_PAGE, pageName: 'resenas')
+                ->fragment('resenas');
+            $canReview = app(ReviewService::class)->canReview(auth()->user(), $clinic);
+        } catch (\Throwable $e) {
+            Log::warning('Ficha de clínica: no se pudieron cargar las reseñas', ['clinic_id' => $clinic->id, 'error' => $e->getMessage()]);
+            $reviews = null;
+        }
+
+        try {
+            $gallery = $clinic->gallery()->get();
+        } catch (\Throwable $e) {
+            Log::warning('Ficha de clínica: no se pudo cargar la galería', ['clinic_id' => $clinic->id, 'error' => $e->getMessage()]);
+        }
+
+        return view('public.partner-clinic-profile', [
+            'clinic'        => $clinic,
+            'pc'            => $pc,
+            'reviews'       => $reviews,
+            'reviewSummary' => $summary,
+            'canReview'     => $canReview,
+            'gallery'       => $gallery,
         ]);
     }
 
