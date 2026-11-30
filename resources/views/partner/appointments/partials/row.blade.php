@@ -194,6 +194,13 @@
                     👁️ Ver Notas
                 </button>
             @endif
+
+            @if(\App\Services\AppointmentBrief\BriefViewer::visibleFor($app))
+                <a href="{{ route('partner.patients.show', [$app->patient_id, $app->reference]) }}" target="_blank"
+                   class="flex items-center gap-3 px-3 py-2.5 text-sm font-bold text-indigo-700 hover:bg-indigo-50 rounded-lg transition w-full text-left">
+                    🧠 Orientación IA
+                </a>
+            @endif
         </div>
     </td>
 

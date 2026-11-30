@@ -18,6 +18,7 @@
                 },
                 loading: false,
                 searchPerformed: false,
+                notice: '',
 
                 init() {
                     const urlParams = new URLSearchParams(window.location.search);
@@ -34,6 +35,7 @@
 
                     this.loading = true;
                     this.searchPerformed = true;
+                    this.notice = '';
                     this.lastSearch = this.query.trim();
 
                     fetch(`{{ route('partner.search.symptom') }}?symptom=${encodeURIComponent(this.query)}`, {
@@ -48,6 +50,11 @@
                             this.triageInfo.urgency       = res.triage.urgency;
                             this.triageInfo.specialtyName = res.triage.specialty_name;
                             this.triageInfo.slug          = res.triage.specialty_slug;
+                        } else {
+                            this.triageInfo.active = false;
+                            this.results = [];
+                            this.searchPerformed = false;
+                            this.notice = res.mensaje || 'No pudimos procesar tu búsqueda en este momento. Intenta de nuevo o elige una especialidad.';
                         }
                         this.loading = false;
                     })
@@ -71,7 +78,7 @@
                                 <label for="symptom" class="block text-[10px] font-black text-slate-400 uppercase ml-3 mb-1">¿Qué síntomas tienes?</label>
                                 <input type="search" id="symptom" x-model="query" :disabled="loading" name="symptom"
                                     placeholder="Ej: Siento que la habitación me da vueltas al acostarme..."
-                                    required minlength="3"
+                                    required minlength="3" maxlength="150"
                                     class="w-full border-0 focus:ring-0 font-bold text-slate-700 bg-slate-50 rounded-2xl py-3 px-4 placeholder-slate-400">
                             </div>
 
@@ -90,6 +97,10 @@
                             </button>
                         </form>
                     </div>
+
+                    <template x-if="notice && !loading">
+                        <div class="w-full max-w-5xl mt-6" style="background:#fffbeb;border:1px solid #fde68a;color:#78350f;border-radius:16px;padding:14px 18px;font-size:14px;font-weight:600;line-height:1.5;" x-text="notice"></div>
+                    </template>
 
                     <!-- Alerta de Triage Dinámica -->
                     <div class="w-full max-w-5xl my-5 mt-10">

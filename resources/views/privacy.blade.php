@@ -117,6 +117,8 @@
                             <ul class="list-none text-slate-600 space-y-2 text-sm">
                                 <li>📌 Confirmar, reprogramar, cancelar y gestionar citas presenciales o virtuales.</li>
                                 <li>🤖 Procesar con inteligencia artificial la información que usted envía voluntariamente, para sugerir una especialidad, analizar exámenes o piel, o mantener una conversación de orientación y generar su informe.</li>
+                                {{-- REVISAR CON ABOGADO: texto agregado con la orientación IA para el médico. --}}
+                                <li>🩺 Procesar con inteligencia artificial el motivo de consulta que usted escribe al reservar una cita, junto con su edad y su sexo y sin su nombre ni sus datos de contacto, para preparar una orientación a su médico tratante. No es un diagnóstico y solo la ve su médico.</li>
                                 <li>💳 Procesar pagos y aplicar códigos promocionales.</li>
                                 <li>🔔 Enviar recordatorios y avisos por correo electrónico o mensaje de texto (por ejemplo, el vencimiento de una sesión).</li>
                                 <li>🔐 Verificar su identidad y su correo, y prevenir el uso indebido del servicio.</li>

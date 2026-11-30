@@ -26,6 +26,7 @@ class AppointmentObserver
      */
     public function created(Appointment $appointment): void
     {
+        $this->queueAiBrief($appointment);
         Log::info('AppointmentObserver: Cita creada', [
             'appointment_id' => $appointment->id,
             'service_type' => $appointment->service?->type,
@@ -95,6 +96,7 @@ class AppointmentObserver
      */
     public function updated(Appointment $appointment): void
     {
+        $this->queueAiBrief($appointment, true);
         try {
             // FLUJO: NOTIFICACIÓN DE REAGENDAMIENTO
             if ($appointment->email_sent == false && $appointment->isDirty(['date', 'start_time'])) {
@@ -122,6 +124,35 @@ class AppointmentObserver
             }
         } catch (Throwable $e) {
             Log::error('AppointmentObserver: Error en updated', [
+                'appointment_id' => $appointment->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Orientación IA para el médico: cuando la cita queda confirmada se encola un job aparte.
+     * Corre en cola y con try/catch: nunca puede afectar la reserva, el pago ni Zoom.
+     */
+    private function queueAiBrief(Appointment $appointment, bool $fromUpdate = false): void
+    {
+        try {
+            if ($fromUpdate && !$appointment->wasChanged('status')) {
+                return;
+            }
+
+            $status = $appointment->status instanceof \BackedEnum ? $appointment->status->value : (string) $appointment->status;
+            if ($status !== 'confirmed') {
+                return;
+            }
+
+            if (!\App\Services\AppointmentBrief\BriefEligibility::passes($appointment)) {
+                return;
+            }
+
+            \App\Jobs\GenerateAppointmentAiBrief::dispatch((int) $appointment->id, true)->afterCommit();
+        } catch (Throwable $e) {
+            Log::warning('AppointmentObserver: no se pudo encolar la orientación IA', [
                 'appointment_id' => $appointment->id,
                 'error' => $e->getMessage(),
             ]);

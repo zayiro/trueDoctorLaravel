@@ -508,44 +508,69 @@ class SearchController extends Controller
      */
     public function searchBySymptom(Request $request): JsonResponse
     {
-        $queryStr = trim($request->input('symptom', ''));
-        
-        if (empty($queryStr) || strlen($queryStr) < 3) {
-            return response()->json([
-                'success' => false,
-                'mensaje' => 'El síntoma debe tener al menos 3 caracteres.',
-                'doctors' => []
-            ], 400);
+        $rawSymptom = (string) $request->input('symptom', '');
+        $queryStr = \App\Services\SymptomSearch\SymptomText::clean($rawSymptom);
+
+        // Vacío, muy corto o sin letras («???», números, emojis): respuesta amable, sin llamar a la IA ni guardar nada.
+        if (mb_strlen($queryStr) < 3 || !\App\Services\SymptomSearch\SymptomText::hasLetters($queryStr)) {
+            return \App\Services\SymptomSearch\SymptomGuard::notSymptom();
         }
 
         $specialtiesMap = Specialty::pluck('id', 'name')->toArray();
         $stringEspecialidades = implode(', ', array_keys($specialtiesMap));
-        $sintomaClave = 'triage_' . Str::slug($queryStr);
+        $sintomaClave = 'triage_' . (Str::slug($queryStr) ?: md5($queryStr));
 
         try {
             // 1. Caché (solo se guarda si la IA respondió correctamente)
             $triage = Cache::get($sintomaClave);
             if (!$triage) {
+                // Límite de búsquedas NUEVAS por IP (las respondidas desde la caché no cuentan).
+                if ($limited = \App\Services\SymptomSearch\SymptomGuard::limitAi($request)) {
+                    return $limited;
+                }
+
                 $triage = $this->callAiTriage($queryStr, $stringEspecialidades);
+
+                // La IA decide si el texto es un síntoma. Si no lo es: mensaje amable, no se guarda ni se publica nada.
+                if (is_array($triage) && !\App\Services\SymptomSearch\SymptomText::isSymptom($triage)) {
+                    Cache::put($sintomaClave, ['es_sintoma' => false], now()->addHours(24));
+                    return \App\Services\SymptomSearch\SymptomGuard::notSymptom();
+                }
+
                 $this->validateTriageResponse($triage, $queryStr);
+                $triage = \App\Services\SymptomSearch\SymptomText::normalize($triage);
+
+                // La especialidad debe existir en el catálogo; si no, medicina general.
+                $slugsValidos = Specialty::pluck('name', 'slug')->all();
+                if (!isset($slugsValidos[$triage['especialidad_slug']])) {
+                    $fallback = isset($slugsValidos['medicina-general']) ? 'medicina-general' : (string) array_key_first($slugsValidos);
+                    $triage['especialidad_slug']     = $fallback;
+                    $triage['especialidad_correcta'] = $slugsValidos[$fallback] ?? $triage['especialidad_correcta'];
+                }
+
                 Cache::put($sintomaClave, $triage, now()->addHours(24));
+            } elseif (($triage['es_sintoma'] ?? true) !== true) {
+                return \App\Services\SymptomSearch\SymptomGuard::notSymptom();
             }
 
             // 2. Indexación SEO
             $slugSintoma = Str::slug($queryStr);
             $specialtyId = $specialtiesMap[$triage['especialidad_correcta']] ?? null;
             
-            IndexedSymptom::firstOrCreate(
-                ['slug' => $slugSintoma],
-                [
-                    'search_query'    => $queryStr,
-                    'specialty_id'    => $specialtyId,
-                    'seo_title'       => $triage['seo_title'],
-                    'seo_description' => $triage['seo_description'],
-                    'urgency_level'   => $triage['urgencia'],
-                    'ai_advice'       => $triage['consejo'],
-                ]
-            );
+            // Solo se publica una página si la IA confirmó que es un síntoma, no es sensible y el texto es corto y limpio.
+            if (\App\Services\SymptomSearch\SymptomText::publishable($rawSymptom, $queryStr, $triage, $slugSintoma)) {
+                IndexedSymptom::firstOrCreate(
+                    ['slug' => $slugSintoma],
+                    [
+                        'search_query'    => $queryStr,
+                        'specialty_id'    => $specialtyId,
+                        'seo_title'       => $triage['seo_title'],
+                        'seo_description' => $triage['seo_description'],
+                        'urgency_level'   => $triage['urgencia'],
+                        'ai_advice'       => $triage['consejo'],
+                    ]
+                );
+            }
 
             // 3. Médicos y clínicas disponibles
             $medicos = Doctor::with([
@@ -623,10 +648,12 @@ class SearchController extends Controller
     private function callOpenAi(string $queryStr, string $especialidades): array
     {
         $response = OpenAI::chat()->create([
-            'model'    => config('services.openai.vision_model'),
-            'messages' => [
-                ['role' => 'system', 'content' => 'Eres un asistente médico experto de un SAAS de salud llamado opendoctor.online.'],
-                ['role' => 'user',   'content' => "Analiza este síntoma: '{$queryStr}'. Selecciona una especialidad de esta lista: {$especialidades}. Si ninguna encaja de forma directa, usa 'medicina-general'."],
+            'model'       => config('services.openai.vision_model'),
+            'temperature' => 0.2,
+            'max_tokens'  => 500,
+            'messages'    => [
+                ['role' => 'system', 'content' => \App\Services\SymptomSearch\SymptomText::systemPrompt($especialidades)],
+                ['role' => 'user',   'content' => \App\Services\SymptomSearch\SymptomText::userMessage($queryStr)],
             ],
             'response_format' => [
                 'type'        => 'json_schema',
@@ -649,8 +676,8 @@ class SearchController extends Controller
         ])->post(config('services.deepseek.url'), [
             'model'    => config('services.deepseek.vision_model'),
             'messages' => [
-                ['role' => 'system', 'content' => 'Eres un asistente médico experto. Responde SOLO en JSON válido, sin bloques de código ni explicaciones.'],
-                ['role' => 'user',   'content' => "Analiza este síntoma: '{$queryStr}'. Devuelve un JSON con los campos: especialidad_correcta, especialidad_slug, urgencia (Alta|Media|Baja), consejo, seo_title, seo_description. Usa esta lista de especialidades: {$especialidades}."],
+                ['role' => 'system', 'content' => \App\Services\SymptomSearch\SymptomText::systemPrompt($especialidades) . "\nResponde SOLO en JSON válido, sin bloques de código ni explicaciones."],
+                ['role' => 'user',   'content' => \App\Services\SymptomSearch\SymptomText::userMessage($queryStr) . "\nCampos del JSON: es_sintoma (boolean), tema_sensible (boolean), especialidad_correcta, especialidad_slug, urgencia (Alta|Media|Baja), consejo, seo_title, seo_description."],
             ],
             'temperature' => 0.3,
         ]);
@@ -683,19 +710,7 @@ class SearchController extends Controller
 
     private function triageJsonSchema(): array
     {
-        return [
-            'type'                 => 'object',
-            'additionalProperties' => false,
-            'required'             => ['especialidad_correcta', 'especialidad_slug', 'urgencia', 'consejo', 'seo_title', 'seo_description'],
-            'properties'           => [
-                'especialidad_correcta' => ['type' => 'string', 'description' => 'Nombre exacto de la especialidad tomada de la lista provista.'],
-                'especialidad_slug'     => ['type' => 'string', 'description' => 'Slug de la especialidad en minúsculas separado por guiones.'],
-                'urgencia'              => ['type' => 'string', 'enum' => ['Alta', 'Media', 'Baja']],
-                'consejo'               => ['type' => 'string', 'description' => 'Breve orientación preliminar al paciente.'],
-                'seo_title'             => ['type' => 'string', 'description' => 'Título SEO optimizado para la landing de este síntoma.'],
-                'seo_description'       => ['type' => 'string', 'description' => 'Meta-descripción SEO indexable.'],
-            ],
-        ];
+        return \App\Services\SymptomSearch\SymptomText::schema();
     }
 
     /**

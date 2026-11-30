@@ -117,7 +117,7 @@
                                 <span class="text-teal-600 me-2">5.</span> Servicios con Inteligencia Artificial
                             </h2>
                             <p class="text-slate-600 mb-3">
-                                La plataforma ofrece servicios apoyados en inteligencia artificial, como el análisis de exámenes, el análisis de piel, la sugerencia de especialidades y el <a href="{{ route('ai-chat.landing') }}" class="text-teal-600 underline">Chat de Salud con IA</a>.
+                                La plataforma ofrece servicios apoyados en inteligencia artificial, como el análisis de exámenes, el análisis de piel, la sugerencia de especialidades, la orientación al médico a partir del motivo de la cita y el <a href="{{ route('ai-chat.landing') }}" class="text-teal-600 underline">Chat de Salud con IA</a>.
                             </p>
                             <div class="bg-slate-50 rounded-xl p-5 border border-slate-100 space-y-3">
                                 <p class="text-sm text-slate-700">

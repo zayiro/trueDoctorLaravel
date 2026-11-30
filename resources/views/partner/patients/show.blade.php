@@ -97,6 +97,13 @@ $notesByAppointment = $histories->groupBy('appointment_id');
             </div>
         </div>
 
+        {{-- Orientación IA para esta consulta (solo el médico tratante; BriefViewer valida cita, médico y paciente) --}}
+        @php
+            $aiBrief = $appointmentId ? \App\Services\AppointmentBrief\BriefViewer::forDoctor((int) $appointmentId, $doctor, $patient) : null;
+        @endphp
+        @if($aiBrief)
+            @include('partner.appointments.partials.ai-brief', ['brief' => $aiBrief])
+        @endif
         {{-- Cuerpo del Perfil --}}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
             {{-- Información Básica --}}

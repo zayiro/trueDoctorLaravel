@@ -174,6 +174,13 @@ class="p-5 bg-white space-y-3 relative">
                     </button>
                 @endif
 
+                @if(\App\Services\AppointmentBrief\BriefViewer::visibleFor($app))
+                    <a href="{{ route('partner.patients.show', [$app->patient_id, $app->reference]) }}" target="_blank"
+                       class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-indigo-700 hover:bg-indigo-50 rounded-lg transition w-full text-left">
+                        🧠 Orientación IA
+                    </a>
+                @endif
+
                 {{-- 🩺 GESTIÓN DE HISTORIA CLÍNICA (Solo para el doctor que atendió la cita y desde start_time) --}}
                 @if(auth()->user()->role === 'doctor' && auth()->user()->doctor?->id === $app->doctor_id && $app->canAccessClinicalRecord())
                     @php

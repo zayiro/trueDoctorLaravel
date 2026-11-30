@@ -81,7 +81,18 @@ Route::middleware([
 // En AppServiceProvider::boot() o RouteServiceProvider
 RateLimiter::for('search', function (Request $request) {
     return Limit::perMinute(20)->by($request->ip())
-                ->response(fn() => response('Demasiadas búsquedas.', 429));
+                ->response(function (Request $request, array $headers) {
+                    // Mensaje amable (nunca texto crudo): JSON para el buscador por síntoma, página para el resto.
+                    if ($request->expectsJson() || $request->ajax()) {
+                        return response()->json([
+                            'success' => false,
+                            'mensaje' => 'Hiciste varias búsquedas seguidas. Espera unos segundos e inténtalo de nuevo.',
+                            'doctors' => [],
+                        ], 429, $headers);
+                    }
+
+                    return response()->view('errors.too-many-searches', [], 429, $headers);
+                });
 });
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -138,6 +149,8 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::put('/admin/settings', [SettingController::class, 'update'])->name('administrator.settings.update');
     Route::get('/admin/ai-chat', [\App\Http\Controllers\Admin\AiChatSettingController::class, 'index'])->name('administrator.ai-chat.index');
     Route::put('/admin/ai-chat', [\App\Http\Controllers\Admin\AiChatSettingController::class, 'update'])->name('administrator.ai-chat.update');
+    Route::get('/admin/ai-brief', [\App\Http\Controllers\Admin\AiBriefSettingController::class, 'index'])->name('administrator.ai-brief.index');
+    Route::put('/admin/ai-brief', [\App\Http\Controllers\Admin\AiBriefSettingController::class, 'update'])->name('administrator.ai-brief.update');
     Route::get('/admin/contact', [UserManagementController::class, 'contactMessages'])->name('administrator.contact.index');
     Route::delete('/admin/contact/{id}/delete', [UserManagementController::class, 'destroyContact'])->name('administrator.contact.destroy');
     Route::post('/admin/contact/{id}/reply', \App\Http\Controllers\Admin\ContactReplyController::class)->middleware('throttle:20,1')->name('administrator.contact.reply');

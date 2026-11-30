@@ -152,13 +152,29 @@
                         @endauth
 
                         <!-- MOTIVO DE LA CONSULTA CON LIMITADOR TEXTAREA -->
-                        <div x-data="{ notes: '{{ old('notes', '') }}', max: 150 }">
+                        <div x-data="{ notes: '{{ old('notes', '') }}', max: 300 }">
                             <label for="notes" class="block text-sm font-bold text-gray-700 mb-1">Motivo de la consulta</label>
-                            <textarea name="notes" id="notes" autocomplete="notes" rows="4" required x-model="notes" :maxlength="max" class="w-full rounded-xl border-gray-200 focus:ring-blue-500 text-sm text-gray-700 placeholder-gray-400 shadow-2xs" placeholder="Describe brevemente tus síntomas...">{{ old('notes', '') }}</textarea>
+                            @if(\App\Services\AppointmentBrief\BriefSettings::enabled())
+                                <div style="display:flex;gap:12px;align-items:flex-start;margin:4px 0 14px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#eef2ff 0%,#f5f3ff 100%);border:1px solid #e0e7ff;">
+                                    <div style="flex:none;width:34px;height:34px;border-radius:999px;background:#4f46e5;display:flex;align-items:center;justify-content:center;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg>
+                                    </div>
+                                    <div>
+                                        <p style="margin:0 0 4px;font-size:14px;font-weight:700;line-height:1.35;color:#312e81;">Cuéntanos con claridad qué sientes, desde cuándo y qué tan fuerte es</p>
+                                        <p style="margin:0;font-size:13px;line-height:1.55;color:#4b5563;">Con lo que escribas, una inteligencia artificial preparará una orientación para tu médico, para que pueda atenderte mejor en tu cita.</p>
+                                        <div style="margin:8px 0 0;display:flex;gap:6px;align-items:flex-start;font-size:12px;line-height:1.5;color:#6b7280;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:2px;" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>No es un diagnóstico, solo la ve tu médico y se genera únicamente con lo que escribes, tu edad y tu sexo, sin tu nombre ni tus datos de contacto.</span></div>
+                                    </div>
+                                </div>
+@else
+                                <p class="mb-2 text-xs font-medium leading-relaxed text-gray-500">
+                                    Cuéntanos con claridad qué sientes, desde cuándo y qué tan fuerte es. Así tu médico podrá prepararse mejor para tu cita.
+                                </p>
+                            @endif
+                            <textarea name="notes" id="notes" autocomplete="notes" rows="4" required x-model="notes" :maxlength="max" class="w-full rounded-xl border-gray-200 focus:ring-blue-500 text-sm text-gray-700 placeholder-gray-400 shadow-2xs" placeholder="Ej: tos seca desde hace 4 días, fiebre en las noches y cansancio al caminar">{{ old('notes', '') }}</textarea>
                             <div class="flex justify-between items-center mt-1.5 px-1">
-                                <p class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Máximo 150 caracteres permitidos.</p>
+                                <p class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Máximo 300 caracteres permitidos.</p>
                                 <p class="text-xs font-bold transition-colors duration-200" :class="notes.length >= max ? 'text-red-500' : 'text-slate-400'">
-                                    <span x-text="notes.length">0</span> / <span x-text="max">150</span>
+                                    <span x-text="notes.length">0</span> / <span x-text="max">300</span>
                                 </p>
                             </div>
                         </div>
