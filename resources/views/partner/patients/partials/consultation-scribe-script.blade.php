@@ -146,6 +146,7 @@
                 const formData = new FormData();
                 formData.append('audio', blob, 'consultation.webm');
                 formData.append('appointment_id', appointmentId);
+                if (window.ODNotes && window.ODNotes.current()) { formData.append('note_format', window.ODNotes.current()); }
 
                 try {
                     const res = await fetch(uploadUrl, {
@@ -248,6 +249,8 @@
             },
 
             fillForm(data) {
+                if (data.note_format && data.note_format !== 'soap' && window.ODNotes) { window.ODNotes.apply(data); return; }
+                if (window.ODNotes) { window.ODNotes.markFilled(); }
                 const form = document.getElementById('evolution-note-form');
                 if (!form) return;
 

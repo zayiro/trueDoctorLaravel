@@ -106,6 +106,8 @@
                     <li>{!! $rgCheck !!}<span>Agenda y citas online</span></li>
                     <li>{!! $rgCheck !!}<span>Historial de pacientes</span></li>
                     <li>{!! $rgCheck !!}<span>Reseñas verificadas</span></li>
+                    <li>{!! $rgCheck !!}<span>Notas clínicas en varios formatos (SOAP, DAP y más)</span></li>
+                    <li>{!! $rgCheck !!}<span>Dictado con IA en el plan Gold</span></li>
                 </ul>
                 <span class="rg-cta">Crear mi perfil profesional →</span>
             </a>
@@ -126,6 +128,8 @@
                     <li>{!! $rgCheck !!}<span>Sede virtual incluida; sedes físicas con plan Gold</span></li>
                     <li>{!! $rgCheck !!}<span>Directorio de pacientes atendidos</span></li>
                     <li>{!! $rgCheck !!}<span>Empieza gratis con el Plan Esencial</span></li>
+                    <li>{!! $rgCheck !!}<span>Notas clínicas en varios formatos (SOAP, DAP y más)</span></li>
+                    <li>{!! $rgCheck !!}<span>Dictado con IA en el plan Gold</span></li>
                 </ul>
                 <span class="rg-cta">Registrar mi centro médico →</span>
             </a>

@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Services\AI\Contracts\AITranscriptionDriver;
 use App\Services\AI\Contracts\AIScribeDriver;
+use App\Support\ClinicalNotes\ClinicalNoteFormats;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -27,6 +28,7 @@ class ProcessConsultationAudio implements ShouldQueue
         protected string $mimeType,
         protected int    $doctorId,
         protected int    $patientId,
+        protected string $noteFormat = 'soap',
     ) {}
 
     public function handle(AITranscriptionDriver $transcriptionDriver, AIScribeDriver $scribeDriver): void
@@ -40,25 +42,43 @@ class ProcessConsultationAudio implements ShouldQueue
             $localPath  = Storage::disk($this->tmpDisk)->path($this->tmpPath);
             $transcript = $transcriptionDriver->transcribe($localPath, $this->mimeType);
 
-            // ── 2. Estructurar en SOAP con DeepSeek ──────────────────────
+            // ── 2. Estructurar según el formato elegido por el médico ────
             Cache::put($cacheKey, ['status' => 'structuring'], now()->addMinutes(15));
 
-            $structured = $scribeDriver->structureConsultation($transcript);
+            $format = ClinicalNoteFormats::keyFrom($this->noteFormat);
 
-            // ── 3. Guardar resultado en caché — ya viene en formato SOAP ─
-            Cache::put($cacheKey, [
-                'status'     => 'ready',
-                'transcript' => $transcript,
-                'soap'       => [
-                    'entry_type'      => $structured['entry_type'],
-                    'cie10_code'      => $structured['cie10_code'],
-                    'subjective'      => $structured['soap_subjective'],
-                    'objective'       => $structured['soap_objective'],
-                    'assessment'      => $structured['soap_assessment'],
-                    'plan'            => $structured['soap_plan'],
-                ],
-                'medication_suggestion' => $structured['medication_suggestion'],
-            ], now()->addMinutes(15));
+            if ($format === 'soap') {
+                // Camino de siempre: SOAP.
+                $structured = $scribeDriver->structureConsultation($transcript);
+
+                Cache::put($cacheKey, [
+                    'status'      => 'ready',
+                    'note_format' => 'soap',
+                    'transcript'  => $transcript,
+                    'soap'        => [
+                        'entry_type'      => $structured['entry_type'],
+                        'cie10_code'      => $structured['cie10_code'],
+                        'subjective'      => $structured['soap_subjective'],
+                        'objective'       => $structured['soap_objective'],
+                        'assessment'      => $structured['soap_assessment'],
+                        'plan'            => $structured['soap_plan'],
+                    ],
+                    'medication_suggestion' => $structured['medication_suggestion'],
+                ], now()->addMinutes(15));
+            } else {
+                // Otro formato (primera consulta, DAP, nota libre...): los campos salen de la plantilla.
+                $structured = $scribeDriver->structureNote($transcript, $format);
+
+                Cache::put($cacheKey, [
+                    'status'      => 'ready',
+                    'note_format' => $format,
+                    'transcript'  => $transcript,
+                    'entry_type'  => $structured['entry_type'],
+                    'cie10_code'  => $structured['cie10_code'],
+                    'fields'      => $structured['fields'],
+                    'medication_suggestion' => $structured['medication_suggestion'],
+                ], now()->addMinutes(15));
+            }
 
         } catch (\Throwable $e) {
             Log::error("ProcessConsultationAudio falló [{$this->jobToken}]: " . $e->getMessage());

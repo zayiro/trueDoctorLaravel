@@ -145,10 +145,7 @@ class AppointmentClinicalController extends Controller
         $validated = $request->validate([
             'entry_type'      => ['required', 'in:consultation,follow_up,emergency,note'],
             'cie10_code'      => ['nullable', 'string', 'max:255'],
-            'soap_subjective' => ['nullable', 'string'],
-            'soap_objective'  => ['nullable', 'string'],
-            'soap_assessment' => ['required', 'string'],
-            'soap_plan'       => ['nullable', 'string'],
+            ...\App\Support\ClinicalNotes\ClinicalNoteFormats::rules(\App\Support\ClinicalNotes\ClinicalNoteFormats::keyFrom($request->input('note_format')), $request->input('action') === 'sign'),
             'ai_assisted'     => ['nullable', 'boolean'],
             'action'          => ['required', 'in:draft,sign'],
         ]);
@@ -162,10 +159,7 @@ class AppointmentClinicalController extends Controller
                 'doctor_id'       => $appointment->doctor_id,
                 'entry_type'      => $validated['entry_type'],
                 'cie10_code'      => $validated['cie10_code'] ?? null,
-                'soap_subjective' => $validated['soap_subjective'] ?? null,
-                'soap_objective'  => $validated['soap_objective'] ?? null,
-                'soap_assessment' => $validated['soap_assessment'],
-                'soap_plan'       => $validated['soap_plan'] ?? null,
+                ...\App\Support\ClinicalNotes\ClinicalNoteFormats::prepare($validated),
                 'ai_assisted'     => (bool) ($validated['ai_assisted'] ?? false),
                 'status'          => $newStatus,
             ]

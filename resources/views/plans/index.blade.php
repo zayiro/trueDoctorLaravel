@@ -115,7 +115,7 @@
                                         @if ($plan->ai_scribe_enabled)
                                         <li class="flex items-center gap-3 text-gray-700">
                                             <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                            <span>Convierte tu dictado en documentación clínica estructurada: nota clínica en formato SOAP y transcripción precisa con IA</span>
+                                            <span>Convierte tu dictado en documentación clínica estructurada: nota clínica en el formato que elijas (SOAP, primera consulta, DAP para psicología y más) y transcripción precisa con IA</span>
                                         </li>
                                         @endif
                                         <li class="flex items-center gap-3 text-gray-700">
@@ -171,6 +171,8 @@
                                 </div>
                             @endforeach
                         </div>
+
+                        @include('plans.partials.note-formats', ['audience' => 'doctor', 'plans' => $plans])
 
                         @if($hasComDoctor)
                             <div class="pl-note">
@@ -246,7 +248,7 @@
                                         @if ($plan->ai_scribe_enabled)
                                         <li class="flex items-center gap-3 text-gray-700">
                                             <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                            <span>Dictado con IA para tus especialistas en las citas de la clínica: nota clínica en formato SOAP y transcripción precisa</span>
+                                            <span>Dictado con IA para tus especialistas en las citas de la clínica: nota clínica en el formato que elijan (SOAP, primera consulta, DAP para psicología y más) y transcripción precisa</span>
                                         </li>
                                         @endif
                                         <li class="flex items-center gap-3 text-gray-700">
@@ -290,6 +292,8 @@
                                 </div>
                             @endforeach
                         </div>
+
+                        @include('plans.partials.note-formats', ['audience' => 'clinic', 'plans' => $plans])
 
                         @if($hasComClinic)
                             <div class="pl-note">

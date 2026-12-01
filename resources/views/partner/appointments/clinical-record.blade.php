@@ -163,7 +163,7 @@ $breadcrumbs = [
                         @csrf
 
                         <div class="border-b border-slate-100 pb-4">
-                            <h2 class="text-lg font-black text-slate-900">Evolución Clínica Oficial (SOAP)</h2>
+                            <h2 class="text-lg font-black text-slate-900">Evolución Clínica Oficial</h2>
                             <p class="text-xs text-slate-500 mt-0.5">
                                 Puedes guardar borradores mientras completas la atención. Una vez firmada, la historia clínica quedará bloqueada por normativa legal.
                             </p>
@@ -187,49 +187,7 @@ $breadcrumbs = [
                             </div>
                         </div>
 
-                        <!-- S: Subjetivo -->
-                        <div>
-                            <label class="flex items-center gap-2 text-xs font-black text-slate-800 uppercase tracking-wider mb-1.5">
-                                <span class="w-5 h-5 rounded bg-blue-100 text-blue-700 flex items-center justify-center">S</span>
-                                Subjetivo (Motivo de consulta, enfermedad actual, antecedentes confirmados) *
-                            </label>
-                            <textarea name="soap_subjective" rows="4" required
-                                      placeholder="Describe los síntomas referidos por el paciente, tiempo de evolución y antecedentes relevantes confirmados..."
-                                      class="w-full rounded-2xl border-slate-200 text-sm text-slate-800 focus:border-indigo-500 focus:ring-indigo-500">{{ old('soap_subjective', $history?->soap_subjective) }}</textarea>
-                        </div>
-
-                        <!-- O: Objetivo -->
-                        <div>
-                            <label class="flex items-center gap-2 text-xs font-black text-slate-800 uppercase tracking-wider mb-1.5">
-                                <span class="w-5 h-5 rounded bg-indigo-100 text-indigo-700 flex items-center justify-center">O</span>
-                                Objetivo (Examen físico, signos vitales, hallazgos en paraclínicos)
-                            </label>
-                            <textarea name="soap_objective" rows="3"
-                                      placeholder="Hallazgos clínicos observados durante la consulta o resultados de exámenes revisados..."
-                                      class="w-full rounded-2xl border-slate-200 text-sm text-slate-800 focus:border-indigo-500 focus:ring-indigo-500">{{ old('soap_objective', $history?->soap_objective) }}</textarea>
-                        </div>
-
-                        <!-- A: Análisis -->
-                        <div>
-                            <label class="flex items-center gap-2 text-xs font-black text-slate-800 uppercase tracking-wider mb-1.5">
-                                <span class="w-5 h-5 rounded bg-amber-100 text-amber-700 flex items-center justify-center">A</span>
-                                Análisis y Criterio Diagnóstico *
-                            </label>
-                            <textarea name="soap_assessment" rows="3" required
-                                      placeholder="Impresión diagnóstica, análisis clínico y correlación de síntomas..."
-                                      class="w-full rounded-2xl border-slate-200 text-sm text-slate-800 focus:border-indigo-500 focus:ring-indigo-500">{{ old('soap_assessment', $history?->soap_assessment) }}</textarea>
-                        </div>
-
-                        <!-- P: Plan -->
-                        <div>
-                            <label class="flex items-center gap-2 text-xs font-black text-slate-800 uppercase tracking-wider mb-1.5">
-                                <span class="w-5 h-5 rounded bg-emerald-100 text-emerald-700 flex items-center justify-center">P</span>
-                                Plan de Manejo, Formulación y Recomendaciones *
-                            </label>
-                            <textarea name="soap_plan" rows="4" required
-                                      placeholder="Tratamiento farmacológico, órdenes médicas, signos de alarma y recomendaciones..."
-                                      class="w-full rounded-2xl border-slate-200 text-sm text-slate-800 focus:border-indigo-500 focus:ring-indigo-500">{{ old('soap_plan', $history?->soap_plan) }}</textarea>
-                        </div>
+                        @include('partner.notes.fields', ['history' => $history, 'appointmentId' => $appointment->id])
 
                         <!-- Botones de Acción (Guardar Borrador vs Firmar Definitivamente) -->
                         <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-end gap-3">

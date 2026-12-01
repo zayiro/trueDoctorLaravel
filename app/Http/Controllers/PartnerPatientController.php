@@ -113,10 +113,7 @@ class PartnerPatientController extends Controller
             'entry_type'      => ['required', Rule::in(['consultation', 'follow_up', 'emergency', 'note'])],
             'appointment_id'  => ['nullable', 'exists:appointments,id'],
             'cie10_code'      => ['nullable', 'string', 'max:20'],
-            'soap_subjective' => ['nullable', 'string'],
-            'soap_objective'  => ['nullable', 'string'],
-            'soap_assessment' => ['required', 'string'], // El diagnóstico/evaluación es obligatorio
-            'soap_plan'       => ['nullable', 'string'],
+            ...\App\Support\ClinicalNotes\ClinicalNoteFormats::rules(\App\Support\ClinicalNotes\ClinicalNoteFormats::keyFrom($request->input('note_format')), true),
             
             // Mantenemos validación de medicamentos por compatibilidad con el partial history-form
             'medication_name'      => ['nullable', 'required_with:medication_dosage,medication_frequency', 'string', 'max:255'],
@@ -136,10 +133,7 @@ class PartnerPatientController extends Controller
                     'status'          => 'signed', // Por defecto, al guardar desde el formulario se considera firmada
                     'cie10_code'      => $validated['cie10_code'] ?? null,
                     'ai_assisted'     => false,    // Por defecto es manual (la IA lo cambiaría a true en el futuro)
-                    'soap_subjective' => $validated['soap_subjective'] ?? null,
-                    'soap_objective'  => $validated['soap_objective'] ?? null,
-                    'soap_assessment' => $validated['soap_assessment'],
-                    'soap_plan'       => $validated['soap_plan'] ?? null,
+                    ...\App\Support\ClinicalNotes\ClinicalNoteFormats::prepare($validated),
                 ]);
 
                 // 3. Registrar medicamentos si se proporcionaron
@@ -270,6 +264,7 @@ class PartnerPatientController extends Controller
             mimeType: $request->file('audio')->getMimeType(),
             doctorId: $doctor->id,
             patientId: $patient->id,
+            noteFormat: \App\Support\ClinicalNotes\ClinicalNoteFormats::keyFrom($request->input('note_format')),
         );
 
         return response()->json(['job_token' => $jobToken]);

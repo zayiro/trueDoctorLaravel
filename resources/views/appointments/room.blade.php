@@ -355,7 +355,7 @@ $cfg = [
 
                         <template x-if="state === 'ready'">
                             <div class="rounded-lg bg-green-50 border border-green-200 p-2 text-xs text-green-800 font-medium flex items-center justify-between">
-                                <span>✓ Nota generada — revisa los campos SOAP abajo.</span>
+                                <span>✓ Nota generada — revisa los campos de la nota abajo.</span>
                                 <button type="button" @click="reset()" class="text-green-700 underline ml-2">Grabar otra vez</button>
                             </div>
                         </template>
@@ -373,8 +373,8 @@ $cfg = [
                     @else
                         <div class="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900 space-y-1">
                             <p class="font-bold">Asistente IA con dictado</p>
-                            <p>Graba la consulta y deja que la IA llene la nota SOAP. Disponible en los planes de pago.</p>
-                            <p>Mientras tanto, completa el formulario SOAP de abajo: sigue incluido en tu plan.</p>
+                            <p>Graba la consulta y deja que la IA llene la nota clínica en el formato que elijas. Disponible en los planes de pago.</p>
+                            <p>Mientras tanto, completa el formulario de abajo con el formato que prefieras: sigue incluido en tu plan.</p>
                             <a href="{{ route('plans.index') }}" target="_blank" rel="noopener" class="inline-block font-bold underline">Ver planes</a>
                         </div>
                     @endif
@@ -431,11 +431,10 @@ $cfg = [
                                     this.mensaje = err.message || 'Error de conexión o validación. Revisa los campos.';
                                 });
                             }
-                         }" 
-                         class="border-t border-gray-100 pt-4">
+                         }" @od-note-ai-filled="iaAsistida = true" @od-note-ai-discarded="iaAsistida = false" class="border-t border-gray-100 pt-4">
 
                         <div class="flex items-center justify-between mb-3">
-                            <h3 class="font-bold text-gray-700 text-sm uppercase tracking-wider">Nota de Evolución (SOAP)</h3>
+                            <h3 class="font-bold text-gray-700 text-sm uppercase tracking-wider">Nota de Evolución</h3>
                             
                             <div class="flex items-center gap-1.5">
                                 <div id="ai-assisted-badge" x-show="iaAsistida" x-cloak
@@ -456,7 +455,7 @@ $cfg = [
                             <span x-text="mensaje"></span>
                             <button type="button" @click="mensaje = ''" class="text-current opacity-60 hover:opacity-100 ml-2">&times;</button>
                         </div>
-                        <form x-ref="soapForm" @submit.prevent="submitSoap('draft')" class="space-y-3">
+                        <form id="evolution-note-form" x-ref="soapForm" @submit.prevent="submitSoap('draft')" class="space-y-3">
                             @csrf
 
                             <input type="hidden" name="ai_assisted" :value="iaAsistida ? '1' : '0'">
@@ -483,47 +482,7 @@ $cfg = [
                                     input-class="w-full text-xs border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
                             </div>
 
-                            {{-- S: Subjetivo --}}
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">
-                                    Subjetivo <span class="font-bold text-red-700">(S)</span>
-                                    <span class="text-gray-400 font-normal">- Síntomas y motivo</span>
-                                </label>
-                                <textarea id="soap_subjective" name="soap_subjective" rows="2" :disabled="firmada"
-                                          placeholder="Síntomas reportados por el paciente..."
-                                          class="w-full text-xs border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none disabled:bg-gray-100">{{ old('soap_subjective', $existingHistory?->soap_subjective) }}</textarea>
-                            </div>
-                            {{-- O: Objetivo --}}
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">
-                                    Objetivo <span class="font-bold text-red-700">(O)</span>
-                                    <span class="text-gray-400 font-normal">- Hallazgos clínicos</span>
-                                </label>
-                                <textarea id="soap_objective" name="soap_objective" rows="2" :disabled="firmada"
-                                          placeholder="Signos vitales, examen físico..."
-                                          class="w-full text-xs border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none disabled:bg-gray-100">{{ old('soap_objective', $existingHistory?->soap_objective) }}</textarea>
-                            </div>
-
-                            {{-- A: Evaluación / Diagnóstico (OBLIGATORIO) --}}
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">
-                                    Evaluación / Diagnóstico <span class="font-bold text-red-700">(A) *</span>
-                                </label>
-                                <textarea id="soap_assessment" name="soap_assessment" rows="2" required :disabled="firmada"
-                                          placeholder="Impresión diagnóstica..."
-                                          class="w-full text-xs border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none disabled:bg-gray-100">{{ old('soap_assessment', $existingHistory?->soap_assessment) }}</textarea>
-                            </div>
-
-                            {{-- P: Plan --}}
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">
-                                    Plan <span class="font-bold text-red-700">(P)</span>
-                                    <span class="text-gray-400 font-normal">- Tratamiento y seguimiento</span>
-                                </label>
-                                <textarea id="soap_plan" name="soap_plan" rows="3" :disabled="firmada"
-                                          placeholder="Tratamiento recomendado y seguimiento..."
-                                          class="w-full text-xs border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none disabled:bg-gray-100">{{ old('soap_plan', $existingHistory?->soap_plan) }}</textarea>
-                            </div>
+                            @include('partner.notes.fields', ['history' => $existingHistory, 'appointmentId' => $appointment->id, 'compact' => true, 'lockedExpr' => 'firmada'])
 
                             {{-- Botones: Guardar Borrador vs Firmar (o enlace a notas extras si ya está firmada) --}}
                             <div x-show="!firmada" class="grid grid-cols-2 gap-2 pt-1">

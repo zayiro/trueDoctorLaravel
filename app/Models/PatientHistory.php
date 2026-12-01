@@ -21,11 +21,15 @@ class PatientHistory extends Model
         'soap_objective',
         'soap_assessment',
         'soap_plan',
+        'note_format',
+        'note_format_version',
+        'note_data',
     ];
 
     // 2. Conversiones de tipo (Casts)
     protected $casts = [
         'ai_assisted' => 'boolean',
+        'note_data' => 'array',
         
         // ⚠️ NOTA SOBRE ENCRIPTACIÓN: 
         // Tu migración original tenía el comentario: "SOAP (se encriptan en el modelo con AES-256)".

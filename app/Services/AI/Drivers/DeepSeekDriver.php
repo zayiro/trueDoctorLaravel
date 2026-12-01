@@ -88,6 +88,77 @@ PROMPT;
         return $this->validateShape($decoded);
     }
 
+        /**
+     * Estructura la transcripción en los campos del formato de nota elegido (primera consulta, DAP, nota libre...).
+     * La instrucción sale de la plantilla (config/clinical_notes.php); la respuesta se filtra a las claves de esa plantilla.
+     */
+    public function structureNote(string $transcript, string $noteFormat): array
+    {
+        if (empty($this->apiKey)) {
+            throw new \RuntimeException('DeepSeek: API key no configurada.');
+        }
+
+        $system  = \App\Support\ClinicalNotes\ClinicalNoteFormats::aiPrompt($noteFormat);
+        $decoded = $this->callJson($system, "Transcripción de la consulta:\n\n{$transcript}");
+
+        $allowedEntryTypes = ['consultation', 'follow_up', 'emergency', 'note'];
+        $med = is_array($decoded['medication_suggestion'] ?? null) ? $decoded['medication_suggestion'] : [];
+
+        return [
+            'entry_type' => in_array($decoded['entry_type'] ?? null, $allowedEntryTypes, true)
+                ? $decoded['entry_type']
+                : 'consultation',
+            'cie10_code' => (string) ($decoded['cie10_code'] ?? ''),
+            'fields'     => \App\Support\ClinicalNotes\ClinicalNoteFormats::sanitizeAi(
+                $noteFormat,
+                is_array($decoded['fields'] ?? null) ? $decoded['fields'] : []
+            ),
+            'medication_suggestion' => [
+                'name'      => (string) ($med['name']      ?? ''),
+                'dosage'    => (string) ($med['dosage']    ?? ''),
+                'frequency' => (string) ($med['frequency'] ?? ''),
+                'notes'     => (string) ($med['notes']     ?? ''),
+            ],
+        ];
+    }
+
+    /**
+     * Llama a DeepSeek pidiendo JSON y reintenta una vez si la respuesta no es un JSON válido.
+     */
+    protected function callJson(string $system, string $user): array
+    {
+        for ($attempt = 1; $attempt <= 2; $attempt++) {
+            $response = Http::withToken($this->apiKey)
+                ->timeout($this->timeout)
+                ->retry(3, 2000, fn ($e) => $this->shouldRetry($e))
+                ->post('https://api.deepseek.com/chat/completions', [
+                    'model'           => $this->model,
+                    'messages'        => [
+                        ['role' => 'system', 'content' => $system],
+                        ['role' => 'user',   'content' => $user],
+                    ],
+                    'response_format' => ['type' => 'json_object'],
+                    'temperature'     => 0.1,
+                ]);
+
+            if ($response->failed()) {
+                Log::error("DeepSeek driver: HTTP {$response->status()} - " . $response->body());
+                throw new \RuntimeException("DeepSeek API falló: HTTP {$response->status()}");
+            }
+
+            $raw     = $response->json('choices.0.message.content');
+            $decoded = is_string($raw) ? json_decode($raw, true) : null;
+
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+
+            Log::warning("DeepSeek driver: JSON inválido en el intento {$attempt}. Raw: " . (is_string($raw) ? $raw : '(vacío)'));
+        }
+
+        throw new \RuntimeException('DeepSeek devolvió un JSON inválido tras reintentar.');
+    }
+
     protected function validateShape(array $data): array
     {
         $allowedEntryTypes = ['consultation', 'follow_up', 'emergency', 'note'];
