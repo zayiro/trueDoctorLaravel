@@ -29,7 +29,8 @@
         <!-- Styles -->
         @livewireStyles
     </head>
-    <body class="font-sans antialiased" style="background-color: #FCFCFC;">       
+    <body class="font-sans antialiased" style="background-color: #FCFCFC;">
+        @include('layouts.includes.sidebar-collapse')       
         @if(auth()->user()->role === 'doctor')
             @include('layouts.includes.admin.navigation')
             @include('layouts.includes.admin.sidebar')
@@ -44,7 +45,7 @@
             @include('layouts.includes.patient.sidebar')
         @endif
 
-        <div class="p-4 sm:ml-64 mt-3">
+        <div class="p-4 sm:ml-64 mt-3 od-main">
             <div class="mt-14 flex items-center">
 
                 @include('layouts.includes.admin.breadcrumb')

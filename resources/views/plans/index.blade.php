@@ -36,6 +36,7 @@
         <div class="max-w-7xl mx-auto text-center mb-12 mt-5">
             <h1 class="text-4xl font-black text-gray-900 mb-2">Planes que crecen contigo</h1>            
             <p class="text-lg text-gray-600">Potencia tu visibilidad en la web y gestiona tus citas médicas de forma profesional.</p>
+            <p class="text-gray-600">Algunos beneficios potenciados por IA solo están disponibles en planes pagos.</p>
         </div>
 
         <div x-data="{ tab: 'especialistas' }" class="w-full max-w-7xl mx-auto mt-6">
