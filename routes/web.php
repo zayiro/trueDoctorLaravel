@@ -210,6 +210,9 @@ Route::middleware(['auth', 'role:doctor'])->group(function () {
     Route::put('/partner/profile', [ProfileDoctorController::class, 'update'])->name('partner.profile.update');
     Route::get('/partner/profile/rethus', [\App\Http\Controllers\PartnerRethusController::class, 'show'])->name('partner.rethus.show');
     Route::post('/partner/profile/rethus/request', [\App\Http\Controllers\PartnerRethusController::class, 'request'])->middleware('throttle:6,1')->name('partner.rethus.request');
+    Route::get('/partner/profile/signature', [\App\Http\Controllers\PartnerSignatureController::class, 'show'])->name('partner.signature.show');
+    Route::get('/partner/profile/signature/image', [\App\Http\Controllers\PartnerSignatureController::class, 'image'])->name('partner.signature.image');
+    Route::post('/partner/profile/signature', [\App\Http\Controllers\PartnerSignatureController::class, 'store'])->middleware('throttle:10,1')->name('partner.signature.store');
     Route::post('/partner/profile/plan', [PlanController::class, 'update'])->name('partner.profile.plan.update');    
             
 
@@ -808,3 +811,7 @@ Route::middleware(['auth', 'role:patient'])->group(function () {
     Route::get('/patient/billing', [\App\Http\Controllers\BillingProfileController::class, 'edit'])->name('patient.billing.edit');
     Route::put('/patient/billing', [\App\Http\Controllers\BillingProfileController::class, 'update'])->middleware('throttle:20,1')->name('patient.billing.update');
 });
+
+// Eliminación de cuenta: el usuario pide, el administrador ejecuta.
+require __DIR__ . '/account-deletion.php';
+require __DIR__ . '/account-data-export.php';

@@ -63,6 +63,60 @@
         {{-- 2. Líneas de negocio --}}
         @include('administrator.analytics.partials.business-lines', ['lines' => $lines])
 
+        {{-- 2b. Búsquedas internas (personas, sospechosas y robots) y dispositivos --}}
+        @php
+            $pct = fn ($n, $t) => $t > 0 ? number_format($n / $t * 100, 0) . '%' : '—';
+            $devNames = ['desktop' => 'Escritorio', 'mobile' => 'Móvil', 'tablet' => 'Tableta', 'smart tv' => 'TV'];
+            $devices = $devices ?? [];
+            $gaSessions = array_sum(array_column($devices, 'sessions'));
+            $ss = $searchStats ?? null;
+            $ssDevTotal = $ss ? array_sum($ss['devices']) : 0;
+        @endphp
+        <div class="an-three" id="an-search-traffic">
+            <div class="an-card">
+                <h2 class="an-h2">Búsquedas internas: personas y robots</h2>
+                @if (!$ss || $ss['total'] === 0)
+                    <p class="an-empty">Aún no hay búsquedas en este período.</p>
+                @else
+                    <div class="an-li"><span>Personas</span><span>{{ number_format($ss['traffic']['person'], 0, ',', '.') }}</span></div>
+                    <div class="an-li"><span>Sospechosas (parecen un navegador, pero no envían idioma)</span><span>{{ number_format($ss['traffic']['suspect'], 0, ',', '.') }}</span></div>
+                    <div class="an-li"><span>Robots declarados (Google, Bing, herramientas)</span><span>{{ number_format($ss['traffic']['bot'], 0, ',', '.') }}</span></div>
+                    <div class="an-li"><span>Anteriores sin clasificar</span><span>{{ number_format($ss['traffic']['unknown'], 0, ',', '.') }}</span></div>
+                    @if (!empty($ss['top_countries']))
+                        <p class="an-sub" style="margin-top:.75rem">Países de las sospechosas y los robots:</p>
+                        @foreach ($ss['top_countries'] as $c)
+                            <div class="an-li"><span>{{ $c['name'] }}</span><span>{{ $c['n'] }}</span></div>
+                        @endforeach
+                    @endif
+                    <p class="an-sub" style="margin-top:.75rem">Últimos 7 días. Los rankings de especialidades y ciudades del panel solo cuentan personas y las búsquedas anteriores sin clasificar.</p>
+                @endif
+            </div>
+            <div class="an-card">
+                <h2 class="an-h2">Dispositivo de las personas que buscan</h2>
+                @if (!$ss || $ssDevTotal === 0)
+                    <p class="an-empty">Aún no hay búsquedas de personas con dispositivo registrado. Se irá llenando desde ahora.</p>
+                @else
+                    @foreach (['mobile', 'desktop', 'tablet'] as $k)
+                        <div class="an-li"><span>{{ $devNames[$k] }}</span><span>{{ $pct($ss['devices'][$k], $ssDevTotal) }} · {{ $ss['devices'][$k] }}</span></div>
+                    @endforeach
+                    <p class="an-sub" style="margin-top:.75rem">Solo búsquedas de personas, últimos 7 días.</p>
+                @endif
+            </div>
+            <div class="an-card">
+                <h2 class="an-h2">Dispositivos de los visitantes</h2>
+                @if (!empty($deviceError))
+                    <p class="an-empty">No se pudo leer Google Analytics ahora mismo.</p>
+                @elseif ($gaSessions === 0)
+                    <p class="an-empty">Sin datos todavía.</p>
+                @else
+                    @foreach ($devices as $name => $d)
+                        <div class="an-li"><span>{{ $devNames[$name] ?? ucfirst($name) }}</span><span>{{ $pct($d['sessions'], $gaSessions) }} · {{ number_format($d['users'], 0, ',', '.') }} usuarios</span></div>
+                    @endforeach
+                    <p class="an-sub" style="margin-top:.75rem">Porcentaje de sesiones, últimos 7 días. Solo cuentan quienes aceptan cookies.</p>
+                @endif
+            </div>
+        </div>
+
         {{-- 3. Páginas, orígenes y países --}}
         <div class="an-three">
             <div class="an-card">

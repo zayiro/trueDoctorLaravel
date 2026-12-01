@@ -537,7 +537,7 @@
                                             <!-- Detalle de Dirección / Estado Virtual -->
                                             <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed dark:text-gray-400">
                                                 @if($addr->type === 'virtual')
-                                                    <span class="font-medium">Atención 100% en línea desde cualquier ubicación</span>
+                                                    <span class="font-medium">Tu consulta por video desde el navegador, sin instalar nada.</span>
                                                 @else
                                                     {{ $addr->address }} • <span class="font-semibold">{{ $addr->city->name ?? 'Ubicación' }}</span>
                                                 @endif

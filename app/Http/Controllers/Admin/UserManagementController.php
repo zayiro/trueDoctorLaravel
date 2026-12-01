@@ -178,6 +178,11 @@ class UserManagementController extends Controller
             return back()->with('error', app(\App\Services\Accounts\PatientErasure::class)->blockedMessage($user, $why));
         }
 
+        // Médicos, clínicas y pacientes con historial (citas, certificados, documentos): no se eliminan, se desactivan.
+        if (in_array($user->role, ['doctor', 'clinic', 'patient'], true) && ($blockers = app(\App\Services\Accounts\AccountDeletionGuard::class)->blockers($user)) !== []) {
+            return back()->with('error', $user->name . ' no se puede eliminar porque tiene: ' . implode(', ', $blockers) . '. Desactívalo en lugar de eliminarlo.');
+        }
+
         try {
             DB::transaction(function () use ($user) {
                 match ($user->role) {
@@ -217,9 +222,7 @@ class UserManagementController extends Controller
         $doctor = $user->doctor;
         if (!$doctor) return;
 
-        // RESTRICT → manejar manualmente
-        Appointment::where('doctor_id', $doctor->id)
-            ->update(['status' => 'cancelled', 'doctor_id' => null]);
+        // Si el médico tiene citas, certificados o documentos, destroy() ya lo rechazó (AccountDeletionGuard): aquí solo llegan médicos sin historial.
 
         DB::table('signed_documents')->where('doctor_id', $doctor->id)->delete();
         DB::table('patient_consents')->where('doctor_id', $doctor->id)->delete();

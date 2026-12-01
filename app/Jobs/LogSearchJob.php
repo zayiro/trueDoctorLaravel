@@ -7,7 +7,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Str;
 
-// metricabusquedas: registra solo búsquedas de personas reales (sin bots, sin IPs locales, sin repetidas).
+// metricabusquedas: registra las búsquedas y las clasifica (persona, sospechosa o robot) con su dispositivo; los rankings solo cuentan personas. Sin IPs locales y sin repetidas.
 class LogSearchJob implements ShouldQueue
 {
     use Queueable;
@@ -18,16 +18,19 @@ class LogSearchJob implements ShouldQueue
     // Datos opcionales con valor por defecto: así no se rompen los trabajos que ya estén en la cola.
     protected ?string $userAgent = null;
     protected ?string $countryName = null;
+    protected ?string $acceptLanguage = null; // null = dato desconocido (trabajos viejos en cola); '' = el navegador no envió idioma
 
     public function __construct(
         protected string $specialty,
         protected ?string $city,
         protected string $clientIp,
         ?string $userAgent = null,
-        ?string $countryName = null
+        ?string $countryName = null,
+        ?string $acceptLanguage = null
     ) {
         $this->userAgent = $userAgent;
         $this->countryName = $countryName;
+        $this->acceptLanguage = $acceptLanguage;
     }
 
     /** ¿Esta visita cuenta como una búsqueda de una persona? */
@@ -49,11 +52,29 @@ class LogSearchJob implements ShouldQueue
         return !preg_match(self::BOT_PATTERN, $ua);
     }
 
+    /** Clasifica la visita: 'bot' (robot declarado), 'suspect' (parece navegador pero no envía idioma) o 'person'. */
+    public static function traffic(string $ip, ?string $userAgent, ?string $acceptLanguage = null): string
+    {
+        if (!self::shouldCount($ip, $userAgent)) {
+            return 'bot';
+        }
+
+        // null = dato desconocido (trabajos viejos en cola): no se sospecha. '' = el navegador no envió idioma (típico de programas automáticos).
+        if ($acceptLanguage !== null && trim($acceptLanguage) === '') {
+            return 'suspect';
+        }
+
+        return 'person';
+    }
+
     public function handle(): void
     {
-        if (!self::shouldCount($this->clientIp, $this->userAgent)) {
+        // IPs locales/privadas (pruebas del propio servidor): no se registran.
+        if (filter_var($this->clientIp, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
             return;
         }
+        // Los robots y las sospechosas también se guardan (marcadas) para poder medirlas; los rankings no las cuentan.
+        $traffic = self::traffic($this->clientIp, $this->userAgent, $this->acceptLanguage);
 
         $specialtySlug = substr(Str::slug($this->specialty), 0, 100);
         if ($specialtySlug === '') {
@@ -108,6 +129,9 @@ class LogSearchJob implements ShouldQueue
             'city'       => $citySlug,
             'country'    => $countryName,
             'ip_address' => $this->clientIp,
+            'user_agent' => ($ua = trim((string) $this->userAgent)) !== '' ? mb_substr($ua, 0, 255) : null,
+            'device'     => \App\Services\Analytics\UserAgentInfo::device($this->userAgent),
+            'traffic'    => $traffic,
         ]);
     }
 }

@@ -87,6 +87,30 @@ final class GoogleAnalyticsReports
         });
     }
 
+    /** @return array<string, array{users:int, sessions:int}> deviceCategory (desktop|mobile|tablet|smart tv) => usuarios y sesiones */
+    public function getDeviceCounts(string $start, string $end): array
+    {
+        return $this->cached("bl.devices.$start.$end", function () use ($start, $end) {
+            $request = (new RunReportRequest())
+                ->setProperty($this->property())
+                ->setDateRanges([new DateRange(['start_date' => $start, 'end_date' => $end])])
+                ->setDimensions([new Dimension(['name' => 'deviceCategory'])])
+                ->setMetrics([new Metric(['name' => 'totalUsers']), new Metric(['name' => 'sessions'])])
+                ->setLimit(20);
+
+            $out = [];
+
+            foreach ($this->client()->runReport($request)->getRows() as $row) {
+                $out[$row->getDimensionValues()[0]->getValue()] = [
+                    'users' => (int) $row->getMetricValues()[0]->getValue(),
+                    'sessions' => (int) $row->getMetricValues()[1]->getValue(),
+                ];
+            }
+
+            return $out;
+        });
+    }
+
     public static function clearCache(): void
     {
         try {

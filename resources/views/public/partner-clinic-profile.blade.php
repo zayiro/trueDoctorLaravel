@@ -71,6 +71,7 @@ Variables: $clinic, $pc (App\Support\PublicClinicData::build).
                     @if ($pc['acceptsOnline'])<span class="pf-chip">Pago en línea</span>@endif
                     @if ($pc['completed'])<span class="pf-chip pf-chip--ok">{{ $pc['completed'] }} consultas completadas</span>@endif
                     @if ($pc['reps'] !== '')<span class="pf-chip">Registro REPS {{ $pc['reps'] }}</span>@endif
+                    @include('partner.signature.partials.public-badges-clinic', ['clinic' => $clinic])
                 </div>
 
                 <div class="pf-cta">

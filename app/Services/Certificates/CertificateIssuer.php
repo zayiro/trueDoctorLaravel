@@ -52,6 +52,11 @@ class CertificateIssuer
             return $no('doctor_incomplete', 'Completa tu tarjeta profesional en tu perfil para poder emitir certificados.');
         }
 
+        // Sin firma electrónica cargada no se emite ningún certificado (ni constancia, ni certificado médico, ni incapacidad).
+        if (!app(\App\Services\Certificates\DoctorSignature::class)->has($doctor)) {
+            return $no('signature', 'Carga tu firma electrónica en tu perfil para poder emitir certificados.');
+        }
+
         $status = $appointment->status instanceof \BackedEnum ? $appointment->status->value : (string) $appointment->status;
 
         if ($status !== 'completed') {
@@ -190,6 +195,7 @@ class CertificateIssuer
                     'doctor_name'            => $doctor->user?->name,
                     'doctor_license'         => $doctor->medical_license,
                     'doctor_identification'  => $doctor->identification,
+                    'doctor_signature_hash'  => $doctor->signature_hash,
                     'doctor_specialties'     => $this->specialtiesOf($doctor),
                     'patient_name'           => $patient->user?->name,
                     'patient_identification' => $patient->identification,
@@ -359,6 +365,7 @@ class CertificateIssuer
             'verifyUrl'        => $verifyUrl,
             'qr'               => $qr,
             'logo'             => $this->logoDataUri(),
+            'signatureImage'   => app(\App\Services\Certificates\DoctorSignature::class)->dataUriFor((int) $certificate->doctor_id, $snapshot['doctor_signature_hash'] ?? null),
             'issuedAt'         => $issued->format('d/m/Y H:i'),
             'consultationDate' => $consultation->format('d/m/Y'),
             'intro'            => $certificate->type === 'incapacity' ? app(\App\Services\Incapacity\IncapacityRules::class)->intro($snapshot, $replace) : $t($isMedical ? 'medical_intro' : 'attendance_body'),

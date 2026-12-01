@@ -16,6 +16,7 @@
 <x-admin-layout :breadcrumbs="$breadcrumbs">  
     <div class="max-w-7xl mx-auto py-10 px-4 sm:px-6">
     @include('partner.rethus.partials.banner', ['doctor' => $doctor])
+    @include('partner.signature.partials.profile-chip', ['doctor' => $doctor])
         
         {{-- Mensajes de Éxito --}}
         @if (session('success'))

@@ -6,7 +6,10 @@
     $icMessage = (string) ($crIncap['message'] ?? '');
     $icLink = null;
     $icLinkText = '';
-    if ($icReason === 'rethus' && \Illuminate\Support\Facades\Route::has('partner.rethus.show')) {
+    if ($icReason === 'signature' && \Illuminate\Support\Facades\Route::has('partner.signature.show')) {
+        $icLink = route('partner.signature.show');
+        $icLinkText = 'Cargar mi firma';
+    } elseif ($icReason === 'rethus' && \Illuminate\Support\Facades\Route::has('partner.rethus.show')) {
         $icLink = route('partner.rethus.show');
         $icLinkText = 'Ir a mi verificación';
     } elseif ($icReason === 'habilitation' && \Illuminate\Support\Facades\Route::has('partner.profile.edit')) {

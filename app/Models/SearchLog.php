@@ -13,7 +13,10 @@ class SearchLog extends Model
         'specialty', 
         'city', 
         'country', 
-        'ip_address'
+        'ip_address',
+        'user_agent',
+        'device',
+        'traffic'
     ];
 
     /**
@@ -22,6 +25,7 @@ class SearchLog extends Model
     public function scopeTopSpecialties(Builder $query, int $limit = 10): \Illuminate\Database\Eloquent\Collection
     {
         $rows = $query->select('specialty', DB::raw('count(*) as total_searches'))
+            ->whereNotIn('traffic', ['bot', 'suspect']) // metricastrafico: solo personas y búsquedas anteriores sin clasificar
             ->whereNotNull('specialty')
             ->where('specialty', '!=', '')
             ->groupBy('specialty')
@@ -46,6 +50,7 @@ class SearchLog extends Model
     {
         return $query->select('city', DB::raw('count(*) as total_searches'))
             ->where('city', '!=', 'unknown')
+            ->whereNotIn('traffic', ['bot', 'suspect']) // metricastrafico
             ->groupBy('city')
             ->orderByDesc('total_searches')
             ->limit($limit)

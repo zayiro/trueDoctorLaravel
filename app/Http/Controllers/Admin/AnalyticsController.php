@@ -58,6 +58,27 @@ class AnalyticsController extends Controller
             $errors[] = 'No se pudieron cargar las líneas de negocio: ' . $e->getMessage();
         }
 
+        // 3) Dispositivos de los visitantes (Google Analytics; solo cuenta a quienes aceptan cookies)
+        $devices = [];
+        $deviceError = null;
+
+        try {
+            $devices = app(GoogleAnalyticsReports::class)->getDeviceCounts($start, $end);
+        } catch (\Throwable $e) {
+            Log::error('Analytics (dispositivos): ' . $e->getMessage());
+            $deviceError = 'No se pudieron cargar los dispositivos de Google Analytics: ' . $e->getMessage();
+        }
+
+        // 4) Búsquedas internas: personas, sospechosas y robots, y dispositivo de las personas (base de datos propia)
+        $searchStats = null;
+
+        try {
+            $searchStats = app(\App\Services\Analytics\SearchTrafficReport::class)->summary(now()->subDays(6)->startOfDay(), now()->endOfDay());
+        } catch (\Throwable $e) {
+            Log::error('Analytics (búsquedas internas): ' . $e->getMessage());
+            $errors[] = 'No se pudieron cargar las métricas de búsquedas internas: ' . $e->getMessage();
+        }
+
         return view('administrator.analytics.index', [
             'generalStats' => $generalStats,
             'maxViews' => $maxViews,
@@ -65,6 +86,9 @@ class AnalyticsController extends Controller
             'topReferrers' => $topReferrers,
             'topCountries' => $topCountries,
             'lines' => $lines,
+            'devices' => $devices,
+            'deviceError' => $deviceError,
+            'searchStats' => $searchStats,
             'rangeStart' => $start,
             'rangeEnd' => $end,
             'errors' => $errors,

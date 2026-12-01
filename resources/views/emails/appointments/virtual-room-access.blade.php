@@ -32,6 +32,11 @@
                                         Ingresar a la videoconsulta
                                     </a>
                                 </p>
+
+                                <p style="margin-top: 16px; font-size: 0.9em; color: #475569;">
+                                    Se abre en tu navegador, desde tu celular o computador: no necesitas instalar nada.<br>
+                                    Por tu seguridad, te pediremos iniciar sesión antes de entrar a la consulta.
+                                </p>
                              
                                 <p style="margin-top: 25px; font-size: 0.9em; color: #666;">
                                     Si el botón no funciona, copia y pega este enlace en tu navegador:<br>

@@ -119,7 +119,7 @@ class SearchController extends Controller
         $city = $request->input('city') ?: $request->input('city_name'); // metricabusquedas
         
         if (!empty($specialty)) {
-            LogSearchJob::dispatch($specialty, $city, $request->ip(), (string) $request->userAgent(), $request->input('city_countryName'))->afterResponse();
+            LogSearchJob::dispatch($specialty, $city, $request->ip(), (string) $request->userAgent(), $request->input('city_countryName'), (string) $request->header('Accept-Language', ''))->afterResponse();
         }
     }
 
@@ -131,7 +131,7 @@ class SearchController extends Controller
         $city = $request->input('city') ?: $request->input('city_name'); // metricabusquedas
         
         if (!empty($specialty)) {
-            LogSearchJob::dispatch($specialty, $city, $request->ip(), (string) $request->userAgent(), $request->input('city_countryName'))->afterResponse();
+            LogSearchJob::dispatch($specialty, $city, $request->ip(), (string) $request->userAgent(), $request->input('city_countryName'), (string) $request->header('Accept-Language', ''))->afterResponse();
         }
     }
 

@@ -8,12 +8,12 @@ use Laravel\Jetstream\Contracts\DeletesUsers;
 class DeleteUser implements DeletesUsers
 {
     /**
-     * Delete the given user.
+     * OpenDoctor no deja que un usuario borre su propia cuenta (ya-no-borra): pide la eliminación desde su perfil
+     * (App\Http\Controllers\AccountDeletionRequestController) y un administrador la ejecuta.
+     * Esto cierra cualquier camino que llegue hasta aquí, aunque alguien conozca la ruta.
      */
     public function delete(User $user): void
     {
-        $user->deleteProfilePhoto();
-        $user->tokens->each->delete();
-        $user->delete();
+        abort(403, 'Para eliminar tu cuenta envía una solicitud desde tu perfil.');
     }
 }

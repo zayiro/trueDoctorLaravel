@@ -78,6 +78,6 @@ class DatabaseSeeder extends Seeder
         */
 
         // Crear Administrador
-        User::factory()->admin()->create(['name' => 'Andres Ocampo', 'email' => 'administrador@ejemplo.com', 'password' => bcrypt('123456789')]);                
+        User::factory()->admin()->create(['name' => 'Andres Ocampo', 'email' => 'opendoctoronline@gmail.com', 'password' => bcrypt('123456789')]);                
     }
 }

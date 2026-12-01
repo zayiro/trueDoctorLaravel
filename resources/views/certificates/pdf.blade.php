@@ -106,6 +106,9 @@
 
 <div class="cert-sign">
     <p>{{ $declaration }}</p>
+    @if (!empty($signatureImage))
+        <div style="margin: 8px 0 6px 0;"><img src="{{ $signatureImage }}" alt="Firma del profesional" style="max-height: 70px; max-width: 230px;"></div>
+    @endif
     <p class="strong">Firmado electrónicamente por Dr(a). {{ $doctor['name'] }} · Tarjeta profesional No. {{ $doctor['license'] }} · {{ $issuedAt }}</p>
 </div>
 

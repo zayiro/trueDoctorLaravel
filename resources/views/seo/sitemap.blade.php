@@ -96,6 +96,17 @@
         <priority>0.6</priority>
     </url>
 
+    {{-- Ecosistema OpenDoctor (PDF público del footer). Solo aparece si el archivo existe. --}}
+    @php($odEcoPdfPath = public_path('images/OpenDoctorOnline_Ecosistema-de-Salud-Digital-y-Médico-IA.pdf'))
+    @if (is_file($odEcoPdfPath))
+    <url>
+        <loc>https://opendoctor.online/images/OpenDoctorOnline_Ecosistema-de-Salud-Digital-y-M%C3%A9dico-IA.pdf</loc>
+        <lastmod>{{ \Carbon\Carbon::createFromTimestamp(filemtime($odEcoPdfPath))->toIso8601String() }}</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    @endif
+
     {{-- Directorio de síntomas indexados --}}
     <url>
         <loc>https://opendoctor.online/sintomas</loc>

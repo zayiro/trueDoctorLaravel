@@ -92,7 +92,7 @@
             @if ($crAttendance['ok'])
                 <button type="button" class="cr-btn" onclick="document.getElementById('cr-dlg-attendance').showModal()">Emitir constancia</button>
             @else
-                <div class="cr-note">{{ $crAttendance['message'] }}</div>
+                <div class="cr-note">{{ $crAttendance['message'] }}@if (($crAttendance['reason'] ?? '') === 'signature') <a href="{{ route('partner.signature.show') }}" style="color:#4f46e5;font-weight:800;text-decoration:underline;">Cargar mi firma →</a>@endif</div>
             @endif
         </div>
 
@@ -102,7 +102,7 @@
             @if ($crMedical['ok'])
                 <button type="button" class="cr-btn" onclick="document.getElementById('cr-dlg-medical').showModal()">Emitir certificado médico</button>
             @else
-                <div class="cr-note">{{ $crMedical['message'] }}</div>
+                <div class="cr-note">{{ $crMedical['message'] }}@if (($crMedical['reason'] ?? '') === 'signature') <a href="{{ route('partner.signature.show') }}" style="color:#4f46e5;font-weight:800;text-decoration:underline;">Cargar mi firma →</a>@endif</div>
             @endif
         </div>
         

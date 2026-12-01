@@ -440,7 +440,7 @@ class PatientController extends Controller
             $generatedBy = Auth::user()->name . ' (' . ucfirst(Auth::user()->role) . ')';
             $generationDate = now(config('app.timezone', 'America/Bogota'))->format('d/m/Y H:i');
 
-            $pdf = Pdf::loadView('patient.pdf.clinical_history', compact(
+            $pdf = Pdf::loadView('patient.pdf.clinical-history', compact(
                 'patient',
                 'generatedBy',
                 'generationDate'

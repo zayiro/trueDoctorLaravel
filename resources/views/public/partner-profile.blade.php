@@ -57,6 +57,7 @@ Los bloques de reseñas, galería y contacto viven en public/profile/_reviews, _
                 </div>
 
                 @include('partner.rethus.partials.public-badge', ['doctor' => $doctor])
+                @include('partner.signature.partials.public-badges', ['doctor' => $doctor])
 
                 @if ($pp['canBook'] && $pp['next']['label'])
                     <p class="pf-next {{ $pp['next']['available'] ? '' : 'pf-next--none' }}">
