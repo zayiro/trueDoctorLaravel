@@ -30,7 +30,7 @@
                     Política de Privacidad y Tratamiento de Datos Personales
                 </h1>
                 <p class="mt-3 max-w-2xl mx-auto text-teal-100 text-sm">
-                    Última actualización: 25 de noviembre de 2026
+                    Última actualización: 2 de diciembre de 2026
                 </p>
             </header>
 
@@ -119,6 +119,8 @@
                                 <li>🤖 Procesar con inteligencia artificial la información que usted envía voluntariamente, para sugerir una especialidad, analizar exámenes o piel, o mantener una conversación de orientación y generar su informe.</li>
                                 {{-- REVISAR CON ABOGADO: texto agregado con la orientación IA para el médico. --}}
                                 <li>🩺 Procesar con inteligencia artificial el motivo de consulta que usted escribe al reservar una cita, junto con su edad y su sexo y sin su nombre ni sus datos de contacto, para preparar una orientación a su médico tratante. No es un diagnóstico y solo la ve su médico.</li>
+                                {{-- REVISAR CON ABOGADO: nueva finalidad (términos anónimos de síntomas a partir del Chat de Salud con IA). --}}
+                                <li>🧩 Generar, a partir del informe del Chat de Salud con IA, términos generales y anónimos de síntomas (sin datos que lo identifiquen y sin vínculo con usted ni con su sesión) para construir y mejorar las guías públicas de orientación por síntomas.</li>
                                 <li>💳 Procesar pagos y aplicar códigos promocionales.</li>
                                 <li>🔔 Enviar recordatorios y avisos por correo electrónico o mensaje de texto (por ejemplo, el vencimiento de una sesión).</li>
                                 <li>🔐 Verificar su identidad y su correo, y prevenir el uso indebido del servicio.</li>
@@ -135,6 +137,8 @@
                                 <p class="text-sm text-slate-700">• <strong>Acceso a su sesión:</strong> para ver su conversación e informe se le pide validar su identificación.</p>
                                 <p class="text-sm text-slate-700">• <strong>Informe y copia:</strong> al terminar recibe un informe en pantalla y por correo. Si lo marca, también una copia completa de la conversación.</p>
                                 <p class="text-sm text-slate-700">• <strong>Conservación:</strong> la conversación y el informe se conservan {{ $retentionDays }} días después de terminar la sesión y luego se eliminan de forma definitiva. Puede descargar su copia antes.</p>
+                                {{-- REVISAR CON ABOGADO: términos anónimos de síntomas publicados a partir del informe (incluye temas sensibles, de forma anónima). --}}
+                                <p class="text-sm text-slate-700">• <strong>Síntomas anónimos para las guías públicas:</strong> al generar su informe, la IA resume los síntomas que usted describió en términos generales de pocas palabras (por ejemplo, «tos seca con fiebre»), sin nombres, edades, fechas, lugares, medicamentos ni dosis. Esos términos pueden publicarse en las guías de síntomas de OpenDoctor, abiertas a cualquier visitante, también cuando se trata de salud mental, sexual o reproductiva. No queda registro de quién originó cada término: no se asocia a su cuenta, su sesión, su conversación ni su informe. Por eso se conservan aunque su conversación y su informe se eliminen a los {{ $retentionDays }} días y no es posible retirarlos de forma individual. Le recomendamos no escribir en el chat datos que lo identifiquen.</p>
                             </div>
                             <p class="text-slate-600 mt-3">
                                 Las condiciones del servicio están en los <a href="{{ route('ai-chat.terms') }}" class="text-teal-600 underline">términos del Chat de Salud con IA</a>.
@@ -169,6 +173,7 @@
                             {{-- REVISAR CON ABOGADO: plazos de conservación de historia clínica según normativa colombiana y de datos contables/tributarios. --}}
                             <ul class="list-disc list-inside text-slate-600 space-y-2 text-sm pl-2">
                                 <li><strong>Chat de Salud con IA:</strong> {{ $retentionDays }} días después de terminar la sesión.</li>
+                                <li><strong>Términos anónimos de síntomas:</strong> se conservan mientras estén publicados en las guías de síntomas; no están asociados a ninguna persona.</li>
                                 <li><strong>Historia clínica:</strong> durante los plazos que establezca la normativa colombiana aplicable a los profesionales de la salud.</li>
                                 <li><strong>Datos de cuenta y de pagos:</strong> mientras la cuenta esté activa y por el tiempo que exijan las obligaciones legales, contables y tributarias.</li>
                             </ul>
@@ -244,7 +249,7 @@
                                 <span class="text-teal-600 me-2">12.</span> Vigencia y Cambios
                             </h2>
                             <p class="text-slate-600">
-                                Esta política rige desde el 25 de noviembre de 2026. Si la modificamos de forma sustancial, se lo informaremos en este sitio o por correo electrónico antes de aplicar los cambios, y actualizaremos la fecha de arriba. Sus datos se conservan mientras exista la finalidad para la que fueron recolectados y los deberes legales de conservación descritos en la sección 7.
+                                Esta política rige desde el 25 de noviembre de 2026; la última modificación (síntomas anónimos del Chat de Salud con IA, secciones 4, 5 y 7) rige desde el 2 de diciembre de 2026. Si la modificamos de forma sustancial, se lo informaremos en este sitio o por correo electrónico antes de aplicar los cambios, y actualizaremos la fecha de arriba. Sus datos se conservan mientras exista la finalidad para la que fueron recolectados y los deberes legales de conservación descritos en la sección 7.
                             </p>
                         </section>
 

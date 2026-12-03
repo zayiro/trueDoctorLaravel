@@ -64,7 +64,7 @@ class AiChatReportClient
             throw new RuntimeException('OpenAI: API key no configurada.');
         }
 
-        $format = "\n\nResponde SOLO con un objeto JSON con las claves: reason (string), summary (string), impressions (array de strings), action_plan (array de strings), warning_signs (array de strings), questions (array de strings), urgency (baja|media|alta|urgente), specialty (slug).";
+        $format = "\n\nResponde SOLO con un objeto JSON con las claves: reason (string), summary (string), impressions (array de strings), action_plan (array de strings), warning_signs (array de strings), questions (array de strings), urgency (baja|media|alta|urgente), specialty (slug), symptom_terms (lista de 0 a 5 términos genéricos de síntomas, sin datos personales).";
 
         $res = Http::withToken($key)
             ->timeout(45)
@@ -128,6 +128,7 @@ class AiChatReportClient
             'questions' => $list($d['questions'] ?? [], 6, 300),
             'urgency' => in_array($urgency, self::URGENCIES, true) ? $urgency : 'media',
             'specialty' => AiChatSpecialties::isValid($specialty) ? $specialty : 'medicina-general',
+            'symptom_terms' => array_values(array_unique(array_map(fn ($x) => trim((string) preg_replace('/\s+/u', ' ', strip_tags($x))), $list($d['symptom_terms'] ?? [], 5, 80)))),
         ];
     }
 
@@ -146,6 +147,7 @@ class AiChatReportClient
                 'questions' => $arr('Preguntas para llevar al médico.'),
                 'urgency' => ['type' => 'string', 'enum' => self::URGENCIES],
                 'specialty' => ['type' => 'string', 'description' => 'Slug de especialidad sugerida.'],
+                'symptom_terms' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'De 0 a 5 síntomas descritos como términos genéricos de 2 a 8 palabras, sin datos personales.'],
             ],
             'required' => ['reason', 'summary', 'impressions', 'action_plan', 'warning_signs', 'questions', 'urgency', 'specialty'],
         ];

@@ -115,12 +115,17 @@
                                         @if ($plan->ai_scribe_enabled)
                                         <li class="flex items-center gap-3 text-gray-700">
                                             <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                            <span>Convierte tu dictado en documentación clínica estructurada: nota clínica en el formato que elijas (SOAP, primera consulta, DAP para psicología y más) y transcripción precisa con IA</span>
+                                            <span>Convierte tu dictado en documentación clínica estructurada: la IA rellena el formato de nota que elijas, con transcripción precisa</span>
                                         </li>
                                         @endif
                                         <li class="flex items-center gap-3 text-gray-700">
                                             <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                             <span>Agenda en tiempo real</span>
+                                        </li>
+                                        {{-- plan-formatos-todos: la característica está en TODOS los planes, de pago o gratis --}}
+                                        <li class="flex items-center gap-3 text-gray-700">
+                                            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                            <span><strong>Notas clínicas en varios formatos</strong> (SOAP, primera consulta, DAP para psicología, pediatría, odontología y más), en citas virtuales y presenciales</span>
                                         </li>
                                         <li class="flex items-center gap-3 text-gray-700">
                                             <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
@@ -235,6 +240,11 @@
                                             <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                             <span>Hasta <strong>{{ $plan->max_doctors }}</strong> especialistas</span>
                                         </li>
+                                        {{-- plan-formatos-todos: la característica está en TODOS los planes, de pago o gratis --}}
+                                        <li class="flex items-center gap-3 text-gray-700">
+                                            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                            <span><strong>Notas clínicas en varios formatos</strong> (SOAP, primera consulta, DAP para psicología, pediatría, odontología y más), en citas virtuales y presenciales</span>
+                                        </li>
                                         <li class="flex items-center gap-3 text-gray-700">
                                             <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                             <span>
@@ -248,7 +258,7 @@
                                         @if ($plan->ai_scribe_enabled)
                                         <li class="flex items-center gap-3 text-gray-700">
                                             <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                            <span>Dictado con IA para tus especialistas en las citas de la clínica: nota clínica en el formato que elijan (SOAP, primera consulta, DAP para psicología y más) y transcripción precisa</span>
+                                            <span>Dictado con IA para tus especialistas en las citas de la clínica: la IA rellena el formato de nota que elijan, con transcripción precisa</span>
                                         </li>
                                         @endif
                                         <li class="flex items-center gap-3 text-gray-700">

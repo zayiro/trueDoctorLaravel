@@ -107,6 +107,30 @@ class AiChatReportService
             'tokens_in' => (int) $session->tokens_in + $result['tokens_in'],
             'tokens_out' => (int) $session->tokens_out + $result['tokens_out'],
         ]);
+
+        $this->recordSymptomTerm($data);
+    }
+
+    /**
+     * Aporta los síntomas de la conversación (hasta 5) al catálogo público de síntomas.
+     * PRIVACIDAD: solo viaja el término genérico que devolvió la IA; nunca el id de la sesión, del paciente ni su perfil.
+     * Si algo falla se ignora: el informe no depende de esto.
+     */
+    public function recordSymptomTerm(array $data): void
+    {
+        try {
+            $terms = is_array($data['symptom_terms'] ?? null) ? array_slice($data['symptom_terms'], 0, 5) : [];
+
+            foreach ($terms as $term) {
+                $term = is_string($term) ? trim($term) : '';
+
+                if ($term !== '') {
+                    app(\App\Services\SymptomSearch\SymptomCatalog::class)->recordTerm($term, 'chat');
+                }
+            }
+        } catch (Throwable $e) {
+            Log::warning('ai_chat.symptom_term_failed', ['error_class' => get_class($e)]);
+        }
     }
 
     /** Pone el correo en cola y marca el informe como enviado. Si el correo falla, se reintenta sin regenerar. */

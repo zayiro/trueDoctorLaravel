@@ -51,7 +51,7 @@
         <section class="lg-hero">
             <a href="/" title="OpenDoctorOnline"><img src="{{ asset('images/logoAuth.jpg') }}" alt="OpenDoctorOnline" class="lg-logo" width="88" height="88"></a>
             <h1 class="lg-h1">Conectando salud en tiempo real</h1>
-            <p class="lg-sub">Inicia sesión para gestionar y administrar la información en <strong>opendoctor.online</strong></p>
+            <p class="lg-sub">Inicia sesión para gestionar y administrar la información en <strong>OpenDoctorOnline</strong></p>
             <div class="lg-chips">
                 <span class="lg-chip">Pacientes</span>
                 <span class="lg-chip">Especialistas</span>
@@ -60,7 +60,7 @@
         </section>
 
         <div class="lg-card">
-            <h2 class="lg-title">Bienvenido de nuevo</h2>
+            <h2 class="lg-title">Hola de nuevo</h2>
             <p class="lg-note">Ingresa con tu correo y contraseña.</p>
 
             @session('status')

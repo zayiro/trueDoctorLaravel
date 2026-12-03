@@ -516,61 +516,26 @@ class SearchController extends Controller
             return \App\Services\SymptomSearch\SymptomGuard::notSymptom();
         }
 
-        $specialtiesMap = Specialty::pluck('id', 'name')->toArray();
-        $stringEspecialidades = implode(', ', array_keys($specialtiesMap));
-        $sintomaClave = 'triage_' . (Str::slug($queryStr) ?: md5($queryStr));
+        $triageService = app(\App\Services\SymptomSearch\SymptomTriage::class);
 
         try {
-            // 1. Caché (solo se guarda si la IA respondió correctamente)
-            $triage = Cache::get($sintomaClave);
-            if (!$triage) {
-                // Límite de búsquedas NUEVAS por IP (las respondidas desde la caché no cuentan).
+            // 1. Triage: caché o IA (el límite por IP solo cuenta las búsquedas nuevas, no las de caché).
+            $triage = $triageService->cached($queryStr);
+            if ($triage === null) {
                 if ($limited = \App\Services\SymptomSearch\SymptomGuard::limitAi($request)) {
                     return $limited;
                 }
 
-                $triage = $this->callAiTriage($queryStr, $stringEspecialidades);
+                $triage = $triageService->analyze($queryStr);
+            }
 
-                // La IA decide si el texto es un síntoma. Si no lo es: mensaje amable, no se guarda ni se publica nada.
-                if (is_array($triage) && !\App\Services\SymptomSearch\SymptomText::isSymptom($triage)) {
-                    Cache::put($sintomaClave, ['es_sintoma' => false], now()->addHours(24));
-                    return \App\Services\SymptomSearch\SymptomGuard::notSymptom();
-                }
-
-                $this->validateTriageResponse($triage, $queryStr);
-                $triage = \App\Services\SymptomSearch\SymptomText::normalize($triage);
-
-                // La especialidad debe existir en el catálogo; si no, medicina general.
-                $slugsValidos = Specialty::pluck('name', 'slug')->all();
-                if (!isset($slugsValidos[$triage['especialidad_slug']])) {
-                    $fallback = isset($slugsValidos['medicina-general']) ? 'medicina-general' : (string) array_key_first($slugsValidos);
-                    $triage['especialidad_slug']     = $fallback;
-                    $triage['especialidad_correcta'] = $slugsValidos[$fallback] ?? $triage['especialidad_correcta'];
-                }
-
-                Cache::put($sintomaClave, $triage, now()->addHours(24));
-            } elseif (($triage['es_sintoma'] ?? true) !== true) {
+            // Si no es un síntoma: mensaje amable, no se guarda ni se publica nada.
+            if (!\App\Services\SymptomSearch\SymptomText::isSymptom($triage)) {
                 return \App\Services\SymptomSearch\SymptomGuard::notSymptom();
             }
 
-            // 2. Indexación SEO
-            $slugSintoma = Str::slug($queryStr);
-            $specialtyId = $specialtiesMap[$triage['especialidad_correcta']] ?? null;
-            
-            // Solo se publica una página si la IA confirmó que es un síntoma, no es sensible y el texto es corto y limpio.
-            if (\App\Services\SymptomSearch\SymptomText::publishable($rawSymptom, $queryStr, $triage, $slugSintoma)) {
-                IndexedSymptom::firstOrCreate(
-                    ['slug' => $slugSintoma],
-                    [
-                        'search_query'    => $queryStr,
-                        'specialty_id'    => $specialtyId,
-                        'seo_title'       => $triage['seo_title'],
-                        'seo_description' => $triage['seo_description'],
-                        'urgency_level'   => $triage['urgencia'],
-                        'ai_advice'       => $triage['consejo'],
-                    ]
-                );
-            }
+            // 2. Catálogo único de síntomas: publica la página si cumple las reglas y suma al contador si ya existía.
+            app(\App\Services\SymptomSearch\SymptomCatalog::class)->recordFromTriage($rawSymptom, $queryStr, $triage);
 
             // 3. Médicos y clínicas disponibles
             $medicos = Doctor::with([
@@ -629,88 +594,6 @@ class SearchController extends Controller
                 'doctors' => []
             ], 500);
         }
-    }
-
-    // =========================================================================
-    // MÉTODOS PRIVADOS DE SOPORTE PARA IA
-    // =========================================================================
-
-    private function callAiTriage(string $queryStr, string $especialidades): array
-    {
-        try {
-            return $this->callOpenAi($queryStr, $especialidades);
-        } catch (\Exception $e) {
-            Log::warning("OpenAI falló, activando fallback a DeepSeek: " . $e->getMessage());
-            return $this->callDeepSeek($queryStr, $especialidades);
-        }
-    }
-
-    private function callOpenAi(string $queryStr, string $especialidades): array
-    {
-        $response = OpenAI::chat()->create([
-            'model'       => config('services.openai.vision_model'),
-            'temperature' => 0.2,
-            'max_tokens'  => 500,
-            'messages'    => [
-                ['role' => 'system', 'content' => \App\Services\SymptomSearch\SymptomText::systemPrompt($especialidades)],
-                ['role' => 'user',   'content' => \App\Services\SymptomSearch\SymptomText::userMessage($queryStr)],
-            ],
-            'response_format' => [
-                'type'        => 'json_schema',
-                'json_schema' => [
-                    'name'   => 'triage_medico_saas',
-                    'strict' => true,
-                    'schema' => $this->triageJsonSchema(),
-                ],
-            ],
-        ]);
-
-        return json_decode($response->choices[0]->message->content, true);
-    }
-
-    private function callDeepSeek(string $queryStr, string $especialidades): array
-    {
-        $response = Http::withHeaders([
-            'Authorization' => 'Bearer ' . config('services.deepseek.key'),
-            'Content-Type'  => 'application/json',
-        ])->post(config('services.deepseek.url'), [
-            'model'    => config('services.deepseek.vision_model'),
-            'messages' => [
-                ['role' => 'system', 'content' => \App\Services\SymptomSearch\SymptomText::systemPrompt($especialidades) . "\nResponde SOLO en JSON válido, sin bloques de código ni explicaciones."],
-                ['role' => 'user',   'content' => \App\Services\SymptomSearch\SymptomText::userMessage($queryStr) . "\nCampos del JSON: es_sintoma (boolean), tema_sensible (boolean), especialidad_correcta, especialidad_slug, urgencia (Alta|Media|Baja), consejo, seo_title, seo_description."],
-            ],
-            'temperature' => 0.3,
-        ]);
-
-        if (!$response->successful()) {
-            throw new \RuntimeException("DeepSeek también falló: " . $response->body());
-        }
-
-        $content = $response->json('choices.0.message.content');
-        $content = preg_replace('/^```json\s*/i', '', trim($content));
-        $content = preg_replace('/```$/', '', trim($content));
-
-        return json_decode($content, true);
-    }
-
-    private function validateTriageResponse(?array $triage, string $queryStr): void
-    {
-        $required = ['especialidad_correcta', 'especialidad_slug', 'urgencia', 'consejo', 'seo_title', 'seo_description'];
-        
-        if (!is_array($triage)) {
-            throw new \RuntimeException("La IA devolvió una respuesta no parseable para el síntoma: '{$queryStr}'");
-        }
-
-        foreach ($required as $field) {
-            if (empty($triage[$field])) {
-                throw new \RuntimeException("Campo requerido '{$field}' ausente en respuesta de IA para: '{$queryStr}'");
-            }
-        }
-    }
-
-    private function triageJsonSchema(): array
-    {
-        return \App\Services\SymptomSearch\SymptomText::schema();
     }
 
     /**

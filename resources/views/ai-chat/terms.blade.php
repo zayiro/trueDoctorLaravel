@@ -27,6 +27,7 @@
             'Si lo autorizas al comprar, también usamos información opcional de tu perfil para que la orientación sea más precisa. Es voluntario y puedes no marcarlo.',
             // REVISAR CON ABOGADO: transferencia internacional de datos (Ley 1581 de 2012) y encargados del tratamiento.
             'Tratamos tus datos personales conforme a nuestra <a href="' . route('privacy.show') . '" class="text-teal-600 underline">Política de Privacidad</a> y a la Ley 1581 de 2012. Los datos de salud son datos sensibles: solo los usamos para prestarte este servicio.',
+            '<strong>Síntomas anónimos para nuestras guías públicas.</strong> Al generar tu informe, la IA identifica los síntomas que describiste y los resume como términos generales de pocas palabras, sin nombres, edades, fechas, lugares, medicamentos ni dosis. Esos términos pueden publicarse en las guías de síntomas de OpenDoctor, abiertas a cualquier visitante, también cuando se trata de salud mental, sexual o reproductiva. No queda registro de quién originó cada término: no se asocia a ti, a tu sesión, a tu conversación ni a tu informe. Por eso se conservan aunque tu conversación y tu informe se eliminen, y no es posible retirarlos de forma individual. Tus datos personales y de salud siguen usándose solo para prestarte este servicio.',
         ]],
         ['id' => 'conservacion', 'title' => 'Cuánto tiempo se guarda tu conversación', 'p' => [
             // REVISAR CON ABOGADO: si la conversación califica como historia clínica y qué retención exige la normativa.

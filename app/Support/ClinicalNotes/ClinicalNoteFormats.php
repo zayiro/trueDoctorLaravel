@@ -248,17 +248,17 @@ PROMPT;
                     ->exists();
             }
 
-            $dap = (array) ($cfg['dap_specialties'] ?? []);
-            $isPsych = $doctor->specialties
+            $names = $doctor->specialties
                 ->pluck('name')
                 ->map(fn ($n) => Str::of((string) $n)->ascii()->lower()->trim()->toString())
-                ->intersect($dap)
-                ->isNotEmpty();
+                ->all();
 
-            if ($isPsych) {
-                $k = $first ? ($cfg['dap_first'] ?? 'dap_first') : ($cfg['dap_followup'] ?? 'dap_followup');
-            } else {
-                $k = $first ? ($cfg['first_visit'] ?? 'first_visit') : ($cfg['followup'] ?? 'soap');
+            $k = $first ? ($cfg['first_visit'] ?? 'first_visit') : ($cfg['followup'] ?? 'soap');
+            foreach ((array) ($cfg['by_specialty'] ?? []) as $rule) {
+                if (array_intersect($names, (array) ($rule['names'] ?? [])) !== []) {
+                    $k = $first ? ($rule['first'] ?? $k) : ($rule['followup'] ?? $k);
+                    break;
+                }
             }
 
             return self::keyFrom($k);

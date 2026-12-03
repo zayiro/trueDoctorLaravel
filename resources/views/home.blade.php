@@ -136,7 +136,7 @@
     </section>
 
     <!-- Sección de Promoción: Análisis Clínico con IA -->
-    <section class="relative z-40 bg-white md:py-10 overflow-hidden">
+    <section class="relative z-40 bg-white pb-10 overflow-hidden">
         <!-- Destellos de luz orgánicos muy suaves en tonos salud -->
         <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none opacity-40">
             <div class="absolute top-[-10%] right-[-5%] w-[450px] h-[450px] bg-blue-200/30 rounded-full blur-[100px]"></div>
@@ -289,7 +289,7 @@
     @include('public.home-chat-ia')
 
     <!-- Skin Analysis Hero Section -->
-    <section class="relative z-40 bg-white md:py-10 overflow-hidden">
+    <section class="relative z-40 bg-white overflow-hidden">
         <!-- Destellos de luz orgánicos muy suaves en el fondo de la página -->
         <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none opacity-40">
             <div class="absolute top-[-5%] left-[-5%] w-[400px] h-[400px] bg-blue-200/30 rounded-full blur-[100px]"></div>

@@ -12,7 +12,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Jetstream\HasProfilePhoto;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
-use Illuminate\Support\Str;
+
 
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -78,21 +78,8 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
-    protected static function booted()
-    {
-        // Cuando se actualiza el nombre del usuario
-        static::updating(function ($user) {
-            // Si cambió el nombre y es un doctor
-            if ($user->isDirty('name') && $user->hasRole('doctor')) {
-                // Regenerar el slug en la tabla doctors
-                if ($user->doctor) {
-                    $user->doctor->update([
-                        'slug' => Str::slug($user->name),
-                    ]);
-                }
-            }
-        });
-    }
+    // slug-estable: el slug público del médico ya no se reescribe aquí. La regla vive en UserObserver::updating
+    // (se actualiza solo mientras el perfil no está aprobado; después se congela para no perder el SEO).
 
     public function doctor()
     {

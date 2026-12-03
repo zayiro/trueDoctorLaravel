@@ -88,6 +88,14 @@
         <priority>0.7</priority>
     </url>
 
+    {{-- Mapa del sitio (página para personas) --}}
+    <url>
+        <loc>https://opendoctor.online/mapa-del-sitio</loc>
+        <lastmod>{{ now()->toIso8601String() }}</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.4</priority>
+    </url>
+
     {{-- Página pública de elección de registro (Doctor, Clínica o Paciente) --}}
     <url>
         <loc>https://opendoctor.online/register-options</loc>

@@ -16,7 +16,7 @@ return [
     'durations' => [20, 30],
 
     // Versión de los términos que acepta el paciente (se guarda en cada sesión).
-    'terms_version' => '2026-11-v1',
+    'terms_version' => '2026-12-v1',
 
     // Referencia para mostrar un aproximado en dólares a quien compra en inglés.
     'fx_cop_per_usd' => 4000,

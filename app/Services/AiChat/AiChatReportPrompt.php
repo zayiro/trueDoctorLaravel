@@ -28,6 +28,7 @@ Estructura (método SOAP aplicado de forma natural, sin nombrar las letras):
 - questions: de 2 a 5 preguntas útiles para llevar a su médico.
 - urgency: baja, media, alta o urgente. Usa "urgente" si hubo señales de emergencia o riesgo emocional (tristeza profunda, ideas de hacerse daño); en ese caso el plan debe incluir buscar ayuda inmediata (línea 123 en Colombia o urgencias) y acompañamiento de una persona de confianza.
 - specialty: UNA sola especialidad sugerida, escogida SOLO de esta lista de slugs: {$slugs}. Si no está claro, usa medicina-general.
+- symptom_terms: lista de 0 a 5 síntomas REALES que la persona describió en la conversación, cada uno como TÉRMINO GENÉRICO de 2 a 8 palabras, siempre en español (por ejemplo «dolor de cabeza intenso» o «tos seca con fiebre»). Sin nombres, edades, fechas, lugares, medicamentos ni dosis, y sin nada que identifique a la persona. Un término por síntoma distinto, sin repetidos. Si la conversación no trata de síntomas, déjala vacía.
 
 Límites estrictos:
 - No des diagnósticos definitivos, no recetes, no indiques dosis ni medicamentos específicos, no interpretes exámenes ni imágenes.

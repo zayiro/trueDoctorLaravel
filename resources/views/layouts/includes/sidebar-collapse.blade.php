@@ -1,4 +1,4 @@
-{{-- menu-contraible: menú lateral contraíble (administrador, doctor, clínica y paciente). Solo CSS + JS; no toca los 4 sidebars. --}}
+{{-- menu-contraible-roles: v2 (selectores por descendiente: sirve a los 4 sidebars, aunque el texto vaya dentro de un div). Antes: menú lateral contraíble (administrador, doctor, clínica y paciente). Solo CSS + JS; no toca los 4 sidebars. --}}
 <style>
     @media (min-width: 640px) {
         #top-bar-sidebar, .od-main { transition: width .25s ease, margin-left .25s ease; }
@@ -15,11 +15,14 @@
         /* Enlaces: solo el ícono */
         html.od-sb-collapsed #top-bar-sidebar ul { scrollbar-width: none; padding-right: 0; }
         html.od-sb-collapsed #top-bar-sidebar ul::-webkit-scrollbar { display: none; }
-        html.od-sb-collapsed #top-bar-sidebar ul a { position: relative; justify-content: center; }
-        html.od-sb-collapsed #top-bar-sidebar ul a > span.ms-3 { display: none; }
-        html.od-sb-collapsed #top-bar-sidebar ul a.border-l-4 { border-left-width: 0; box-shadow: inset 3px 0 0 #2563eb; }
+        html.od-sb-collapsed #top-bar-sidebar ul a, html.od-sb-collapsed #top-bar-sidebar ul button { position: relative; justify-content: center; }
+        html.od-sb-collapsed #top-bar-sidebar ul a span.ms-3, html.od-sb-collapsed #top-bar-sidebar ul button span.ms-3 { display: none; }
+        html.od-sb-collapsed #top-bar-sidebar ul button > svg { display: none; }
+        html.od-sb-collapsed #top-bar-sidebar ul a > div, html.od-sb-collapsed #top-bar-sidebar ul button > div { justify-content: center; }
+        html.od-sb-collapsed #top-bar-sidebar .space-x-3 > div:first-child { flex-shrink: 0; }
+        html.od-sb-collapsed #top-bar-sidebar ul a.border-l-4, html.od-sb-collapsed #top-bar-sidebar ul button.border-l-4 { border-left-width: 0; box-shadow: inset 3px 0 0 #2563eb; }
         /* Burbuja de notificaciones: punto rojo en la esquina del ícono */
-        html.od-sb-collapsed #top-bar-sidebar ul a > span.bg-red-500 { position: absolute; top: 4px; right: 6px; font-size: 0; min-width: 9px; height: 9px; padding: 0; }
+        html.od-sb-collapsed #top-bar-sidebar ul a span.bg-red-500 { position: absolute; top: 4px; right: 6px; font-size: 0; min-width: 9px; height: 9px; padding: 0; }
         /* Títulos de sección: línea fina */
         html.od-sb-collapsed #top-bar-sidebar ul > li > div.uppercase { font-size: 0; height: 1px; padding: 0; margin: 12px 8px 6px; background: #e2e8f0; }
 
@@ -54,7 +57,7 @@
             if (!aside) { return; }
 
             // nombre del ítem como tooltip (útil cuando el menú está contraído)
-            aside.querySelectorAll('ul a').forEach(function (a) {
+            aside.querySelectorAll('ul a, ul button').forEach(function (a) {
                 var t = a.querySelector('span.ms-3');
                 if (t && !a.title) { a.title = t.textContent.trim(); }
             });

@@ -135,7 +135,7 @@ PROMPT;
 
     /**
      * ¿Se puede publicar una página pública /sintomas/{slug} con este texto?
-     * Solo si la IA confirmó que es un síntoma, no es un tema sensible, el texto es corto y no traía datos personales.
+     * Solo si la IA confirmó que es un síntoma (los temas sensibles también se publican), el texto es corto y no traía datos personales.
      */
     public static function publishable(string $raw, string $clean, array $triage, string $slug): bool
     {
@@ -149,6 +149,8 @@ PROMPT;
             return false;
         }
 
-        return ($triage['es_sintoma'] ?? false) === true && ($triage['tema_sensible'] ?? true) === false;
+        // Decisión del dueño: los temas sensibles (salud mental, sexual, etc.) también se publican; el triage los marca y
+        // aconseja con prudencia. // sensibles se publican
+        return ($triage['es_sintoma'] ?? false) === true;
     }
 }

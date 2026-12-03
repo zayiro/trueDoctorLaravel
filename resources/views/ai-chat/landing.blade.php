@@ -229,6 +229,7 @@
                             <li>Tu enlace es personal y pide tu identificación para entrar.</li>
                             <li>Usar tu perfil médico es opcional y tú lo autorizas.</li>
                             <li>Tu conversación y tu informe se eliminan {{ $retentionDays }} días después de terminar.</li>
+                            <li>Tu informe puede aportar términos generales y anónimos de síntomas (sin datos tuyos ni vínculo contigo) a nuestras guías públicas.</li>
                         </ul>
                     </div>
                     <div class="cs-card">

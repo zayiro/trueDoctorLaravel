@@ -88,7 +88,7 @@
                     </div>
                     <!-- Descripción corta del beneficio -->
                     <p class="text-2xl font-black text-white tracking-tight">
-                        {{ $promoCode?->type === 'percent' ? intval($promoCode->reward) . '%' : '$' . number_of_format($promoCode->reward) }} de Descuento
+                        {{ $promoCode?->type === 'percent' ? intval($promoCode->reward) . '%' : '$' . number_format((float) $promoCode->reward, 0, ',', '.') }} de Descuento
                     </p>
                     <p class="text-md text-slate-400">
                         Úsalo en tu próximo análisis de exámenes médicos. No tiene fecha de vencimiento.

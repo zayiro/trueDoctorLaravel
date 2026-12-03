@@ -511,6 +511,7 @@ Route::post('/availability/notify', [ContactController::class, 'storeAvailabilit
 Route::get('/terms', [ContactController::class, 'showTerms'])->name('terms.show');
 Route::get('/privacy', [ContactController::class, 'showPrivacy'])->name('privacy.show');
 Route::get('/tratamiento-de-datos', [ContactController::class, 'showPrivacy'])->name('data-policy.show');
+Route::get('/mapa-del-sitio', [\App\Http\Controllers\SiteMapController::class, 'show'])->name('site-map.show');
 Route::get('/support', [ContactController::class, 'showSupport'])->name('support.show');
 Route::get('/about', [ContactController::class, 'showAbout'])->name('about.show');
 

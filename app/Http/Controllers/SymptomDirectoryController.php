@@ -34,53 +34,7 @@ class SymptomDirectoryController extends Controller
         ]);
     }
 
-    /**
-     * Renderiza la landing page automatica basada en el registro exacto de indexed_symptoms.
-     * Mapea el sintoma con su especialidad y lista los medicos (particulares y staff de clinicas).
-     */
-    public function show__(string $slug)
-    {
-        $symptom = DB::table('indexed_symptoms')->where('slug', $slug)->first();
-
-        if (!$symptom) {
-            abort(404, 'La guía de orientación médica para este síntoma no se encuentra disponible.');
-        }
-
-        $doctors = collect();
-        
-        // 🛡️ DECLARACIÓN INICIAL: Evita que Laravel la marque como indefinida
-        $specialtyData = null; 
-
-        if ($symptom->specialty_id) {
-            $specialtyData = DB::table('specialties')
-                ->where('id', $symptom->specialty_id)
-                ->select('name', 'slug')
-                ->first();                
-
-            $doctors = Doctor::where('validation_status', 'approved')
-                ->where('active', true)
-                ->whereHas('specialties', function ($query) use ($symptom) {
-                    $query->where('specialties.id', $symptom->specialty_id); 
-                })
-                ->with(['user', 'specialties', 'addresses' => function($q) {
-                    $q->where('status', true)->with('city');
-                }])
-                ->paginate(12);
-        }
-
-        DB::table('indexed_symptoms')->where('id', $symptom->id)->increment('search_count');
-
-        return view('symptom.landing', [
-            'symptom'        => $symptom,
-            'doctors'        => $doctors,
-            'specialtyData'  => $specialtyData, // 🛡️ ENVIADA DE FORMA SEGURA
-            'title'          => $symptom->search_query,
-            'metaTitle'      => $symptom->seo_title ?? $symptom->search_query,
-            'metaDesc'       => $symptom->seo_description,
-            'urgency'        => $symptom->urgency_level,
-            'recommendation' => $symptom->ai_advice,
-        ]);
-    }
+    
 
     /**
      * Renderiza la landing page automatica basada en el registro exacto de indexed_symptoms.
@@ -91,7 +45,8 @@ class SymptomDirectoryController extends Controller
         $symptom = DB::table('indexed_symptoms')->where('slug', $slug)->first();
 
         if (!$symptom) {
-            abort(404, 'La guía de orientación médica para este síntoma no se encuentra disponible.');
+            // Página pública: mensaje amable, nunca un 404 crudo (el estado 404 se conserva para los buscadores).
+            return response()->view('symptom.not-found', [], 404);
         }
 
         $doctors = collect();
@@ -123,9 +78,7 @@ class SymptomDirectoryController extends Controller
         // ===================================
         // INCREMENTAR CONTADOR DE BÚSQUEDA
         // ===================================
-        DB::table('indexed_symptoms')
-            ->where('id', $symptom->id)
-            ->increment('search_count');
+        app(\App\Services\SymptomSearch\SymptomCatalog::class)->touch((int) $symptom->id);
 
         // ===================================
         // OBTENER SÍNTOMAS RELACIONADOS (Internal Linking)

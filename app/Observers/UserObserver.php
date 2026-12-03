@@ -164,7 +164,7 @@ class UserObserver
     /**
      * Handle the User "updating" event.
      * 
-     * Sincroniza el slug del doctor cuando cambia su nombre.
+     * Sincroniza el slug del doctor cuando cambia su nombre, SOLO mientras su perfil aún no está aprobado (después se congela).
      * 
      *  CORRECCIONES:
      * - Unificado uso de $user->role en lugar de hasRole() de Spatie
@@ -188,7 +188,14 @@ class UserObserver
                 return;
             }
 
-            // Generar slug único
+            // slug-estable: desde que el médico está aprobado su perfil ya es público e indexable. Cambiarle la URL
+            // haría perder el SEO (reseñas, enlaces externos, Google) y los enlaces guardados por pacientes.
+            // El nombre que se ve sí cambia; la URL no. (Las clínicas ya funcionan así.)
+            if ($doctor->validation_status === 'approved') {
+                return;
+            }
+
+            // Generar slug único (solo mientras el perfil aún no es público)
             $newSlug = $this->generateUniqueSlug($user->name, $doctor->id);
             
             if ($doctor->slug !== $newSlug) {

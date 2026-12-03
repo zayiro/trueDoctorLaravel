@@ -64,7 +64,7 @@ class IndexedSymptomController extends Controller
             $data['slug'] = Str::slug($data['search_query']);
         }
 
-        IndexedSymptom::create($data);
+        app(\App\Services\SymptomSearch\SymptomCatalog::class)->createManual($data);
 
         return redirect()->route('administrator.symptoms.index')
             ->with('success', 'Síntoma creado correctamente.');

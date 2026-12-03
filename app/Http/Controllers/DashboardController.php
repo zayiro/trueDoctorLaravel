@@ -58,12 +58,10 @@ class DashboardController extends Controller
             // Busca el código si es GLOBAL o si pertenece al USUARIO LOGUEADO
             $promoCode = PromoCode::where('user_id', $user->id)->first();            
             if(!$promoCode) {
-                $promoCode = Str::upper(Str::random(7));
+                // promo-paciente: $promoCode ahora es el modelo (antes era el texto del código).
 
                 // Si no lo tiene, lo crea y lo retorna automáticamente
-                PromoCode::create([
-                    'user_id'    => $user->id,
-                    'code'       => $promoCode, // Ej: DA8F3KL
+                $promoCode = PromoCode::create([ 'user_id' => $user->id, 'code' => Str::upper(Str::random(7)), // Ej: DA8F3KL
                     'applies_to' => [
                         PromoCode::MODULE_EXAM,
                         PromoCode::MODULE_SKIN_ANALYSIS,
@@ -118,7 +116,7 @@ class DashboardController extends Controller
             ];  
             
             return view('admin.dashboard', compact(
-                'user', 'owner', 'upcomingAppointments', 'pastAppointments', 'healthMetrics'
+                'user', 'owner', 'upcomingAppointments', 'pastAppointments', 'healthMetrics', 'promoCode'
             ));
         }
 

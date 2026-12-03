@@ -53,6 +53,9 @@
             <nav aria-label="Plataforma">
                 <h3 class="od-footer-title">Plataforma</h3>
                 <ul class="od-footer-list">
+                    <li><a href="{{ url('/search?specialty=medicina-general') }}">Agendar Cita Médica Particular</a></li>
+                    <li><a href="{{ route('medical-analysis.index') }}">Exámenes Médicos IA</a></li>
+                    <li><a href="{{ route('skin-analysis.index') }}">Analisis de Piel IA</a></li>
                     <li><a href="{{ route('doctors.landing') }}">Doctores cerca de mí</a></li>
                     <li><a href="{{ route('ai-chat.landing') }}">Chat de Salud IA<span class="od-footer-new">Nuevo</span></a></li>
                     <li><a href="{{ route('plans.index') }}">Planes</a></li>
@@ -70,6 +73,7 @@
                     <li><a href="{{ route('contact.show') }}">Contáctenos</a></li>
                     <li><a href="{{ route('support.show') }}">Soporte Técnico</a></li>
                     <li><a href="{{ route('about.show') }}">¿Quiénes somos?</a></li>
+                    <li><a href="{{ \Illuminate\Support\Facades\Route::has('site-map.show') ? route('site-map.show') : url('/mapa-del-sitio') }}">Mapa del sitio</a></li>
                 </ul>
             </nav>
 

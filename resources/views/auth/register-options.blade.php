@@ -27,6 +27,7 @@
         .rg-ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
         .rg-ul li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;color:#475569;line-height:1.35}
         .rg-ck{flex:none;width:16px;height:16px;margin-top:1px;color:#047857}
+        .rg-ul li.rg-wide{grid-column:1/-1}
         .rg-cta{display:inline-block;white-space:nowrap;font-size:14px;font-weight:700;border-radius:9999px;padding:12px 20px;background:#CCFBF1;color:#115E59;transition:all .2s}
         .rg-row:hover .rg-cta{background:#115E59;color:#fff}
         .rg-cta.rg-solid{background:#176081;color:#fff}
@@ -54,7 +55,7 @@
             <img src="{{ asset('images/logoAuth.jpg') }}" alt="OpenDoctor" class="rg-logo" width="104" height="104">
             <span class="rg-chip">REGÍSTRATE EN OPENDOCTORONLINE</span>
             <h1 class="rg-h1">Tu salud digital empieza aquí</h1>
-            <p class="rg-sub">Elige cómo vas a usar OpenDoctor. Crear tu cuenta es gratis y toma solo unos minutos.</p>
+            <p class="rg-sub">Elige cómo vas a usar OpenDoctorOnline. Crear tu cuenta es gratis y toma solo unos minutos.</p>
             <div class="rg-ai">
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9L19 14z"/></svg>
                 <span>Empieza a usar la Inteligencia Artificial en la salud</span>
@@ -106,8 +107,8 @@
                     <li>{!! $rgCheck !!}<span>Agenda y citas online</span></li>
                     <li>{!! $rgCheck !!}<span>Historial de pacientes</span></li>
                     <li>{!! $rgCheck !!}<span>Reseñas verificadas</span></li>
-                    <li>{!! $rgCheck !!}<span>Notas clínicas en varios formatos (SOAP, DAP y más)</span></li>
-                    <li>{!! $rgCheck !!}<span>Dictado con IA en el plan Gold</span></li>
+                    <li class="rg-wide">{!! $rgCheck !!}<span>Notas clínicas en varios formatos: SOAP, DAP, pediatría, odontología, epicrisis y más</span></li>
+                    <li class="rg-wide">{!! $rgCheck !!}<span>Dictado con IA en el plan Gold</span></li>
                 </ul>
                 <span class="rg-cta">Crear mi perfil profesional →</span>
             </a>
@@ -128,8 +129,8 @@
                     <li>{!! $rgCheck !!}<span>Sede virtual incluida; sedes físicas con plan Gold</span></li>
                     <li>{!! $rgCheck !!}<span>Directorio de pacientes atendidos</span></li>
                     <li>{!! $rgCheck !!}<span>Empieza gratis con el Plan Esencial</span></li>
-                    <li>{!! $rgCheck !!}<span>Notas clínicas en varios formatos (SOAP, DAP y más)</span></li>
-                    <li>{!! $rgCheck !!}<span>Dictado con IA en el plan Gold</span></li>
+                    <li class="rg-wide">{!! $rgCheck !!}<span>Notas clínicas en varios formatos: SOAP, DAP, pediatría, odontología, epicrisis y más</span></li>
+                    <li class="rg-wide">{!! $rgCheck !!}<span>Dictado con IA en el plan Gold</span></li>
                 </ul>
                 <span class="rg-cta">Registrar mi centro médico →</span>
             </a>
