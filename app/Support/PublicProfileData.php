@@ -182,12 +182,12 @@ class PublicProfileData
             'canBook'       => $canBook,
             'bookUrl'       => $bookBase,
             'fromPrice'     => $fromPrice,
-            'fromPriceText' => $fromPrice ? self::money($fromPrice) : null,
+            'fromPriceText' => $fromPrice ? self::money($fromPrice, $settings->currency ?? null) : null,
             'next'          => $next,
             'hasVirtual'    => $hasVirtual,
             'hasPhysical'   => $hasPhysical,
             'acceptsOnline' => $acceptsOnline,
-            'offers'        => array_map(fn ($o) => $o + ['priceText' => $o['price'] > 0 ? self::money($o['price']) : 'Consultar'], $offers),
+            'offers'        => array_map(fn ($o) => $o + ['priceText' => $o['price'] > 0 ? self::money($o['price'], $settings->currency ?? null) : 'Consultar'], $offers),
             'locations'     => $locations,
             'educations'    => $educations,
             'insurances'    => $insurances,
@@ -211,8 +211,13 @@ class PublicProfileData
 
     // ------------------------------------------------------------------ utilidades
 
-    public static function money(float $n): string
+    public static function money(float $n, ?string $currency = null): string
     {
+        // latam-fase2c: COP igual que siempre; otra moneda con su formato y código.
+        if ($currency !== null && \App\Support\Money::currency($currency) !== 'COP') {
+            return \App\Support\Money::format($n, $currency);
+        }
+
         return '$' . number_format($n, 0, ',', '.');
     }
 
@@ -311,7 +316,7 @@ class PublicProfileData
         $none = ['available' => false, 'label' => 'Sin turnos en los próximos 14 días'];
 
         try {
-            $now   = Carbon::now('America/Bogota');
+            $now   = Carbon::now(\App\Support\Tz::business()); // latam-fase3a
             $query = new AvailabilityQuery([$doctorId], null);
             $dates = array_values($resolver->enabledDates(
                 $query,

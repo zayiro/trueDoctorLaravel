@@ -11,7 +11,7 @@ Notamos que tu pago no se completó, pero no te preocupes — **tu cita sigue re
 - 👨‍⚕️ **Doctor:** Dr(a). {{ $appointment->doctor->user->name ?? 'Especialista' }}
 - 📅 **Fecha:** {{ \Carbon\Carbon::parse($appointment->date)->format('d/m/Y') }}
 - 🕐 **Hora:** {{ \Carbon\Carbon::parse($appointment->start_time)->format('H:i') }}
-- 💰 **Total:** ${{ number_format($total, 0, ',', '.') }} COP
+- 💰 **Total:** {{ \App\Support\Money::format($total, $appointment->currency) }}
 
 @component('mail::button', ['url' => $retryUrl, 'color' => 'blue'])
 Completar mi pago ahora

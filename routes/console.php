@@ -116,3 +116,6 @@ Schedule::command('plans:cleanup')->timezone('America/Bogota')->dailyAt('06:20')
 
 // Cuentas de paciente que nunca se usaron: aviso a los 13 días, eliminación al día 14 (hora de Colombia). Para ver qué haría: php artisan accounts:cleanup --reporte
 \Illuminate\Support\Facades\Schedule::command('accounts:cleanup')->timezone('America/Bogota')->dailyAt('04:30')->withoutOverlapping(30)->onOneServer();
+
+// chatmed-a: borra el contenido de los chats del asistente clínico cuando la cita ya terminó
+\Illuminate\Support\Facades\Schedule::command('doctor-ai:purge')->everyFiveMinutes()->withoutOverlapping(5)->onOneServer();

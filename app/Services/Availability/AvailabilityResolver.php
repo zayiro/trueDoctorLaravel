@@ -113,12 +113,12 @@ final class AvailabilityResolver
     /** La hora actual en la zona del negocio (respeta Carbon::setTestNow en las pruebas). */
     private function now(): CarbonImmutable
     {
-        return CarbonImmutable::now(config('booking.timezone', 'America/Bogota'));
+        return CarbonImmutable::now(\App\Support\Tz::business());
     }
 
     private function toBusinessTime(DateTimeInterface $date): CarbonImmutable
     {
         return CarbonImmutable::instance(DateTimeImmutable::createFromInterface($date))
-            ->setTimezone(config('booking.timezone', 'America/Bogota'));
+            ->setTimezone(\App\Support\Tz::business());
     }
 }

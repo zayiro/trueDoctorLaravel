@@ -57,7 +57,7 @@ class AppointmentCancelledMail extends Mailable
             try {
                 $refund = \App\Models\PaymentRefund::where('appointment_id', $appointment->id)->first();
                 if ($refund) {
-                    $this->refundAmount = '$' . number_format($refund->amount_in_cents / 100, 0, ',', '.') . ' COP';
+                    $this->refundAmount = \App\Support\Money::formatCents((int) $refund->amount_in_cents, $refund->payment?->currency); // latam-fase2a
                 }
             } catch (\Throwable $e) {
                 $this->refundAmount = null;

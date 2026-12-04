@@ -155,6 +155,9 @@ $breadcrumbs = [
                         {{-- COLUMNA DERECHA: Formulario SOAP (0-3h) o Modo Notas Extemporáneas (>3h / Firmada) --}}
             <div class="w-full flex-1 min-w-0">
 
+                {{-- chatmed-c: asistente clínico IA del médico (solo dentro del horario de la cita) --}}
+                @include('partner.ai-assistant.panel', ['appointment' => $appointment])
+
                 @if($isWithinSoapWindow)
                     <!-- MODO 1: FORMULARIO SOAP COMPLETO (DENTRO DE LAS 3 HORAS) -->
                     <form action="{{ route('partner.appointments.clinical-record.soap.store', $appointment->id) }}" 

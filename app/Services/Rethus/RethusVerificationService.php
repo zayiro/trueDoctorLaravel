@@ -18,6 +18,11 @@ class RethusVerificationService
     /** El doctor pide la verificación. @return array{ok: bool, message: string} */
     public function request(Doctor $doctor): array
     {
+        // latam-fase4a: ReTHUS es solo de Colombia; en otros países el equipo valida los documentos a mano.
+        if (!$doctor->usesRethus()) {
+            return ['ok' => false, 'message' => 'La verificación en ReTHUS aplica solo a profesionales de Colombia. En tu país nuestro equipo revisa tus documentos.'];
+        }
+
         if ($missing = $doctor->rethusMissingForRequest()) {
             return ['ok' => false, 'message' => $missing];
         }

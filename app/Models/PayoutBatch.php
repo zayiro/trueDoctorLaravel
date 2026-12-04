@@ -14,6 +14,7 @@ class PayoutBatch extends Model
     protected $fillable = [
         'number', 'status', 'cutoff_at', 'pay_date', 'payouts_count', 'beneficiaries_count', 'total_amount',
         'created_by', 'approved_by', 'approved_at', 'paid_at', 'cancelled_at',
+        'currency', // latam-fase2a
     ];
 
     protected $casts = [

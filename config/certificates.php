@@ -26,6 +26,10 @@ return [
     // Máximo de certificados vigentes (no anulados) por cita y por tipo.
     'max_active_per_appointment_and_type' => 3,
 
+    // latam-fase4b: tipos que se pueden emitir cuando el médico o el paciente NO son de Colombia (en una cita entre un
+    // paciente y un médico de Colombia se emiten todos). La incapacidad nunca está aquí. REVISAR CON ABOGADO.
+    'general_types' => ['attendance', 'medical'],
+
     // Zona horaria con la que se imprimen las fechas en el PDF y en la verificación.
     'display_timezone' => 'America/Bogota',
 

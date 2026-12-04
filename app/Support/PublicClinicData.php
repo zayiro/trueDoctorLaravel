@@ -301,7 +301,7 @@ class PublicClinicData
         $none = ['available' => false, 'label' => 'Sin turnos en los próximos 14 días'];
 
         try {
-            $now   = Carbon::now('America/Bogota');
+            $now   = Carbon::now(\App\Support\Tz::business()); // latam-fase3a
             $query = new AvailabilityQuery([$doctorId], $clinicId);
             $dates = array_values($resolver->enabledDates(
                 $query,

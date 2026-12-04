@@ -34,7 +34,7 @@ class RefundProcessedMail extends Mailable implements ShouldQueue
         $this->dateLabel         = $appointment
             ? Carbon::parse($appointment->date)->translatedFormat('l d \d\e F, Y') . ' · ' . Carbon::parse($appointment->start_time)->format('g:i A')
             : '';
-        $this->amount            = '$' . number_format($refund->amount_in_cents / 100, 0, ',', '.') . ' COP';
+        $this->amount            = \App\Support\Money::formatCents((int) $refund->amount_in_cents, $refund->payment?->currency); // latam-fase2a
         $this->providerReference = $refund->provider_reference;
     }
 

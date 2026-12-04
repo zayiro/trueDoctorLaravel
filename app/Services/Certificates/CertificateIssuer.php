@@ -48,6 +48,13 @@ class CertificateIssuer
             return $no('not_owner', 'Solo el doctor que atendió la cita puede emitir certificados de ella.');
         }
 
+        // latam-fase4b: si el médico o el paciente no son de Colombia, solo se emiten los certificados generales.
+        $country = app(\App\Services\Certificates\CertificateCountryRule::class)->allows($appointment, $doctor, $type);
+
+        if (!$country['ok']) {
+            return $no((string) $country['reason'], (string) $country['message']);
+        }
+
         if (blank($doctor->medical_license)) {
             return $no('doctor_incomplete', 'Completa tu tarjeta profesional en tu perfil para poder emitir certificados.');
         }
@@ -113,6 +120,13 @@ class CertificateIssuer
 
         if (empty($input['declaration'])) {
             throw new CertificateException('declaration_required', 'Para emitir el certificado debes aceptar la declaración del profesional.');
+        }
+
+        // latam-fase4b: la misma regla al emitir (no solo al mostrar el botón).
+        $country = app(\App\Services\Certificates\CertificateCountryRule::class)->allows($appointment, $doctor, $type);
+
+        if (!$country['ok']) {
+            throw new CertificateException((string) $country['reason'], (string) $country['message']);
         }
 
         $body = null;
@@ -439,7 +453,7 @@ class CertificateIssuer
             $time = (string) $appointment->start_time;
 
             if ($date !== '' && $time !== '') {
-                return Carbon::parse($date . ' ' . $time, (string) config('app.timezone', 'America/Bogota'));
+                return Carbon::parse($date . ' ' . $time, \App\Support\Tz::of($appointment)); // latam-fase3a
             }
         } catch (\Throwable $e) {
             // Sin fecha utilizable.

@@ -25,6 +25,17 @@ class BankAccountService
         return preg_replace('/\D+/', '', (string) $v);
     }
 
+    /**
+     * latam-fase4c: documento o número de cuenta tal como se guarda. Colombia: solo dígitos (igual que antes).
+     * Otro país: letras y números en mayúscula, sin signos.
+     */
+    public static function cleanId(?string $v, ?string $iso = 'CO'): string
+    {
+        $iso = strtoupper(trim((string) $iso));
+
+        return ($iso === '' || $iso === 'CO') ? self::digits($v) : BankAccountRules::alnum($v);
+    }
+
     public static function forOwner(string $class, int $id): ?BankAccount
     {
         return BankAccount::where('accountable_type', $class)->where('accountable_id', $id)->where('is_primary', true)->orderByDesc('id')->first();
@@ -39,7 +50,7 @@ class BankAccountService
         return [
             'isClinic' => $isClinic,
             'name'     => $m?->user?->name ?? ($isClinic ? 'Clínica' : 'Médico'),
-            'document' => self::digits($isClinic ? $m?->nit : $m?->identification),
+            'document' => self::cleanId($isClinic ? $m?->nit : $m?->identification, $m ? \App\Services\Countries\CountryResolver::isoFor($m) : 'CO'), // latam-fase4c
             'email'    => $m?->user?->email,
         ];
     }
@@ -58,7 +69,7 @@ class BankAccountService
         }
 
         $doc = self::owner($class, $id)['document'];
-        $holder = self::digits($acc->account_holder_id);
+        $holder = self::cleanId($acc->account_holder_id, $acc->country_code ?: 'CO'); // latam-fase4c
         if ($doc !== '' && $holder !== '' && !self::sameDocument($doc, $holder)) {
             $flags['holder'] = 'El documento del titular de la cuenta no coincide con el documento registrado del beneficiario.';
         }
@@ -99,15 +110,17 @@ class BankAccountService
         [$acc, $created, $changed, $meta] = DB::transaction(function () use ($class, $id, $data, $actor, $ip) {
             $acc = self::forOwner($class, $id);
             $created = !$acc;
-            $number = self::digits($data['account_number'] ?? '');
+            $iso = BankAccountRules::isoOf($class, $id); // latam-fase4c
+            $number = self::cleanId($data['account_number'] ?? '', $iso);
             $fromLast4 = $acc?->last4;
 
             $new = [
                 'bank_name'           => trim($data['bank_name']),
                 'account_type'        => $data['account_type'],
                 'account_holder_name' => trim($data['account_holder_name']),
-                'account_holder_id'   => self::digits($data['account_holder_id']),
+                'account_holder_id'   => self::cleanId($data['account_holder_id'], $iso),
                 'id_type'             => $data['id_type'],
+                'country_code'        => $iso,
             ];
             if ($number !== '') { $new['account_number'] = $number; $new['last4'] = substr($number, -4); }
 

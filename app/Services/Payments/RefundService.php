@@ -74,7 +74,7 @@ class RefundService
                     'payment_id'      => $payment->id,
                     'amount_in_cents' => $refund->amount_in_cents,
                     'cancelled_by'    => $actor,
-                ], 'Reembolso pendiente por ' . $this->money($refund->amount_in_cents) . ' (cita pagada en línea cancelada).');
+                ], 'Reembolso pendiente por ' . $this->money($refund->amount_in_cents, (string) $payment->currency) . ' (cita pagada en línea cancelada).');
             }
 
             return $refund;
@@ -121,7 +121,7 @@ class RefundService
                 'amount_in_cents'    => $done->amount_in_cents,
                 'provider_reference' => $done->provider_reference,
                 'processed_by'       => $admin->id,
-            ], 'Reembolso devuelto: ' . $this->money($done->amount_in_cents) . ' (ref. ' . $done->provider_reference . ').');
+            ], 'Reembolso devuelto: ' . $this->money($done->amount_in_cents, (string) $done->payment?->currency) . ' (ref. ' . $done->provider_reference . ').');
         }
 
         $this->notifyPatient($done);
@@ -139,9 +139,9 @@ class RefundService
         }
     }
 
-    private function money(int $cents): string
+    private function money(int $cents, ?string $currency = null): string
     {
-        return '$' . number_format($cents / 100, 0, ',', '.') . ' COP';
+        return \App\Support\Money::formatCents($cents, $currency); // latam-fase2a
     }
 
     private function notifyPatient(PaymentRefund $refund): void
@@ -164,7 +164,7 @@ class RefundService
         $lines = [];
 
         foreach (DoctorPayout::where('appointment_id', $appointment->id)->get() as $payout) {
-            $amount = '$' . number_format((float) $payout->amount_to_pay, 0, ',', '.');
+            $amount = \App\Support\Money::format((float) $payout->amount_to_pay, $payout->currency, false);
 
             if ($payout->status === 'pending') {
                 $payout->delete();

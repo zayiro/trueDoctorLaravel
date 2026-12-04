@@ -60,6 +60,12 @@ trait HasRethusVerification
         return $this->hasMany(RethusVerificationLog::class)->latest('id');
     }
 
+    /** latam-fase4a: ReTHUS aplica solo a profesionales de un país cuya verificación es «rethus» (Colombia). */
+    public function usesRethus(): bool
+    {
+        return \App\Support\ProfessionalCountry::usesRethus($this);
+    }
+
     /** none | requested | verified | mismatch | expired */
     public function rethusState(): string
     {
@@ -89,7 +95,8 @@ trait HasRethusVerification
     /** ¿Puede pedir la verificación? Necesita tipo y número de documento y licencia, y no tenerla vigente ni en revisión. */
     public function canRequestRethus(): bool
     {
-        return in_array($this->rethusState(), ['none', 'mismatch', 'expired'], true)
+        return $this->usesRethus()
+            && in_array($this->rethusState(), ['none', 'mismatch', 'expired'], true)
             && trim((string) $this->identification) !== ''
             && trim((string) $this->identification_type) !== ''
             && trim((string) $this->medical_license) !== '';

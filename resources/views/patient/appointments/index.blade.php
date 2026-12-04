@@ -90,11 +90,12 @@ $hasStatusFilter = filled(request('status'));
                         }
 
                         $dateOnly = \Carbon\Carbon::parse($appointment->date)->toDateString(); 
-                        $start = \Carbon\Carbon::parse($dateOnly . ' ' . $appointment->start_time, 'America/Bogota');
-                        $end = \Carbon\Carbon::parse($dateOnly . ' ' . $appointment->end_time, 'America/Bogota');
+                        $apptTz = \App\Support\Tz::of($appointment);
+                        $start = \Carbon\Carbon::parse($dateOnly . ' ' . $appointment->start_time, $apptTz);
+                        $end = \Carbon\Carbon::parse($dateOnly . ' ' . $appointment->end_time, $apptTz);
                         
                         // ✅ MEJORA: Determinar si la cita está EN CURSO
-                        $now = now('America/Bogota');
+                        $now = now($apptTz);
                         $isAppointmentActive = $now->between($start, $end) && $appointment->status->value === 'confirmed';
                         $isAppointmentPending = $now->isBefore($start) && $appointment->status->value === 'confirmed';
 
@@ -108,7 +109,7 @@ $hasStatusFilter = filled(request('status'));
                         $settings = $appointment->doctor->settings;
                         $allowPatientCancellation = $settings->allow_patient_cancellation ?? true;
                         $cancellationNoticeHours = $settings->cancellation_notice_hours ?? 24;
-                        $remainingHours = now('America/Bogota')->diffInHours($start, false);
+                        $remainingHours = now($apptTz)->diffInHours($start, false);
 
                         $canCancelVisually = $allowPatientCancellation && !$start->isPast() && ($remainingHours >= $cancellationNoticeHours) && !in_array($appointment->status->value, ['cancelled', 'completed']);
                         @endphp

@@ -55,6 +55,10 @@ class Appointment extends Model
         'notes',
         'email_sent',
         'reschedule_count',
+        'currency',          // latam-fase1
+        'provider_country',
+        'patient_country',
+        'timezone',
     ];
 
     /**
@@ -87,6 +91,11 @@ class Appointment extends Model
 
             $appointment->reference = $code;
         });
+
+        // latam-fase1: foto del país, la moneda y la zona horaria al reservar (nunca rompe la creación de la cita).
+        static::creating(function ($appointment) {
+            \App\Services\Countries\AppointmentContext::fill($appointment);
+        });
     }
 
     /**
@@ -95,6 +104,12 @@ class Appointment extends Model
     public function hasZoom(): bool
     {
         return !is_null($this->zoom_meeting_id);
+    }
+
+    /** latam-fase3a: zona horaria de la cita (la que se guardó al reservar; si falta, la del negocio). */
+    public function zone(): string
+    {
+        return \App\Support\Tz::of($this);
     }
 
     /**
@@ -163,7 +178,7 @@ class Appointment extends Model
             ? self::PARTNER_ROOM_OPENS_MINUTES_BEFORE
             : self::ROOM_OPENS_MINUTES_BEFORE;
 
-        $tz     = config('app.timezone', 'America/Bogota');
+        $tz     = $this->zone(); // latam-fase3a
         $start  = Carbon::parse(Carbon::parse($this->date)->format('Y-m-d') . ' ' . $this->start_time, $tz);
         $end    = $start->copy()->addMinutes((int) $this->duration);
         $opens  = $start->copy()->subMinutes($opensBefore);
@@ -313,7 +328,7 @@ class Appointment extends Model
     {
         return Attribute::get(fn () => Carbon::parse(
             Carbon::parse($this->date)->format('Y-m-d') . ' ' . $this->start_time,
-            config('app.timezone', 'America/Bogota')
+            $this->zone() // latam-fase3a
         ));
     }
 
@@ -323,7 +338,7 @@ class Appointment extends Model
     protected function endsAt(): Attribute
     {
         return Attribute::get(function () {
-            $tz = config('app.timezone', 'America/Bogota');
+            $tz = $this->zone(); // latam-fase3a
 
             if ($this->end_time) {
                 return Carbon::parse(Carbon::parse($this->date)->format('Y-m-d') . ' ' . $this->end_time, $tz);

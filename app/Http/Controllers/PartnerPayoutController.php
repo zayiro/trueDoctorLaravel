@@ -44,7 +44,11 @@ class PartnerPayoutController extends Controller
         $account = BankAccountService::forOwner($class, $id);
         $banks   = BankAccountService::BANKS;
 
-        return view('partner.payouts.index', compact('pending', 'pendingTotal', 'paidYear', 'reports', 'prefix', 'nextPayDate', 'nextCutoff', 'account', 'banks'));
+        // latam-fase4c: país del beneficiario y tipos de documento del titular que corresponden a ese país
+        $iso     = \App\Services\Payments\BankAccountRules::isoOf($class, $id);
+        $idTypes = \App\Services\Payments\BankAccountRules::idTypes($iso);
+
+        return view('partner.payouts.index', compact('pending', 'pendingTotal', 'paidYear', 'reports', 'prefix', 'nextPayDate', 'nextCutoff', 'account', 'banks', 'iso', 'idTypes'));
     }
 
     public function download(PayoutReport $report)
@@ -74,6 +78,15 @@ class PartnerPayoutController extends Controller
             };
         };
 
+        // latam-fase4c: Colombia valida exactamente como siempre; otro país usa las reglas de BankAccountRules.
+        $iso = \App\Services\Payments\BankAccountRules::isoOf($class, $id);
+
+        if ($iso !== 'CO') {
+            $data = $request->validate(
+                \App\Services\Payments\BankAccountRules::rules($iso, (bool) $existing),
+                \App\Services\Payments\BankAccountRules::messages()
+            );
+        } else {
         $data = $request->validate([
             'bank_name'           => 'required|string|max:80',
             'account_type'        => 'required|in:savings,checking',
@@ -85,6 +98,7 @@ class PartnerPayoutController extends Controller
             'account_number.regex'    => 'El número de cuenta solo puede tener dígitos.',
             'account_holder_id.regex' => 'El documento solo puede tener dígitos.',
         ]);
+        }
 
         [, $created, $changed] = BankAccountService::save($class, $id, $data, Auth::user(), $request->ip());
 

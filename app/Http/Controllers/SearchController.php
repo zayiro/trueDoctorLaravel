@@ -267,6 +267,7 @@ class SearchController extends Controller
 
         // 2. PROCESAMIENTO HÍBRIDO OPTIMIZADO
         $groupedResults = collect();
+        $referenceIso = \App\Support\CountryDisplay::viewerIso($request); // latam-fase3b: país de referencia de quien busca
 
         foreach ($addresses as $address) {
             $isClinic = !is_null($address->clinic_id);
@@ -306,6 +307,7 @@ class SearchController extends Controller
                     'slug'        => $clinic->slug,
                     'rating'      => $clinic->rating,
                     'badge_text'  => $specialistsCount > 0 ? "{$specialistsCount} Especialistas" : "Clínica",
+                    'foreign_country' => \App\Support\CountryDisplay::foreignFor($clinic, $referenceIso), // latam-fase3b
                     'user'        => $clinic->user,
                     'model'       => $clinic,
                     'address_id'  => $request->city_id ? $address->id : null,
@@ -355,6 +357,7 @@ class SearchController extends Controller
                     'languages'         => $languages,
                     'countryName'       => $doctor->country_name,
                     'country_code'      => $doctor->country_code,
+                    'foreign_country'   => \App\Support\CountryDisplay::foreignFor($doctor, $referenceIso), // latam-fase3b
                     'address_id'        => $request->city_id ? $address->id : null,
                     'subtitle'          => $address->type === 'virtual' ? 'Atención Online' : "{$address->name} • {$address->address}",
                     'next_turn'         => $backupTurn 

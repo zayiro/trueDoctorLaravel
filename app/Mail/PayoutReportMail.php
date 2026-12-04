@@ -30,7 +30,7 @@ class PayoutReportMail extends Mailable
         return new Content(markdown: 'emails.payouts.report', with: [
             'name'       => $b['name'],
             'number'     => $this->report->number,
-            'total'      => '$' . number_format((float) $this->report->total_amount, 0, ',', '.') . ' COP',
+            'total'      => \App\Support\Money::format((float) $this->report->total_amount, $this->report->currency), // latam-fase2a
             'lines'      => $this->report->lines_count,
             'reference'  => $this->report->transfer_reference,
             'paidAt'     => $this->report->paid_at?->timezone('America/Bogota')->format('d/m/Y'),

@@ -83,7 +83,7 @@ class PublicProfileController extends Controller
         $addressId = $request->input('address_id');
         
         // 🔒 BLINDAJE DE TIEMPO REAL: Forzamos el huso horario local de Colombia para erradicar desfases en el calendario
-        $tz = 'America/Bogota';
+        $tz = \App\Support\Tz::business(); // latam-fase3a
         $now = Carbon::now($tz);
         $todayColombia = $now->toDateString(); // Variable raíz para minDate seguro en Flatpickr
         $currentTime = $now->toTimeString();

@@ -64,8 +64,9 @@ class AppointmentCancellationService
         }
 
         if ($actor === 'patient') {
-            $now   = Carbon::now('America/Bogota');
-            $start = Carbon::parse($appointment->date->format('Y-m-d') . ' ' . $appointment->start_time, 'America/Bogota');
+            $tz    = \App\Support\Tz::of($appointment); // latam-fase3a: el plazo se mide en la zona de la cita
+            $now   = Carbon::now($tz);
+            $start = Carbon::parse($appointment->date->format('Y-m-d') . ' ' . $appointment->start_time, $tz);
 
             if ($now->greaterThanOrEqualTo($start)) {
                 return CancellationResult::failure('No es posible cancelar una consulta médica que ya se encuentra en desarrollo o que pertenece al pasado.');

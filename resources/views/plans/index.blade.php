@@ -122,6 +122,13 @@
                                             <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                             <span>Agenda en tiempo real</span>
                                         </li>
+                                        {{-- chatmed-d: asistente clínico IA (solo se muestra si la función está encendida; el cupo sale del ajuste del admin) --}}
+                                        @if (rescue(fn () => \App\Services\DoctorAi\DoctorAiSettings::enabled(), false))
+                                        <li class="flex items-center gap-3 text-gray-700">
+                                            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                            <span><strong>Asistente clínico IA</strong> durante la consulta: hasta <strong>{{ rescue(fn () => \App\Services\DoctorAi\DoctorAiSettings::maxMessages((float) $plan->price > 0 ? 'paid' : 'free'), 10) }}</strong> preguntas por cita (apoyo de referencia, solo temas de medicina clínica)</span>
+                                        </li>
+                                        @endif
                                         {{-- plan-formatos-todos: la característica está en TODOS los planes, de pago o gratis --}}
                                         <li class="flex items-center gap-3 text-gray-700">
                                             <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
@@ -240,6 +247,13 @@
                                             <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                             <span>Hasta <strong>{{ $plan->max_doctors }}</strong> especialistas</span>
                                         </li>
+                                        {{-- chatmed-d: asistente clínico IA para los especialistas de la clínica --}}
+                                        @if (rescue(fn () => \App\Services\DoctorAi\DoctorAiSettings::enabled(), false))
+                                        <li class="flex items-center gap-3 text-gray-700">
+                                            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                            <span><strong>Asistente clínico IA</strong> para tus especialistas durante la consulta: hasta <strong>{{ rescue(fn () => \App\Services\DoctorAi\DoctorAiSettings::maxMessages((float) $plan->price > 0 ? 'paid' : 'free'), 10) }}</strong> preguntas por cita (apoyo de referencia, solo temas de medicina clínica)</span>
+                                        </li>
+                                        @endif
                                         {{-- plan-formatos-todos: la característica está en TODOS los planes, de pago o gratis --}}
                                         <li class="flex items-center gap-3 text-gray-700">
                                             <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>

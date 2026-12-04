@@ -32,7 +32,7 @@
                         code: '', applied: '', discount: 0, loading: false, msg: '', err: '', submitting: false,
                         base: {{ (float) $quote['base'] }}, commission: {{ (float) $quote['commission_amount'] }},
                         total: {{ (float) $quote['total'] }}, originalTotal: {{ (float) $quote['total'] }},
-                        fmt(v) { return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(v); },
+                        fmt(v) { return new Intl.NumberFormat('es-CO', { style: 'currency', currency: '{{ \App\Support\Money::currency($appointment->currency) }}', maximumFractionDigits: {{ \App\Support\Money::decimals($appointment->currency) }} }).format(v); },
                         async apply() {
                             if (!this.code.trim()) return;
                             this.loading = true; this.err = ''; this.msg = '';

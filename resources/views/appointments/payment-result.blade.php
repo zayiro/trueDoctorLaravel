@@ -89,7 +89,7 @@
                             <div class="bg-white rounded-xl p-3 border border-slate-100 col-span-2">
                                 <p class="text-slate-400 font-medium">Total a pagar</p>
                                 <p class="font-black text-blue-700">
-                                    ${{ number_format($payment->total_in_cents / 100, 0, ',', '.') }} COP
+                                    {{ \App\Support\Money::formatCents((int) $payment->total_in_cents, $payment->currency) }}
                                 </p>
                             </div>
                         </div>

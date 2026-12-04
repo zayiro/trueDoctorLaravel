@@ -51,6 +51,11 @@ class Patient extends Model
                 $patient->identification_blind_index = self::generateBlindIndex($patient->identification);
             }
         });
+
+        // latam-fase1: país del paciente (si no viene, se deduce del indicativo del teléfono).
+        static::saving(function ($patient) {
+            \App\Services\Countries\CountryResolver::fillPatient($patient);
+        });
     }
 
     /**

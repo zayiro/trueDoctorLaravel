@@ -41,13 +41,14 @@ class PayoutBatchService
     }
 
     /** Desembolsos que pueden entrar a un lote con ese corte. */
-    public static function eligible(Carbon $cutoff): Builder
+    public static function eligible(Carbon $cutoff, string $currency = 'COP'): Builder
     {
         $cut = $cutoff->copy()->timezone(self::TZ)->format('Y-m-d H:i:s');
 
         return DoctorPayout::query()
             ->where('status', DoctorPayout::STATUS_PENDING)
             ->whereNull('batch_id')
+            ->where('doctor_payouts.currency', $currency) // latam-fase2a: un lote nunca mezcla monedas
             ->whereHas('appointment', fn ($a) => $a->whereIn('status', \App\Services\Payments\PayoutAttendance::PAYABLE_STATUSES)->where('payment_status', 'paid')
                 ->whereRaw('TIMESTAMP(appointments.date, appointments.end_time) <= ?', [$cut]))
             ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('payment_refunds')
@@ -66,12 +67,12 @@ class PayoutBatchService
             && !DB::table('payment_refunds')->where('appointment_id', $p->appointment_id)->exists();
     }
 
-    public static function createDraft(Carbon $cutoff, ?int $userId, ?Carbon $payDate = null): ?PayoutBatch
+    public static function createDraft(Carbon $cutoff, ?int $userId, ?Carbon $payDate = null, string $currency = 'COP'): ?PayoutBatch
     {
         $payDate = ($payDate ?? self::nextPayDate())->copy()->startOfDay();
 
-        return DB::transaction(function () use ($cutoff, $userId, $payDate) {
-            $ids = self::eligible($cutoff)->lockForUpdate()->pluck('doctor_payouts.id');
+        return DB::transaction(function () use ($cutoff, $userId, $payDate, $currency) {
+            $ids = self::eligible($cutoff, $currency)->lockForUpdate()->pluck('doctor_payouts.id');
             if ($ids->isEmpty()) { return null; }
 
             $batch = PayoutBatch::create([
@@ -79,6 +80,7 @@ class PayoutBatchService
                 'status'    => PayoutBatch::DRAFT,
                 'cutoff_at' => $cutoff->copy()->timezone(config('app.timezone', 'UTC')),
                 'pay_date'  => $payDate->format('Y-m-d'),
+                'currency'  => $currency, // latam-fase2a
                 'created_by' => $userId,
             ]);
             $seq = PayoutBatch::whereDate('pay_date', $payDate->format('Y-m-d'))->count();
@@ -181,7 +183,7 @@ class PayoutBatchService
                     self::log($b, 'completed', $userId);
                 }
 
-                return [true, 'Transferencia registrada: ' . $lines->count() . ' liquidación(es) por $' . number_format($sum, 0, ',', '.') . '.'];
+                return [true, 'Transferencia registrada: ' . $lines->count() . ' liquidación(es) por ' . \App\Support\Money::format($sum, $b->currency, false) . '.']; // latam-fase2a
             });
         } catch (\RuntimeException $e) {
             return [false, $e->getMessage()];

@@ -86,28 +86,42 @@
                                     </div>
                                     <div>
                                         <label for="identification" class="block text-sm font-bold text-gray-700 mb-1">Identificación</label>
-                                        <input type="text" name="identification" id="identification" value="{{ old('identification') }}" autocomplete="identification" required oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="16944752" class="w-full rounded-xl border-gray-200 focus:ring-blue-500 input-new">
+                                        <input type="text" name="identification" id="identification" value="{{ old('identification') }}" autocomplete="identification" required oninput="this.value = this.value.replace(window.odDocAlnum ? /[^0-9A-Za-z.\- ]/g : /[^0-9]/g, '')" placeholder="16944752" class="w-full rounded-xl border-gray-200 focus:ring-blue-500 input-new">
                                     </div>
                                 </div>
 
                                 <div>
                                     <label for="phone" class="block text-sm font-bold text-gray-700 mb-1">Teléfono móvil</label>
                                     <div class="flex mt-1 rounded-xl shadow-sm border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-blue-500 overflow-hidden">
+                                        {{-- latam-fase3c: los indicativos salen de la tabla countries (países que aceptan pacientes); Colombia primero --}}
                                         <select name="country_code" id="country_code" required class="bg-slate-50 text-slate-700 text-sm border-0 border-r border-slate-200 rounded-l-xl focus:ring-0 px-5 cursor-pointer">
-                                            <option value="+57" {{ old('country_code') == '+57' ? 'selected' : '' }}>🇨🇴 +57</option>
-                                            <option value="+54" {{ old('country_code') == '+54' ? 'selected' : '' }}>🇦🇷 +54</option>
-                                            <option value="+591" {{ old('country_code') == '+591' ? 'selected' : '' }}>🇧🇴 +591</option>
-                                            <option value="+55" {{ old('country_code') == '+55' ? 'selected' : '' }}>🇧🇷 +55</option>
-                                            <option value="+56" {{ old('country_code') == '+56' ? 'selected' : '' }}>🇨🇱 +56</option>
-                                            <option value="+593" {{ old('country_code') == '+593' ? 'selected' : '' }}>🇪🇨 +593</option>
-                                            <option value="+595" {{ old('country_code') == '+595' ? 'selected' : '' }}>🇵🇾 +595</option>
-                                            <option value="+51" {{ old('country_code') == '+51' ? 'selected' : '' }}>🇵🇪 +51</option>
-                                            <option value="+598" {{ old('country_code') == '+598' ? 'selected' : '' }}>🇺🇾 +598</option>
-                                            <option value="+58" {{ old('country_code') == '+58' ? 'selected' : '' }}>🇻🇪 +58</option>
+                                            @foreach(\App\Support\PhoneNumber::selectOptions() as $opt)
+                                                <option value="{{ $opt['prefix'] }}" data-min="{{ $opt['min'] }}" data-max="{{ $opt['max'] }}" title="{{ $opt['name'] }}" {{ old('country_code') == $opt['prefix'] ? 'selected' : '' }}>{{ $opt['flag'] }} {{ $opt['prefix'] }}</option>
+                                            @endforeach
                                         </select>
 
                                         <!-- Convertido a input HTML5 nativo para eliminar fallos de inyección de clases -->
                                         <input type="tel" name="phone" id="phone" value="{{ old('phone') }}" required maxlength="10" pattern="[0-9]{10}" placeholder="3026433874" class="block w-full border-0 focus:ring-0 p-2.5 text-sm text-slate-900 rounded-r-xl">
+                                        <script>
+                                            /* latam-fase3c: con +57 todo queda como siempre (10 dígitos); con otro indicativo el largo y el documento se ajustan */
+                                            (function () {
+                                                var sel = document.getElementById('country_code'), ph = document.getElementById('phone'), idn = document.getElementById('identification');
+                                                if (!sel || !ph) { return; }
+                                                function apply() {
+                                                    var o = sel.options[sel.selectedIndex];
+                                                    if (!o) { return; }
+                                                    var mn = parseInt(o.getAttribute('data-min'), 10) || 10, mx = parseInt(o.getAttribute('data-max'), 10) || 10;
+                                                    var co = (sel.value === '+57');
+                                                    ph.maxLength = mx;
+                                                    ph.pattern = (mn === mx) ? '[0-9]{' + mx + '}' : '[0-9]{' + mn + ',' + mx + '}';
+                                                    ph.placeholder = co ? '3026433874' : 'Número sin indicativo';
+                                                    window.odDocAlnum = !co;
+                                                    if (idn) { idn.placeholder = co ? '16944752' : 'Número de documento'; }
+                                                }
+                                                sel.addEventListener('change', apply);
+                                                apply();
+                                            })();
+                                        </script>
                                     </div>    
                                     <p class="text-[11px] font-medium text-gray-400 uppercase tracking-wider mt-1.5 px-1 leading-relaxed">
                                         Se utilizará únicamente si el especialista requiere datos extra o para enviarte actualizaciones importantes de tu reserva.

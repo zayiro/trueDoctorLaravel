@@ -70,9 +70,14 @@ final class PaymentService
             throw new InvalidArgumentException('Un pago en línea necesita un total mayor a 0. Para citas sin cobro no se crea pago.');
         }
 
+        // latam-fase2a: moneda del cobro y proveedor se validan juntos antes de crear nada.
+        $providerName = $provider ?? $this->providerFor($payable); // latam-fase2c
+        $currency     = $this->currencyFor($payable);
+        $this->assertProviderSupports($providerName, $currency);
+
         return Payment::create([
             'reference'             => 'PAY-' . strtoupper((string) Str::ulid()),
-            'provider'              => $provider ?? (string) config('payments.default', 'wompi'),
+            'provider'              => $providerName,
             'kind'                  => $kind,
             'method'                => $method,
             'status'                => PaymentTransactionStatus::Pending,
@@ -86,7 +91,7 @@ final class PaymentService
             'discount_in_cents'     => $discountInCents,
             'provider_fee_in_cents' => $providerFeeInCents,
             'total_in_cents'        => $total,
-            'currency'              => (string) config('payments.currency', 'COP'),
+            'currency'              => $currency,
             'promo_code_id'         => $promoCodeId,
             'expires_at'            => $expiresAt,
             'payload'               => $payload,
@@ -127,7 +132,7 @@ final class PaymentService
                 'commission_in_cents'  => $commissionInCents,
                 'discount_in_cents'    => $discountInCents,
                 'total_in_cents'       => 0,
-                'currency'             => (string) config('payments.currency', 'COP'),
+                'currency'             => $this->currencyFor($payable), // latam-fase2a
                 'promo_code_id'        => $promoCodeId,
                 'approved_at'          => now(),
             ]);
@@ -261,6 +266,59 @@ final class PaymentService
         Payment::whereKey($payment->id)
             ->where('status', PaymentTransactionStatus::Pending->value)
             ->update(['status' => PaymentTransactionStatus::Expired->value]);
+    }
+
+    /** latam-fase2a: monedas que acepta cada proveedor. Wompi Colombia cobra solo en pesos colombianos. */
+    private const PROVIDER_CURRENCIES = ['wompi' => ['COP'], 'internal' => ['*']];
+
+    /**
+     * latam-fase2c: proveedor de pagos según el país de quien atiende (countries.payment_provider).
+     * Sin país (planes, análisis, chat) o país desconocido: el de la configuración (hoy Wompi).
+     * País conocido sin proveedor configurado: todavía no se cobra en línea ahí.
+     *
+     * @throws \DomainException
+     */
+    private function providerFor(Model $payable): string
+    {
+        $default = (string) config('payments.default', 'wompi');
+        $iso     = \App\Services\Countries\CountryCatalog::normalizeIso((string) $payable->getAttribute('provider_country'));
+        $country = $iso ? \App\Services\Countries\CountryCatalog::find($iso) : null;
+
+        if ($country === null) {
+            return $default;
+        }
+
+        $provider = (string) ($country['payment_provider'] ?? '');
+
+        if ($provider === '') {
+            throw new \DomainException('El pago en línea todavía no está disponible en este país.');
+        }
+
+        if (!array_key_exists($provider, self::PROVIDER_CURRENCIES)) {
+            throw new \DomainException('El proveedor de pagos de este país no está disponible: ' . $provider . '.');
+        }
+
+        return $provider;
+    }
+
+    /** Moneda de lo que se paga (la cita, la suscripción...). Si no tiene, la de la configuración. */
+    private function currencyFor(Model $payable): string
+    {
+        $c = strtoupper(trim((string) $payable->getAttribute('currency')));
+
+        return preg_match('/^[A-Z]{3}$/', $c) === 1 ? $c : (string) config('payments.currency', 'COP');
+    }
+
+    /** @throws \DomainException si el proveedor no cobra en esa moneda (mejor avisar que cobrar mal). */
+    private function assertProviderSupports(string $provider, string $currency): void
+    {
+        $allowed = self::PROVIDER_CURRENCIES[$provider] ?? null;
+
+        if ($allowed === null || in_array('*', $allowed, true) || in_array($currency, $allowed, true)) {
+            return;
+        }
+
+        throw new \DomainException('Este cobro todavía no está disponible en la moneda ' . $currency . '.');
     }
 
     /** Motivo por el que una aprobación no se puede dar por buena, o null si está bien. */

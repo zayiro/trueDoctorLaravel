@@ -90,7 +90,7 @@ class AppointmentBookingController extends Controller
         try {
             [$doctor, $address] = $this->booking->authorizeScope($user, (int) $data['address_id'], isset($data['doctor_id']) ? (int) $data['doctor_id'] : null);
 
-            $tz = config('booking.timezone', 'America/Bogota');
+            $tz = \App\Support\Tz::business(); // latam-fase3a
             $monthStart = Carbon::createFromFormat('Y-m-d', $data['month'] . '-01', $tz)->startOfDay();
             $from = $monthStart->copy()->max(now($tz)->startOfDay());
             $to = $monthStart->copy()->endOfMonth()->startOfDay();
@@ -126,7 +126,7 @@ class AppointmentBookingController extends Controller
 
             $slots = $availability->slotsForDay(
                 $this->booking->query($doctor, $address, (int) $data['service_id']),
-                Carbon::parse($data['date'], config('booking.timezone', 'America/Bogota'))
+                Carbon::parse($data['date'], \App\Support\Tz::business())
             );
 
             return response()->json(SlotPresenter::legacyWeb($slots));
@@ -148,7 +148,7 @@ class AppointmentBookingController extends Controller
             'identification' => 'required|string|max:20',
             'name'           => 'nullable|string|max:255',
             'email'          => 'nullable|email|max:255',
-            'country_code'   => 'nullable|in:+57,+54,+591,+55,+56,+593,+595,+51,+598,+58',
+            'country_code'   => 'nullable|in:' . implode(',', \App\Support\PhoneNumber::patientPrefixes()), // latam-fase3c
             'phone'          => 'nullable|string|max:15',
             'doctor_id'      => 'nullable|integer',
             'address_id'     => 'required|integer',

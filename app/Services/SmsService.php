@@ -67,22 +67,14 @@ class SmsService
     }
 
     /**
-     * Normalizar número de teléfono al formato +57...
+     * Normalizar número de teléfono al formato internacional (+57..., +507...). latam-fase3c: App\Support\PhoneNumber.
      *
      * @param string $phoneNumber Número a normalizar
      * @return string|null Número normalizado o null si es inválido
      */
     public function normalizePhoneNumber(string $phoneNumber): ?string
     {
-        $cleaned = str_replace([' ', '-', '(', ')'], '', $phoneNumber);
-
-        if (!$this->isValidColombianNumber($cleaned)) {
-            return null;
-        }
-
-        // Remover +57 o 57 si existen
-        $cleaned = preg_replace('/^(\+57|57)/', '', $cleaned);
-
-        return '+57' . $cleaned;
+        // latam-fase3c: Colombia da exactamente lo de siempre; otros países del catálogo se aceptan con su indicativo.
+        return \App\Support\PhoneNumber::e164($phoneNumber);
     }
 }

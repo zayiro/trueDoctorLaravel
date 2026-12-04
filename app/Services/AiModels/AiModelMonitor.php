@@ -24,6 +24,8 @@ class AiModelMonitor
         'ai_chat_model_chat' => 'Chat de Salud IA (conversación)',
         'ai_chat_model_report' => 'Chat de Salud IA (reporte)',
         'ai_chat_model_fallback' => 'Chat de Salud IA (respaldo)',
+        'doctor_ai_model' => 'Chat IA médicos (conversación)', // chatmed-b
+        'doctor_ai_model_fallback' => 'Chat IA médicos (respaldo)', // chatmed-b
     ];
 
     /** Id sin sufijo de fecha: claude-sonnet-4-5-20250929 → claude-sonnet-4-5 */

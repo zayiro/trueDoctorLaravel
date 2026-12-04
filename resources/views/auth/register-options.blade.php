@@ -107,6 +107,10 @@
                     <li>{!! $rgCheck !!}<span>Agenda y citas online</span></li>
                     <li>{!! $rgCheck !!}<span>Historial de pacientes</span></li>
                     <li>{!! $rgCheck !!}<span>Reseñas verificadas</span></li>
+                    {{-- chatmed-d --}}
+                    @if (rescue(fn () => \App\Services\DoctorAi\DoctorAiSettings::enabled(), false))
+                    <li class="rg-wide">{!! $rgCheck !!}<span>Asistente clínico IA durante la consulta, incluido en todos los planes</span></li>
+                    @endif
                     <li class="rg-wide">{!! $rgCheck !!}<span>Notas clínicas en varios formatos: SOAP, DAP, pediatría, odontología, epicrisis y más</span></li>
                     <li class="rg-wide">{!! $rgCheck !!}<span>Dictado con IA en el plan Gold</span></li>
                 </ul>
@@ -129,6 +133,10 @@
                     <li>{!! $rgCheck !!}<span>Sede virtual incluida; sedes físicas con plan Gold</span></li>
                     <li>{!! $rgCheck !!}<span>Directorio de pacientes atendidos</span></li>
                     <li>{!! $rgCheck !!}<span>Empieza gratis con el Plan Esencial</span></li>
+                    {{-- chatmed-d --}}
+                    @if (rescue(fn () => \App\Services\DoctorAi\DoctorAiSettings::enabled(), false))
+                    <li class="rg-wide">{!! $rgCheck !!}<span>Asistente clínico IA para tus especialistas, incluido en todos los planes</span></li>
+                    @endif
                     <li class="rg-wide">{!! $rgCheck !!}<span>Notas clínicas en varios formatos: SOAP, DAP, pediatría, odontología, epicrisis y más</span></li>
                     <li class="rg-wide">{!! $rgCheck !!}<span>Dictado con IA en el plan Gold</span></li>
                 </ul>

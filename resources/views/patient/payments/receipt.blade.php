@@ -81,7 +81,7 @@
                             </p>
                         </td>
                         <td class="py-4 text-right font-semibold text-gray-900">
-                            ${{ number_format($appointment->price, 0, ',', '.') }} COP
+                            {{ \App\Support\Money::format($appointment->price, $appointment->currency) }}
                         </td>
                     </tr>
                 </tbody>
@@ -95,17 +95,17 @@
         <div class="bg-gray-50 rounded-xl p-5 space-y-2 text-sm">
             <div class="flex justify-between text-gray-600">
                 <span>Subtotal</span>
-                <span>${{ number_format($appointment->price, 0, ',', '.') }} COP</span>
+                <span>{{ \App\Support\Money::format($appointment->price, $appointment->currency) }}</span>
             </div>
             @if($appointment->discount_amount > 0)
                 <div class="flex justify-between text-green-600 font-medium">
                     <span>Descuento aplicado {{ $appointment->promo_code ? "({$appointment->promo_code})" : '' }}</span>
-                    <span>-${{ number_format($appointment->discount_amount, 0, ',', '.') }} COP</span>
+                    <span>-{{ \App\Support\Money::format($appointment->discount_amount, $appointment->currency) }}</span>
                 </div>
             @endif
             <div class="flex justify-between text-base font-bold text-gray-900 border-t pt-2">
                 <span>Total Pagado</span>
-                <span>${{ number_format($netTotal, 0, ',', '.') }} COP</span>
+                <span>{{ \App\Support\Money::format($netTotal, $appointment->currency) }}</span>
             </div>
         </div>
 

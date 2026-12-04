@@ -239,7 +239,8 @@ class Doctor extends Model
             // ... más países
         ];
         
-        return $countries[strtolower((string) $this->country_code)] ?? 'Desconocido';
+        return $countries[strtolower((string) $this->country_code)]
+            ?? (\App\Services\Countries\CountryCatalog::find((string) $this->country_code)['name'] ?? 'Desconocido'); // latam-fase3c
     }
 
     // Si el doctor independiente tiene su propia dirección

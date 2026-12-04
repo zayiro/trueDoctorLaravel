@@ -2,8 +2,8 @@
     $isPending = $appointment->status === 'pending';
     $appointmentDate = \Carbon\Carbon::parse($appointment->date)->format('Y-m-d');
     // Combinamos la fecha y la hora de inicio de la cita en un solo string
-    $appointmentFullDateTime = \Carbon\Carbon::parse($appointmentDate . ' ' . $appointment->start_time, 'America/Bogota');
-    $now = \Carbon\Carbon::now('America/Bogota');
+    $appointmentFullDateTime = \Carbon\Carbon::parse($appointmentDate . ' ' . $appointment->start_time, \App\Support\Tz::of($appointment));
+    $now = \Carbon\Carbon::now(\App\Support\Tz::of($appointment));
 @endphp
 
 <x-guest-layout>    
@@ -260,7 +260,7 @@
                 gtag('event', 'view_confirmation', {
                     'transaction_id': appointmentId,
                     'value': appointmentPrice,
-                    'currency': 'COP',
+                    'currency': @json(\App\Support\Money::currency($appointment->currency)),
                     'appointment_status': isPending ? 'pending_approval' : 'confirmed',
                     'appointment_type': isVirtual ? 'virtual' : 'presencial',
                     'items': [{
@@ -277,7 +277,7 @@
                 gtag('event', 'appointment_pending_approval', {
                     'transaction_id': appointmentId,
                     'value': appointmentPrice,
-                    'currency': 'COP',
+                    'currency': @json(\App\Support\Money::currency($appointment->currency)),
                     'appointment_reference': @json($appointment->reference),
                     'estimated_approval_time': '24_hours'
                 });

@@ -87,6 +87,8 @@ $breadcrumbs = [
                                     @if($partner->phone)
                                         <div class="text-xs text-slate-500 mt-1 flex items-center gap-1">📞 {{ $partner->phone }}</div>
                                     @endif
+                                    {{-- latam-fase4a: país del profesional y cómo se verifica --}}
+                                    <div class="text-xs text-slate-500 mt-1">{{ \App\Support\PhoneNumber::flag(\App\Support\ProfessionalCountry::iso($partner)) }} {{ \App\Support\ProfessionalCountry::countryName($partner) }} · Verificación: {{ \App\Support\ProfessionalCountry::methodLabel($partner) }}@if(! \App\Support\ProfessionalCountry::acceptsProfessionals($partner)) · <span class="text-red-500 font-medium">país aún no abierto</span>@endif</div>
                                 </td>
                                 
                                 <td class="p-4">

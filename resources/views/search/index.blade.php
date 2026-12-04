@@ -365,6 +365,13 @@
                             @endif
                         </div>
 
+                        {{-- latam-fase3b: aviso solo si el profesional es de otro país que el de la búsqueda --}}
+                        @if(!empty($result['foreign_country']))
+                            <div class="mt-3 inline-flex items-center gap-2 px-3 py-1.5 bg-slate-50 border-slate-200 text-slate-500 text-sm font-black rounded-xl shadow-sm">
+                                Atiende desde {{ $result['foreign_country']['name'] }} · Se cobra en {{ $result['foreign_country']['currency'] }}
+                            </div>
+                        @endif
+
                         <!-- 🔥 EL GANCHO DE INMEDIATEZ EN TIEMPO REAL -->
                         @if($result['next_turn'])
                             <div class="mt-3 inline-flex items-center gap-2 px-3 py-1.5 {{ str_contains($result['next_turn'], 'Sin turnos') ? 'bg-slate-50 border-slate-200 text-slate-500' : 'bg-emerald-50 border-emerald-100/70 text-emerald-800' }} text-sm font-black rounded-xl shadow-sm">

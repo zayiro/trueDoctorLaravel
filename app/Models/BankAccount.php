@@ -10,7 +10,7 @@ class BankAccount extends Model
     protected $fillable = [
         'accountable_type', 'accountable_id', 'bank_name', 'account_number', 'last4', 'account_type',
         'account_holder_name', 'account_holder_id', 'id_type', 'is_primary', 'changed_at',
-        'verified_at', 'verified_by', 'verification_method',
+        'verified_at', 'verified_by', 'verification_method', 'country_code', // latam-fase4c
     ];
 
     protected $hidden = ['account_number'];

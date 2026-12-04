@@ -1,5 +1,5 @@
 @php
-    $tz = 'America/Bogota';
+    $tz = \App\Support\Tz::of($appointment);
     $date = \Carbon\Carbon::parse($appointment->date)->locale('es')->isoFormat('dddd, D [de] MMMM [de] YYYY');
     $time = \Carbon\Carbon::parse($appointment->start_time)->format('g:i A');
     $doctorName = $appointment->doctor?->user?->name ?? 'tu especialista';

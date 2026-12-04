@@ -221,6 +221,11 @@ class ValidationController extends Controller
             $secondField = 'professional_card_path';
         }
 
+        // latam-fase4a: no se aprueba a un profesional de un país que todavía no está abierto para profesionales (countries.accepts_professionals).
+        if ($status === 'approved' && ! \App\Support\ProfessionalCountry::acceptsProfessionals($model)) {
+            return redirect()->back()->with('error', 'Este profesional es de ' . \App\Support\ProfessionalCountry::countryName($model) . ', un país que todavía no está abierto para profesionales. Revisa el país de su perfil o abre el país en la tabla de países.');
+        }
+
         // 2. Procesar la lógica transaccional según el nuevo estado
         if ($status === 'rejected') {
             

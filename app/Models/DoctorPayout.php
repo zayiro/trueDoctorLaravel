@@ -24,6 +24,7 @@ class DoctorPayout extends Model
         'due_date',
         'paid_at',
         'paid_by',
+        'currency', // latam-fase2a
     ];
 
     protected $casts = [

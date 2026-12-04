@@ -234,7 +234,7 @@ class StaffBookingService
         $price = (float) $service->pivot->price;
         $isVirtual = $service->type === 'virtual' || $address->type === 'virtual';
 
-        $tz = config('booking.timezone', 'America/Bogota');
+        $tz = \App\Support\Tz::business(); // latam-fase3a
         $startAt = Carbon::parse($data['date'] . ' ' . $data['start_time'], $tz);
         $endAt = $startAt->copy()->addMinutes($duration);
 

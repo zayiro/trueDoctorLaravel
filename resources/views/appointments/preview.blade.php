@@ -1,8 +1,8 @@
 @php
     $appointmentDate = \Carbon\Carbon::parse($appointment->date)->format('Y-m-d');
     // Combinamos la fecha y la hora de inicio de la cita en un solo string
-    $appointmentFullDateTime = \Carbon\Carbon::parse($appointmentDate . ' ' . $appointment->start_time, 'America/Bogota');
-    $now = \Carbon\Carbon::now('America/Bogota');
+    $appointmentFullDateTime = \Carbon\Carbon::parse($appointmentDate . ' ' . $appointment->start_time, \App\Support\Tz::of($appointment));
+    $now = \Carbon\Carbon::now(\App\Support\Tz::of($appointment));
 
     // 🧹 LIMPIEZA ANTIFRESH: Recuperamos los cupones pendientes (si existen) y los borramos de la sesión
     $savedCouponCode = session()->pull('pending_promo_code', '');
@@ -109,6 +109,16 @@
                     </div>
                 </div>
 
+                {{-- latam-fase3b: solo si quien atiende y el paciente son de países distintos --}}
+                @php $cn = \App\Support\CountryDisplay::appointmentNotice($appointment); @endphp
+                @if($cn)
+                    <div class="bg-slate-50 rounded-2xl p-5 border border-slate-100">
+                        <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-wider">Atención desde otro país</h3>
+                        <p class="text-base font-black text-slate-800">{{ $cn['providerName'] }}</p>
+                        <p class="text-sm text-slate-500 font-medium">El precio de esta consulta está en {{ $cn['currency'] }}.@if($cn['zoneDiffers']) El horario que ves es el de {{ $cn['providerName'] }} ({{ $cn['zoneLabel'] }}); en tu país serían las {{ $cn['localTime'] }}.@endif</p>
+                    </div>
+                @endif
+
                 <!-- Hora de la Agenda -->
                 <div class="flex justify-between items-center border-b border-slate-100 pb-4">
                     <span class="text-slate-400 text-xs font-black uppercase tracking-wider">Horario</span>                    
@@ -170,9 +180,9 @@
                     formatCOP(value) {
                         return new Intl.NumberFormat('es-CO', {
                             style: 'currency',
-                            currency: 'COP',
-                            minimumFractionDigits: 0,
-                            maximumFractionDigits: 0
+                            currency: '{{ \App\Support\Money::currency($appointment->currency) }}',
+                            minimumFractionDigits: {{ \App\Support\Money::decimals($appointment->currency) }},
+                            maximumFractionDigits: {{ \App\Support\Money::decimals($appointment->currency) }}
                         }).format(value);
                     },
 
@@ -239,7 +249,7 @@
                                 </div>
                                 <div class="flex items-center justify-between text-md border-t border-blue-200 pt-2 mt-2">
                                     <span class="font-black text-slate-800">Total a pagar</span>
-                                    <span class="font-black text-blue-700 text-base">${{ number_format($wompiData['total'] ?? $appointment->price, 0, ',', '.') }}</span>
+                                    <span class="font-black text-blue-700 text-base">{{ \App\Support\Money::format($wompiData['total'] ?? $appointment->price, $appointment->currency, false) }}</span>
                                 </div>
                                 <div class="flex items-center justify-between text-md text-green-600 font-semibold mb-1" x-show="discount > 0" x-cloak>
                                     <span>Código promocional (<span x-text="couponPercentage"></span>%)</span>
@@ -266,7 +276,7 @@
                         {{-- Pago en consulta: no hay desglose en línea; se muestra el valor que se paga en el lugar. --}}
                         <div class="flex items-center justify-between text-md">
                             <span class="text-slate-500 font-medium">Valor de la consulta</span>
-                            <span class="font-black text-slate-800 text-base">{{ (float) $appointment->price > 0 ? '$' . number_format((float) $appointment->price, 0, ',', '.') : 'Sin costo' }}</span>
+                            <span class="font-black text-slate-800 text-base">{{ (float) $appointment->price > 0 ? \App\Support\Money::format((float) $appointment->price, $appointment->currency, false) : 'Sin costo' }}</span>
                         </div>
                         <p class="mt-1 text-xs text-slate-400 text-left">Se paga directamente en la consulta.</p>
                         @if(($offersOnline ?? false) && $wompiData)
@@ -274,15 +284,15 @@
                             <p class="text-xs font-black text-slate-600 uppercase tracking-wider mb-2">Si pagas en línea</p>
                             <div class="flex items-center justify-between text-md mb-1">
                                 <span class="text-slate-500 font-medium">Valor de la consulta</span>
-                                <span class="font-bold text-slate-700">${{ number_format((float) $appointment->price, 0, ',', '.') }}</span>
+                                <span class="font-bold text-slate-700">{{ \App\Support\Money::format((float) $appointment->price, $appointment->currency, false) }}</span>
                             </div>
                             <div class="flex items-center justify-between text-md mb-1">
                                 <span class="text-slate-500 font-medium">Comisión de servicio</span>
-                                <span class="font-bold text-slate-700">${{ number_format((float) $wompiData['commission_amount'], 0, ',', '.') }}</span>
+                                <span class="font-bold text-slate-700">{{ \App\Support\Money::format((float) $wompiData['commission_amount'], $appointment->currency, false) }}</span>
                             </div>
                             <div class="flex items-center justify-between text-md border-t border-blue-200 pt-2 mt-2">
                                 <span class="font-black text-slate-800">Total en línea</span>
-                                <span class="font-black text-blue-700 text-base">${{ number_format((float) $wompiData['total'], 0, ',', '.') }}</span>
+                                <span class="font-black text-blue-700 text-base">{{ \App\Support\Money::format((float) $wompiData['total'], $appointment->currency, false) }}</span>
                             </div>
                         </div>
                         @endif
@@ -291,7 +301,7 @@
                         <!-- Precio de cara al paciente -->
                         <div class="flex items-center justify-between text-md pt-2 mt-2" x-show="discount > 0" x-cloak>
                             <span class="text-indigo-500 font-bold">Pago Total con descuento</span>
-                            <span class="text-3xl font-black text-indigo-600 tracking-tight" x-text="formatCOP(total) + ' COP'"></span>
+                            <span class="text-3xl font-black text-indigo-600 tracking-tight" x-text="formatCOP(total) + ' {{ \App\Support\Money::currency($appointment->currency) }}'"></span>
                         </div>
                         
                     </div>
@@ -370,7 +380,7 @@
                                     @csrf
                                     <button type="submit" :disabled="isSubmitting"
                                         class="w-full text-white py-4 rounded-2xl font-black shadow-lg shadow-blue-100 transition-all text-sm uppercase tracking-wider flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed">
-                                        <span x-show="!isSubmitting">Pagar en línea · ${{ number_format((float) $wompiData['total'], 0, ',', '.') }}</span>
+                                        <span x-show="!isSubmitting">Pagar en línea · {{ \App\Support\Money::format((float) $wompiData['total'], $appointment->currency, false) }}</span>
                                         <span x-show="isSubmitting" x-cloak>Redirigiendo al pago...</span>
                                     </button>
                                 </form>
@@ -453,7 +463,7 @@
                 }
 
                 gtag('event', 'add_shipping_info', {
-                    'currency': 'COP',
+                    'currency': @json(\App\Support\Money::currency($appointment->currency)),
                     'value': finalPrice,
                     'appointment_type': isVirtual ? 'virtual' : 'presencial',
                     'appointment_id': appointmentId

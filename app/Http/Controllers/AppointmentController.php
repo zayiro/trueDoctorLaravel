@@ -120,7 +120,7 @@ class AppointmentController extends Controller
             'date'        => $appointment->date->format('d/m/Y'), // ✅ Seguro gracias al cast del modelo
             'time'        => Carbon::parse($appointment->start_time)->format('g:i A'),
             'duration'    => $appointment->duration,
-            'price'       => number_format($appointment->price, 2) . ' COP',
+            'price'       => number_format($appointment->price, 2) . ' ' . \App\Support\Money::currency($appointment->currency), // latam-fase3b
             'status'      => $appointment->status->value,
             'address'     => $appointment->address?->name ?? 'Sede Virtual / Telemedicina',
             'notes'       => $appointment->notes ?? 'El paciente no registró síntomas o notas adicionales.'
@@ -173,7 +173,7 @@ class AppointmentController extends Controller
         }
 
         // Motor único de disponibilidad (la reserva definitiva vuelve a validar con candado en processPatient).
-        $tz = config('booking.timezone', 'America/Bogota');
+        $tz = \App\Support\Tz::business(); // latam-fase3a
         $daySlots = app(AvailabilityResolver::class)->slotsForDay(
             new AvailabilityQuery(
                 doctorIds: [(int) $targetDoctorId],
@@ -313,7 +313,7 @@ class AppointmentController extends Controller
 
         if (Auth::guest() && !$hasAccount) {
             $user = DB::transaction(function () use ($request) {
-                $cleanIdentification = trim($request->identification);
+                $cleanIdentification = \App\Support\PhoneNumber::cleanDocument($request->identification, $request->country_code); // latam-fase3c
                 $cleanPhone = preg_replace('/[^0-9]/', '', trim($request->phone));
                 $fullPhone = $request->country_code ? $request->country_code . $cleanPhone : '+57' . $cleanPhone;
 
@@ -363,7 +363,7 @@ class AppointmentController extends Controller
         $duration = (int) $serviceSpecific->pivot->duration;
         $price = (float) $serviceSpecific->pivot->price;
         
-        $startTime = Carbon::parse($bookingData['date'] . ' ' . $bookingData['hour'], config('booking.timezone', 'America/Bogota'));
+        $startTime = Carbon::parse($bookingData['date'] . ' ' . $bookingData['hour'], \App\Support\Tz::business());
         $endTime = $startTime->copy()->addMinutes($duration);
 
         $settings = $address->clinic_id ? $address->clinic->settings : $doctor->settings;

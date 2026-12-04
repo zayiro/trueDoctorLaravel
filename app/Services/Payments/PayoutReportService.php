@@ -108,6 +108,7 @@ class PayoutReportService
         $report = DB::transaction(function () use ($report, $batch, $class, $id, $lines) {
             $data = [
                 'transfer_reference' => $lines->first()->transfer_reference,
+                'currency'           => $batch->currency ?: 'COP', // latam-fase2a
                 'total_amount'       => $lines->sum('amount_to_pay'),
                 'lines_count'        => $lines->count(),
                 'paid_at'            => $lines->max('paid_at'),

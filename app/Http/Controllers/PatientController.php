@@ -784,7 +784,14 @@ class PatientController extends Controller
             ->where('price', '>', 0)
             ->count();   
 
-        return view('patient.payments.index', compact('appointments', 'totalPaid', 'pendingCount'));
+        // latam-fase2c: lo pagado por moneda (hoy solo COP).
+        $totalsByCurrency = Appointment::where('patient_id', $patientId)
+            ->where('payment_status', 'paid')
+            ->selectRaw('currency, SUM(price - discount_amount) as total')
+            ->groupBy('currency')
+            ->pluck('total', 'currency');
+
+        return view('patient.payments.index', compact('appointments', 'totalPaid', 'pendingCount', 'totalsByCurrency'));
     }
 
     public function downloadReceipt($id)

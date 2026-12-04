@@ -332,6 +332,11 @@ Variables: $clinic, $pc (App\Support\PublicClinicData::build).
                     @if ($pc['fromPriceText'])
                         <p class="pf-price"><small>Consulta desde</small>{{ $pc['fromPriceText'] }}</p>
                     @endif
+                    {{-- latam-fase3b --}}
+                    @php $foreignCountry = \App\Support\CountryDisplay::foreignFor($clinic); @endphp
+                    @if ($foreignCountry)
+                        <p class="pf-note" style="margin-top:8px">Atiende desde {{ $foreignCountry['name'] }}. Los precios están en {{ $foreignCountry['currency'] }}.</p>
+                    @endif
                     @if ($pc['teamCount'] > 0)
                         <p class="pf-muted" style="margin:8px 0 0">{{ $teamLabel }} para elegir</p>
                     @endif

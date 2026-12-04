@@ -70,7 +70,7 @@ class AppointmentController extends Controller
             // La API siempre devolvió también los turnos pasados u ocupados, con available=false.
             $slots = app(AvailabilityResolver::class)->slotsForDay(
                 $query,
-                Carbon::parse($request->date, config('booking.timezone', 'America/Bogota')),
+                Carbon::parse($request->date, \App\Support\Tz::business()),
                 includePast: true
             );
 
@@ -128,7 +128,7 @@ class AppointmentController extends Controller
             try {
                 $appointment = app(AvailabilityResolver::class)->withBookableSlot(
                     $query,
-                    Carbon::parse($request->date . ' ' . $startTime, config('booking.timezone', 'America/Bogota')),
+                    Carbon::parse($request->date . ' ' . $startTime, \App\Support\Tz::business()),
                     function () use ($request, $doctorId, $startTime, $endTime) {
                         $appointment = Appointment::create([
                             'patient_id' => $request->patient_id,

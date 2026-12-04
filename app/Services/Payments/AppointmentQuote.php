@@ -23,13 +23,15 @@ final class AppointmentQuote
         public readonly ?string $promoCode = null,
         public readonly ?int $promoId = null,
         public readonly string $discountBearer = self::BEARER_PLATFORM,
+        public readonly string $currency = 'COP', // latam-fase2c
     ) {
     }
 
     /** Fee estimado de la pasarela sobre lo que paga el cliente. */
     public function estimatedFeeCents(): int
     {
-        return GatewayFee::providerFee($this->totalCents);
+        // latam-fase2c: la tarifa fija y el IVA de GatewayFee son de Wompi Colombia; en otra moneda no se estima (REVISAR por proveedor).
+        return $this->currency === 'COP' ? GatewayFee::providerFee($this->totalCents) : 0;
     }
 
     public function ownerBearsDiscount(): bool
@@ -71,6 +73,7 @@ final class AppointmentQuote
             'is_clinic'         => $this->isClinic,
             'is_free'           => $this->isFree(),
             'promo_code'        => $this->promoCode,
+            'currency'          => $this->currency,
         ];
     }
 }

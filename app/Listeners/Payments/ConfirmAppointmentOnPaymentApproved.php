@@ -145,6 +145,7 @@ class ConfirmAppointmentOnPaymentApproved
             ['appointment_id' => $appointment->id],
             [
                 'payment_id'          => $payment->id,
+                'currency'            => $payment->currency ?: 'COP', // latam-fase2a
                 'payable_id'          => $payable->id,
                 'payable_type'        => get_class($payable),
                 'total_charged'       => $total,
@@ -194,7 +195,7 @@ class ConfirmAppointmentOnPaymentApproved
                 throw SlotNotAvailableException::notOffered();
             }
 
-            $startAt = Carbon::parse($appointment->date->format('Y-m-d') . ' ' . $appointment->start_time, config('booking.timezone', 'America/Bogota'));
+            $startAt = Carbon::parse($appointment->date->format('Y-m-d') . ' ' . $appointment->start_time, \App\Support\Tz::of($appointment)); // latam-fase3a
 
             $query = new AvailabilityQuery(
                 doctorIds: [(int) $appointment->doctor_id],
@@ -235,7 +236,7 @@ class ConfirmAppointmentOnPaymentApproved
             try {
                 Mail::raw(
                     "Pago recibido para una cita que ya había expirado y cuyo turno ya no está libre.\n\n"
-                    . "Cita: {$appointment->reference}\nPago: {$payment->reference}\nValor: " . ($payment->total_in_cents / 100) . " COP\n\n"
+                    . "Cita: {$appointment->reference}\nPago: {$payment->reference}\nValor: " . ($payment->total_in_cents / 100) . ' ' . ($payment->currency ?: 'COP') . "\n\n" // latam-fase2a
                     . 'Hay que reprogramar la cita con el paciente o reembolsar el pago.',
                     fn ($m) => $m->to($to)->subject('Pago recibido sobre una cita expirada')
                 );

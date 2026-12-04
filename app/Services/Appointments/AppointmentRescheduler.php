@@ -191,7 +191,7 @@ final class AppointmentRescheduler
         $noticeHours = (int) ($settings->cancellation_notice_hours ?? 2);
         $current = Carbon::parse(
             Carbon::parse($appointment->date)->format('Y-m-d') . ' ' . $appointment->start_time,
-            $this->tz()
+            \App\Support\Tz::of($appointment) // latam-fase3a: la hora actual de la cita, en su zona
         );
 
         if (Carbon::now($this->tz())->diffInHours($current, false) < $noticeHours) {
@@ -326,6 +326,6 @@ final class AppointmentRescheduler
 
     private function tz(): string
     {
-        return config('booking.timezone', 'America/Bogota');
+        return \App\Support\Tz::business(); // latam-fase3a
     }
 }

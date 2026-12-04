@@ -300,6 +300,11 @@ Los bloques de reseñas, galería y contacto viven en public/profile/_reviews, _
                     @if ($pp['fromPriceText'])
                         <p class="pf-price"><small>Consulta desde</small>{{ $pp['fromPriceText'] }}</p>
                     @endif
+                    {{-- latam-fase3b --}}
+                    @php $foreignCountry = \App\Support\CountryDisplay::foreignFor($doctor); @endphp
+                    @if ($foreignCountry)
+                        <p class="pf-note" style="margin-top:8px">Atiende desde {{ $foreignCountry['name'] }}. Los precios están en {{ $foreignCountry['currency'] }}.</p>
+                    @endif
                     @if ($pp['canBook'] && $pp['next']['available'])
                         <p class="pf-next" style="margin-top:12px"><span class="pf-dot" aria-hidden="true"></span><span>{{ $pp['next']['label'] }}</span></p>
                     @endif

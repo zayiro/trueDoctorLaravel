@@ -295,6 +295,9 @@ $cfg = [
                     </ul>
                 </section>
 
+                {{-- chatmed-c: asistente clínico IA del médico (se muestra solo si está encendido y dentro del horario de la cita) --}}
+                @include('partner.ai-assistant.panel', ['appointment' => $appointment])
+
                 {{-- ============================================= --}}
                 {{-- ASISTENTE IA + FORMULARIO SOAP (AJAX)         --}}
                 {{-- ============================================= --}}

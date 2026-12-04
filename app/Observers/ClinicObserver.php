@@ -47,7 +47,8 @@ class ClinicObserver
                         'clinic_id'                  => $clinic->id,
                         'plan_id'                    => $planId,
                         'accepts_online_payments'    => false,
-                        'currency'                   => 'COP',
+                        'currency'                   => \App\Services\Countries\CountryResolver::currencyFor($clinic),
+                        'timezone'                   => \App\Services\Countries\CountryResolver::timezoneFor($clinic), // latam-fase1
                         'min_notice_hours'           => 2,
                         'max_advance_days'           => 30,
                         'buffer_time_minutes'        => 0,

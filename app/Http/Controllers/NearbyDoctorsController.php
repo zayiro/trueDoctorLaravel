@@ -124,7 +124,7 @@ class NearbyDoctorsController extends Controller
 
         try {
             $label = Cache::remember("nearby_next_turn:{$doctor->id}:{$address->id}", 60, function () use ($doctor, $address) {
-                $tz       = config('booking.timezone', 'America/Bogota');
+                $tz       = \App\Support\Tz::business(); // latam-fase3a
                 $now      = Carbon::now($tz);
                 $resolver = app(AvailabilityResolver::class);
                 $query    = new AvailabilityQuery(

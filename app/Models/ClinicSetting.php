@@ -22,6 +22,7 @@ class ClinicSetting extends Model
         'accepts_online_payments',
         'presential_payment_mode',
         'currency',
+        'timezone', // latam-fase1
         'min_notice_hours',
         'max_advance_days',
         'buffer_time_minutes',

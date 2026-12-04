@@ -1,4 +1,6 @@
 {{-- Franja corta del estado ReTHUS, arriba del perfil del doctor. Variable: $doctor. --}}
+{{-- latam-fase4a: solo para profesionales de un país que se verifica con ReTHUS --}}
+@if($doctor->usesRethus())
 @php
     $rtState = $doctor->rethusState();
     $rtTz = 'America/Bogota';
@@ -22,3 +24,4 @@
     <span>{{ $rt['text'] }}</span>
     <a href="{{ route('partner.rethus.show') }}">{{ $rt['cta'] }} →</a>
 </div>
+@endif

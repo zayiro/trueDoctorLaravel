@@ -23,7 +23,11 @@ $breadcrumbs = [
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div class="bg-white border rounded-xl p-5 shadow-sm">
                 <p class="text-xs font-bold text-gray-400 uppercase">Total Pagado</p>
-                <p class="text-2xl font-bold text-gray-900 mt-1">${{ number_format($totalPaid, 0, ',', '.') }} COP</p>
+                @forelse(($totalsByCurrency ?? collect()) as $cur => $amt)
+                    <p class="text-2xl font-bold text-gray-900 mt-1">{{ \App\Support\Money::format($amt, $cur) }}</p>
+                @empty
+                    <p class="text-2xl font-bold text-gray-900 mt-1">{{ \App\Support\Money::format(0, 'COP') }}</p>
+                @endforelse
                 <span class="text-xs text-green-600 font-medium">Consultas confirmadas y pagadas</span>
             </div>
 
@@ -97,9 +101,9 @@ $breadcrumbs = [
                                     @endif
                                 </td>
                                 <td class="py-4 px-4">
-                                    <p class="font-bold text-gray-900">${{ number_format($netAmount, 0, ',', '.') }} COP</p>
+                                    <p class="font-bold text-gray-900">{{ \App\Support\Money::format($netAmount, $appointment->currency) }}</p>
                                     @if($appointment->discount_amount > 0)
-                                        <p class="text-xs text-green-600">Descuento: -${{ number_format($appointment->discount_amount, 0, ',', '.') }}</p>
+                                        <p class="text-xs text-green-600">Descuento: -{{ \App\Support\Money::format($appointment->discount_amount, $appointment->currency, false) }}</p>
                                     @endif
                                 </td>
                                 <td class="py-4 px-4">

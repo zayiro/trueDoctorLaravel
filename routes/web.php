@@ -820,3 +820,17 @@ Route::middleware(['auth', 'role:patient'])->group(function () {
 // Eliminación de cuenta: el usuario pide, el administrador ejecuta.
 require __DIR__ . '/account-deletion.php';
 require __DIR__ . '/account-data-export.php';
+
+// chatmed-a: asistente clínico IA del médico (solo dentro de la cita; independiente del chat de salud del paciente)
+Route::middleware(['auth', 'role:doctor'])->group(function () {
+    Route::get('/partner/appointments/{appointment}/ai-assistant', [\App\Http\Controllers\DoctorAiAssistantController::class, 'state'])
+        ->middleware('throttle:60,1')->name('partner.ai-assistant.state');
+    Route::post('/partner/appointments/{appointment}/ai-assistant/message', [\App\Http\Controllers\DoctorAiAssistantController::class, 'message'])
+        ->middleware('throttle:20,1')->name('partner.ai-assistant.message');
+});
+
+// chatmed-b: panel de administración del asistente clínico IA para médicos
+Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::get('/admin/doctor-ai', [\App\Http\Controllers\Admin\DoctorAiSettingController::class, 'index'])->name('administrator.doctor-ai.index');
+    Route::put('/admin/doctor-ai', [\App\Http\Controllers\Admin\DoctorAiSettingController::class, 'update'])->name('administrator.doctor-ai.update');
+});

@@ -221,6 +221,7 @@ class Clinic extends Model
             // ... más países
         ];
         
-        return $countries[strtolower($this->country_code)] ?? 'Desconocido';
+        return $countries[strtolower((string) $this->country_code)]
+            ?? (\App\Services\Countries\CountryCatalog::find((string) $this->country_code)['name'] ?? 'Desconocido'); // latam-fase3c
     }
 }

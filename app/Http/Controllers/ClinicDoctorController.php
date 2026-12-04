@@ -91,6 +91,11 @@ class ClinicDoctorController extends Controller
             return back()->with('error', 'No se encontró ningún médico registrado con ese ID. Si es propio tuyo, usa "Registrar Nuevo Médico".')->withInput();
         }
 
+        // latam-fase4a: una clínica solo se asocia con médicos de su mismo país.
+        if (! \App\Support\ProfessionalCountry::same($clinic, $doctor)) {
+            return back()->with('error', 'Ese especialista está registrado en otro país. Una clínica solo puede vincular médicos de su mismo país.')->withInput();
+        }
+
         $alreadyLinked = $clinic->doctors()->where('doctor_id', $doctor->id)->exists();
         if ($alreadyLinked) {
             return back()->with('error', 'El especialista seleccionado ya se encuentra en tu nómina o tiene un proceso activo.');
@@ -184,9 +189,10 @@ class ClinicDoctorController extends Controller
                     } while (Doctor::where('slug', $slug)->exists());
 
                     $cleanPhone = preg_replace('/[^0-9]/', '', trim($docData['phone']));
+                    // latam-fase4a: sin indicativo, el médico nuevo toma el de la clínica (su mismo país); para Colombia sigue siendo +57.
                     $fullPhone = $docData['country_code'] 
                         ? $docData['country_code'] . $cleanPhone 
-                        : '+57' . $cleanPhone;
+                        : ((string) (\App\Services\Countries\CountryCatalog::find(\App\Support\ProfessionalCountry::iso($clinic))['phone_prefix'] ?? '+57')) . $cleanPhone;
 
                     $doctor = Doctor::create([
                         'slug'              => $slug,

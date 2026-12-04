@@ -55,12 +55,12 @@
                     <td>{{ $l['date'] }}</td>
                     <td>{{ $l['modality'] }}</td>
                     <td>{{ $l['place'] }}</td>
-                    <td class="r">${{ number_format($l['amount'], 0, ',', '.') }}</td>
+                    <td class="r">{{ \App\Support\Money::format($l['amount'], $report->currency, false) }}</td>
                 </tr>
             @endforeach
             <tr class="total">
                 <td colspan="4">Total transferido ({{ $report->lines_count }} cita(s))</td>
-                <td class="r">${{ number_format((float) $report->total_amount, 0, ',', '.') }} COP</td>
+                <td class="r">{{ \App\Support\Money::format((float) $report->total_amount, $report->currency) }}</td>
             </tr>
         </tbody>
     </table>

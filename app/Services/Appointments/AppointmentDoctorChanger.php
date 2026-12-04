@@ -371,6 +371,6 @@ final class AppointmentDoctorChanger
 
     private function tz(): string
     {
-        return config('booking.timezone', 'America/Bogota');
+        return \App\Support\Tz::business(); // latam-fase3a
     }
 }

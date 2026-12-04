@@ -70,7 +70,8 @@ $money = fn ($v) => '$' . number_format((float) $v, 0, ',', '.');
                     <label class="block text-xs font-bold text-gray-600 mb-1">Banco</label>
                     <input type="text" name="bank_name" list="bancos" required maxlength="80" value="{{ old('bank_name', $account?->bank_name) }}" class="w-full rounded-lg border-gray-300 text-sm">
                     <datalist id="bancos">
-                        @foreach($banks as $b)<option value="{{ $b }}">@endforeach
+                        {{-- latam-fase4c: la lista de bancos sugeridos es la de Colombia; en otro país el banco se escribe libre --}}
+                        @foreach((($iso ?? 'CO') === 'CO') ? $banks : [] as $b)<option value="{{ $b }}">@endforeach
                     </datalist>
                 </div>
                 <div>
@@ -82,7 +83,7 @@ $money = fn ($v) => '$' . number_format((float) $v, 0, ',', '.');
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-gray-600 mb-1">Número de cuenta</label>
-                    <input type="text" name="account_number" inputmode="numeric" autocomplete="off" {{ $account ? '' : 'required' }} placeholder="{{ $account ? 'Déjalo vacío para conservar ' . $account->masked() : 'Solo números' }}" class="w-full rounded-lg border-gray-300 text-sm">
+                    <input type="text" name="account_number" inputmode="{{ ($iso ?? 'CO') === 'CO' ? 'numeric' : 'text' }}" autocomplete="off" {{ $account ? '' : 'required' }} placeholder="{{ $account ? 'Déjalo vacío para conservar ' . $account->masked() : 'Solo números' }}" class="w-full rounded-lg border-gray-300 text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-gray-600 mb-1">Nombre del titular</label>
@@ -91,14 +92,14 @@ $money = fn ($v) => '$' . number_format((float) $v, 0, ',', '.');
                 <div>
                     <label class="block text-xs font-bold text-gray-600 mb-1">Tipo de documento del titular</label>
                     <select name="id_type" required class="w-full rounded-lg border-gray-300 text-sm">
-                        @foreach(['CC' => 'Cédula de ciudadanía', 'NIT' => 'NIT', 'CE' => 'Cédula de extranjería'] as $k => $label)
+                        @foreach(($idTypes ?? ['CC' => 'Cédula de ciudadanía', 'NIT' => 'NIT', 'CE' => 'Cédula de extranjería']) as $k => $label)
                             <option value="{{ $k }}" {{ old('id_type', $account?->id_type ?? 'CC') === $k ? 'selected' : '' }}>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-gray-600 mb-1">Número de documento del titular</label>
-                    <input type="text" name="account_holder_id" inputmode="numeric" required maxlength="20" value="{{ old('account_holder_id', $account?->account_holder_id) }}" class="w-full rounded-lg border-gray-300 text-sm">
+                    <input type="text" name="account_holder_id" inputmode="{{ ($iso ?? 'CO') === 'CO' ? 'numeric' : 'text' }}" required maxlength="20" value="{{ old('account_holder_id', $account?->account_holder_id) }}" class="w-full rounded-lg border-gray-300 text-sm">
                 </div>
                 <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3">
                     <p class="text-xs text-gray-500">La cuenta debe estar a tu nombre o al de tu clínica. Si el documento del titular no coincide con el tuyo, lo revisaremos antes de transferir.</p>

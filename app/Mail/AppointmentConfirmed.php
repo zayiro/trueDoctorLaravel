@@ -57,7 +57,7 @@ class AppointmentConfirmed extends Mailable
      */
     public function attachments(): array
     {
-        $tz = config('app.timezone', 'America/Bogota');
+        $tz = \App\Support\Tz::of($this->appointment); // latam-fase3a: el .ics lleva la hora en la zona de la cita
         $fechaBase = $this->appointment->date->format('Y-m-d');
         
         $start_time  = Carbon::parse("{$fechaBase} {$this->appointment->start_time}", $tz);

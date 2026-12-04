@@ -77,6 +77,7 @@ final class AppointmentCheckout
             promoCode: $promo?->code,
             promoId: $promo?->id,
             discountBearer: $bearer,
+            currency: \App\Support\Money::currency($appointment->currency), // latam-fase2c
         );
     }
 
