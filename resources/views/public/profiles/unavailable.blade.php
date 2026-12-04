@@ -1,4 +1,4 @@
-<x-guest-layout>
+<x-guest-layout meta_robots="noindex, follow">
     <div class="max-w-2xl mx-auto px-4 py-12 mt-5">
         <div class="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100 text-center">
             <div class="w-20 h-20 mx-auto bg-indigo-50 border border-indigo-100 rounded-[1.5rem] flex items-center justify-center">
@@ -12,7 +12,7 @@
             <p class="mt-4 text-slate-600 leading-relaxed">{{ $message }}</p>
 
             <div class="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-                <a href="{{ url('/search') }}"
+                <a href="{{ $searchUrl ?? url('/search') }}"
                    class="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 transition">
                     Buscar especialistas
                 </a>

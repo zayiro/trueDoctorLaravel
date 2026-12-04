@@ -105,10 +105,7 @@ class PublicProfileController extends Controller
 
         // Clínica que existe pero aún no está habilitada (en revisión o desactivada).
         if ($clinic && ($clinic->validation_status !== 'approved' || !$clinic->active)) {
-            return $this->friendlyUnavailable(
-                'Esta clínica aún no está disponible',
-                'Estamos terminando de preparar el perfil de esta clínica. Vuelve pronto o, mientras tanto, busca otros especialistas.'
-            );
+            return $this->clinicNotPublicResponse($clinic);
         }
 
         if ($clinic && !$clinic->isListable()) {
@@ -245,10 +242,7 @@ class PublicProfileController extends Controller
             ->first();
 
         if (!$doctor) {
-            return $this->friendlyUnavailable(
-                'No encontramos este perfil',
-                'Es posible que el enlace haya cambiado o que este perfil no esté disponible por ahora. Te ayudamos a encontrar otro especialista.'
-            );
+            return $this->unavailableDoctorOrGeneric((string) $slug);
         }
 
         $fromClinicId = $request->input('from_clinic') ?? $request->input('clinic_id');
@@ -476,14 +470,59 @@ class PublicProfileController extends Controller
      * Respuesta amable cuando un perfil no se puede mostrar. Mantiene el código 404 (bueno para SEO)
      * pero con una página cálida, sin mensajes técnicos ni apariencia de error del sistema.
      */
-    private function friendlyUnavailable(string $title, string $message)
+    private function friendlyUnavailable(string $title, string $message, ?string $searchUrl = null)
     {
         return response()->view('public.profiles.unavailable', [
             'title'      => $title,
             'message'    => $message,
             'seoTitle'   => $title . ' | OpenDoctor',
             'metaRobots' => 'noindex, follow',
+            'searchUrl'  => $searchUrl,
         ], 404);
+    }
+
+    /**
+     * perfil-desactivado: clínica que existe pero no es pública. El mensaje depende del motivo:
+     * en revisión ("estamos preparando") o desactivada ("no está disponible por ahora").
+     */
+    private function clinicNotPublicResponse(Clinic $clinic)
+    {
+        if ($clinic->validation_status !== 'approved') {
+            return $this->friendlyUnavailable(
+                'Esta clínica aún no está disponible',
+                'Estamos terminando de preparar el perfil de esta clínica. Vuelve pronto o, mientras tanto, busca otros especialistas.'
+            );
+        }
+
+        return $this->friendlyUnavailable(
+            'Esta clínica no está disponible por ahora',
+            'El perfil de esta clínica no está visible en este momento. Puedes buscar otros especialistas mientras tanto.'
+        );
+    }
+
+    /**
+     * perfil-desactivado: enlace a un médico que existe pero no es público (desactivado o sin aprobar).
+     * Si el slug no existe se mantiene el aviso genérico. Con médico conocido se ofrece buscar su misma especialidad.
+     */
+    private function unavailableDoctorOrGeneric(string $slug)
+    {
+        $doc = rescue(fn () => Doctor::where('slug', $slug)->first(), null, false);
+
+        if (! $doc) {
+            return $this->friendlyUnavailable(
+                'No encontramos este perfil',
+                'Es posible que el enlace haya cambiado o que este perfil no esté disponible por ahora. Te ayudamos a encontrar otro especialista.'
+            );
+        }
+
+        $specialty = rescue(fn () => $doc->specialties()->first()?->slug, null, false);
+        $searchUrl = $specialty ? url('/search') . '?specialty=' . urlencode((string) $specialty) : null;
+
+        return $this->friendlyUnavailable(
+            'Este especialista no está disponible por ahora',
+            'Su perfil no está visible en este momento. Puedes buscar otros especialistas' . ($specialty ? ' de la misma especialidad.' : '.'),
+            $searchUrl
+        );
     }
 
     /**
@@ -498,10 +537,7 @@ class PublicProfileController extends Controller
         }
 
         if (!$doctor) {
-            return $this->friendlyUnavailable(
-                'No encontramos este perfil',
-                'Es posible que el enlace haya cambiado o que este perfil no esté disponible por ahora. Te ayudamos a encontrar otro especialista.'
-            );
+            return $this->unavailableDoctorOrGeneric($slug);
         }
 
         $clinicAddresses = $this->clinicAddressesFor($doctor);
@@ -565,10 +601,7 @@ class PublicProfileController extends Controller
 
         if (!$preview) {
             if ($clinic->validation_status !== 'approved' || !$clinic->active) {
-                return $this->friendlyUnavailable(
-                    'Esta clínica aún no está disponible',
-                    'Estamos terminando de preparar el perfil de esta clínica. Vuelve pronto o, mientras tanto, busca otros especialistas.'
-                );
+                return $this->clinicNotPublicResponse($clinic);
             }
 
             if (!$clinic->isListable()) {

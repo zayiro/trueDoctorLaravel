@@ -264,6 +264,7 @@ Route::middleware(['auth', 'role:doctor'])->group(function () {
     Route::get('partner/consultation-audio/{jobToken}/status', [PartnerPatientController::class, 'consultationAudioStatus'])->name('partner.patients.consultation-audio.status');
     //AI Scribe: notificar que hay audio pendiente de subir por fallo de red
     Route::post('partner/patients/{id}/consultation-audio/notify-pending', [PartnerPatientController::class, 'notifyPendingAudio'])->name('partner.patients.consultation-audio.notify-pending');
+    Route::post('partner/patients/{id}/consultation-audio/consent', [PartnerPatientController::class, 'confirmRecordingConsent'])->middleware('throttle:30,1')->name('partner.patients.consultation-audio.consent');
 
     // Vista para seleccionar el nuevo horario
 
@@ -395,6 +396,8 @@ Route::middleware(['auth', 'role:patient'])->group(function () {
     
     Route::get('/payments', [PatientController::class, 'payments'])->name('patient.payments.index');
     Route::get('/patient/access-log', [\App\Http\Controllers\AccessLogController::class, 'mine'])->name('patient.access-log.index');
+    Route::get('/patient/consents', [\App\Http\Controllers\PatientConsentController::class, 'index'])->name('patient.consents.index'); // consentimientos-base
+    Route::post('/patient/consents/{consent}/revoke', [\App\Http\Controllers\PatientConsentController::class, 'revoke'])->middleware('throttle:20,1')->name('patient.consents.revoke');
     Route::get('/patient/ai-chats', [\App\Http\Controllers\AiChatPatientController::class, 'index'])->name('patient.ai-chats.index');
     Route::get('/payments/{appointment}/receipt', [PatientController::class, 'downloadReceipt'])->name('patient.payments.receipt');
 });
@@ -510,6 +513,7 @@ Route::post('/availability/notify', [ContactController::class, 'storeAvailabilit
 
 Route::get('/terms', [ContactController::class, 'showTerms'])->name('terms.show');
 Route::get('/privacy', [ContactController::class, 'showPrivacy'])->name('privacy.show');
+Route::post('/terms/accept', [\App\Http\Controllers\TermsAcceptanceController::class, 'store'])->middleware(['auth', 'throttle:10,1'])->name('terms.accept'); // consentimientos-base
 Route::get('/tratamiento-de-datos', [ContactController::class, 'showPrivacy'])->name('data-policy.show');
 Route::get('/mapa-del-sitio', [\App\Http\Controllers\SiteMapController::class, 'show'])->name('site-map.show');
 Route::get('/support', [ContactController::class, 'showSupport'])->name('support.show');

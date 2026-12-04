@@ -25,6 +25,7 @@
 @endphp
 
 <x-admin-layout :breadcrumbs="$breadcrumbs">
+    @include('consents.terms-banner') {{-- consentimientos-base --}}
     @if ($isDoctor ?? false)
         @include('partner.rethus.partials.dashboard-notice', ['doctor' => $user->doctor])
         @include('partner.signature.partials.dashboard-notice', ['doctor' => $user->doctor])
@@ -82,16 +83,31 @@
                     <!-- Título y Badge de Estado -->
                     <div class="flex items-center gap-2">
                         <h3 class="text-sm font-bold tracking-wider text-slate-400 uppercase">Tu Regalo de Bienvenida</h3>
-                        <span class="inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-400 ring-1 ring-inset ring-emerald-500/20">
-                            Activo
-                        </span>
+                        @php
+                            // badge-codigo: estado real del código de bienvenida
+                            $promoUsed = $promoCode->max_uses !== null && (int) $promoCode->uses >= (int) $promoCode->max_uses;
+                            $promoOff  = ! $promoCode->is_active;
+                        @endphp
+                        @if($promoUsed)
+                            <span class="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium" style="background: rgba(245,158,11,.10); color: #fbbf24; box-shadow: inset 0 0 0 1px rgba(245,158,11,.25);">Canjeado</span>
+                        @elseif($promoOff)
+                            <span class="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium" style="background: rgba(148,163,184,.10); color: #94a3b8; box-shadow: inset 0 0 0 1px rgba(148,163,184,.25);">Inactivo</span>
+                        @else
+                            <span class="inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-400 ring-1 ring-inset ring-emerald-500/20">Activo</span>
+                        @endif
                     </div>
                     <!-- Descripción corta del beneficio -->
                     <p class="text-2xl font-black text-white tracking-tight">
                         {{ $promoCode?->type === 'percent' ? intval($promoCode->reward) . '%' : '$' . number_format((float) $promoCode->reward, 0, ',', '.') }} de Descuento
                     </p>
                     <p class="text-md text-slate-400">
-                        Úsalo en tu próximo análisis de exámenes médicos. No tiene fecha de vencimiento.
+                        @if($promoUsed)
+                            Ya usaste tu código de bienvenida. ¡Gracias por probar OpenDoctor!
+                        @elseif($promoOff)
+                            Este código está desactivado por ahora.
+                        @else
+                            Úsalo en tu próximo análisis de exámenes médicos. No tiene fecha de vencimiento.
+                        @endif
                     </p>
                 </div>
                 
@@ -105,7 +121,7 @@
 
             <!-- Caja del Código e Interacción -->
             <div class="mt-5 flex items-center justify-between gap-2 bg-white/5 border border-white/10 rounded-xl p-2 pl-4 group hover:border-blue-500/50 transition-all duration-200">
-                <span class="font-mono text-lg font-bold tracking-widest text-blue-400 select-all uppercase" x-text="code"></span>
+                <span class="font-mono text-lg font-bold tracking-widest text-blue-400 select-all uppercase" x-text="code"{!! $promoUsed ? ' style="text-decoration: line-through; opacity: .6;"' : '' !!}></span>
                 
                 <!-- Botón Copiar -->
                 <button @click="copyToClipboard()" 

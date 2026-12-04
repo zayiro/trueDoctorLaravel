@@ -310,6 +310,8 @@ $cfg = [
                         statusUrlBase: '{{ url('partner/consultation-audio') }}',
                         notifyPendingUrl: '{{ route('partner.patients.consultation-audio.notify-pending', $appointment->patient->id) }}',
                         recordingId: 'rec_{{ $appointment->patient->id }}_{{ $appointment->id }}',
+                        consentUrl: '{{ route('partner.patients.consultation-audio.consent', $appointment->patient->id) }}',
+                        hasConsent: {{ app(\App\Services\Consents\ConsentService::class)->has($appointment->patient->id, \App\Services\Consents\ConsentService::RECORDING_AI, $appointment->id) ? 'true' : 'false' }}, {{-- scribe-consentimiento --}}
                     })">
                         <h3 class="font-bold text-gray-700 text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
                             <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -325,6 +327,30 @@ $cfg = [
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>
                                 Iniciar grabación
                             </button>
+                        </template>
+
+                        {{-- scribe-consentimiento: el médico confirma que el paciente aceptó la grabación. REVISAR CON ABOGADO (texto). --}}
+                        <template x-if="state === 'consent'">
+                            <div class="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900 space-y-2">
+                                <p class="font-bold">Antes de grabar</p>
+                                <p>Explícale al paciente que la consulta se grabará para transcribirla con IA y redactar la nota, y pídele su autorización.</p>
+                                <label class="flex items-start gap-2 font-medium">
+                                    <input type="checkbox" x-model="consentChecked" class="mt-0.5">
+                                    <span>Confirmo que el paciente fue informado y aceptó la grabación de esta consulta.</span>
+                                </label>
+                                <p class="text-red-700" x-show="errorMessage" x-text="errorMessage"></p>
+                                <div class="flex gap-2">
+                                    <button type="button" @click="confirmConsent()" :disabled="!consentChecked || consentSaving"
+                                            :style="(!consentChecked || consentSaving) ? 'opacity:.5;cursor:not-allowed' : ''"
+                                            class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2 px-3 rounded-lg transition">
+                                        Confirmar e iniciar grabación
+                                    </button>
+                                    <button type="button" @click="cancelConsent()"
+                                            class="bg-white border border-gray-300 text-gray-700 text-xs py-2 px-3 rounded-lg">
+                                        Cancelar
+                                    </button>
+                                </div>
+                            </div>
                         </template>
 
                         <template x-if="state === 'recording'">

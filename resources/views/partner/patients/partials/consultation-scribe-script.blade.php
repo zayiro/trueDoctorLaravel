@@ -66,7 +66,7 @@
     })();
 
     document.addEventListener('alpine:init', () => {
-        Alpine.data('consultationScribe', ({ patientId, appointmentId, uploadUrl, statusUrlBase, notifyPendingUrl, recordingId }) => ({
+        Alpine.data('consultationScribe', ({ patientId, appointmentId, uploadUrl, statusUrlBase, notifyPendingUrl, recordingId, consentUrl, hasConsent }) => ({
             state: 'idle',
             mediaRecorder: null,
             chunks: [],
@@ -78,6 +78,9 @@
             uploadAttempts: 0,
             maxAutoRetries: 3,
             recordingId: recordingId,
+            hasConsent: !!hasConsent, // scribe-consentimiento
+            consentChecked: false,
+            consentSaving: false,
 
             get statusLabel() {
                 return {
@@ -100,6 +103,8 @@
             },
 
             async startRecording() {
+                // scribe-consentimiento: sin la confirmación del médico no se graba
+                if (!this.hasConsent) { this.errorMessage = ''; this.consentChecked = false; this.state = 'consent'; return; }
                 try {
                     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                     this.chunks = [];
@@ -123,6 +128,37 @@
                     this.errorMessage = 'No se pudo acceder al micrófono. Revisa los permisos.';
                     this.state = 'error';
                 }
+            },
+
+            async confirmConsent() {
+                if (!this.consentChecked || this.consentSaving) return;
+                this.consentSaving = true;
+                this.errorMessage = '';
+                try {
+                    const res = await fetch(consentUrl, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                        },
+                        body: JSON.stringify({ appointment_id: appointmentId, confirm: true }),
+                    });
+                    if (!res.ok) throw new Error('consent');
+                    this.hasConsent = true;
+                } catch (e) {
+                    this.consentSaving = false;
+                    this.errorMessage = 'No se pudo guardar la confirmación. Inténtalo de nuevo.';
+                    return;
+                }
+                this.consentSaving = false;
+                await this.startRecording();
+            },
+
+            cancelConsent() {
+                this.state = 'idle';
+                this.errorMessage = '';
+                this.consentChecked = false;
             },
 
             stopRecording() {
@@ -155,6 +191,15 @@
                         body: formData,
                     });
 
+                    if (res.status === 409) {
+                        const d409 = await res.json().catch(() => ({}));
+                        if (d409.consent_required) {
+                            this.hasConsent = false;
+                            this.errorMessage = d409.message || 'Falta confirmar la autorización del paciente.';
+                            this.state = 'error';
+                            return;
+                        }
+                    }
                     if (!res.ok) {
                         const data = await res.json().catch(() => ({}));
                         throw new Error(data.message || 'No se pudo subir el audio.');

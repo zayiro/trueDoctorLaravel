@@ -128,9 +128,24 @@ class AccountDataExporter
             $patient->familyHistories()->get()->map(fn ($f) => [$f->condition, $f->relationship, $f->notes])->all(),
             'No tienes antecedentes familiares registrados.'));
 
-        $this->section($s, 'Consentimientos firmados', fn () => $this->tbl(['Tipo', 'Firmado el'],
-            $patient->consents()->get()->map(fn ($c) => [$c->type, $this->dt($c->signed_at)])->all(),
+        // consentimientos-base
+        $fmtC = fn ($d) => $d ? \Carbon\Carbon::parse($d)->timezone('America/Bogota')->format('d/m/Y H:i') : '';
+        $this->section($s, 'Consentimientos y autorizaciones', fn () => $this->tbl(['Autorización', 'Fecha', 'Cómo se dio', 'Estado'],
+            $patient->consents()->orderBy('signed_at')->get()->map(fn ($c) => [
+                \App\Services\Consents\ConsentService::label($c->type),
+                $fmtC($c->signed_at),
+                \App\Services\Consents\ConsentService::grantedLabel($c->granted_by),
+                $c->revoked_at ? 'Retirada el ' . $fmtC($c->revoked_at) : 'Vigente',
+            ])->all(),
             'Sin consentimientos registrados.'));
+
+        $this->section($s, 'Aceptación de Términos y Política de Privacidad', fn () => $this->tbl(['Fecha', 'Versión', 'Dónde'],
+            \Illuminate\Support\Facades\Schema::hasTable('terms_acceptances')
+                ? \Illuminate\Support\Facades\DB::table('terms_acceptances')->where('user_id', $patient->user_id)->orderBy('accepted_at')->get()->map(fn ($r) => [
+                    $fmtC($r->accepted_at), $r->version, $r->source === 'aviso' ? 'Aviso en el panel' : ($r->source === 'registro' ? 'Al crear la cuenta' : ''),
+                ])->all()
+                : [],
+            'Sin aceptaciones registradas.'));
 
         $this->section($s, 'Citas', fn () => $this->tbl(['Referencia', 'Fecha', 'Hora', 'Profesional', 'Servicio', 'Modalidad', 'Estado', 'Pago', 'Valor'],
             $patient->appointments()->with(['doctor.user', 'service'])->orderByDesc('date')->limit(self::LIMIT)->get()->map(fn ($a) => [

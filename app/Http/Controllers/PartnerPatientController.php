@@ -244,6 +244,14 @@ class PartnerPatientController extends Controller
             return response()->json(['message' => 'Tu plan actual no incluye el asistente de consulta con IA.'], 403);
         }
 
+        // scribe-consentimiento: sin la confirmación del médico (el paciente aceptó la grabación) no se procesa el audio
+        if (! app(\App\Services\Consents\ConsentService::class)->has($patient, \App\Services\Consents\ConsentService::RECORDING_AI, $scribeAppointment?->id)) {
+            return response()->json([
+                'message'          => 'Falta confirmar que el paciente aceptó la grabación de la consulta.',
+                'consent_required' => true,
+            ], 409);
+        }
+
         $validated = $request->validate([
             'audio' => ['required', 'file', 'mimes:webm,ogg,mp3,wav,m4a', 'max:51200'], // 50MB
         ]);
@@ -268,6 +276,37 @@ class PartnerPatientController extends Controller
         );
 
         return response()->json(['job_token' => $jobToken]);
+    }
+
+    /**
+     * El médico confirma que el paciente aceptó (de palabra) la grabación de esta consulta. scribe-consentimiento
+     */
+    public function confirmRecordingConsent(Request $request, int $patientId): JsonResponse
+    {
+        $doctor = $this->getAuthenticatedDoctor();
+        $patient = Patient::findOrFail($patientId);
+
+        $this->ensurePatientRelation($patient, $doctor->id);
+
+        $appointment = \App\Models\Appointment::where('id', (int) $request->input('appointment_id'))
+            ->where('doctor_id', $doctor->id)->where('patient_id', $patient->id)->first();
+        if (! $appointment) {
+            return response()->json(['message' => 'No encontramos esa cita.'], 422);
+        }
+        if (! app(\App\Services\Plans\AiScribeAccess::class)->allows($doctor, $appointment)) {
+            return response()->json(['message' => 'Tu plan actual no incluye el asistente de consulta con IA.'], 403);
+        }
+        if (! $request->boolean('confirm')) {
+            return response()->json(['message' => 'Falta tu confirmación.'], 422);
+        }
+
+        app(\App\Services\Consents\ConsentService::class)->record($patient, \App\Services\Consents\ConsentService::RECORDING_AI, [
+            'doctor_id'      => $doctor->id,
+            'appointment_id' => $appointment->id,
+            'granted_by'     => \App\Services\Consents\ConsentService::GRANTED_DOCTOR,
+        ]);
+
+        return response()->json(['ok' => true]);
     }
 
     /**
