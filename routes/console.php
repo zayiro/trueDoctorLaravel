@@ -49,8 +49,8 @@ Schedule::call(function () {
 ->name('clear-cities-cache')
 ->withoutOverlapping();
 
-//Marca como completadas las citas virtuales cuyo horario ya terminó, se ejecuta cada hora
-Schedule::command('appointments:complete-expired')->hourly();
+//Marca como completadas las citas virtuales cuyo horario ya terminó, se ejecuta cada 5 minutos
+Schedule::command('appointments:complete-expired')->everyFiveMinutes()->withoutOverlapping(5)->onOneServer();
 
 // Citas sin pago a tiempo: libera el turno y avisa al paciente (no al doctor).
 Schedule::command('appointments:expire-unpaid')
@@ -119,3 +119,6 @@ Schedule::command('plans:cleanup')->timezone('America/Bogota')->dailyAt('06:20')
 
 // chatmed-a: borra el contenido de los chats del asistente clínico cuando la cita ya terminó
 \Illuminate\Support\Facades\Schedule::command('doctor-ai:purge')->everyFiveMinutes()->withoutOverlapping(5)->onOneServer();
+
+// Escriba con IA: borra los audios temporales que quedaron huérfanos (más de 2 horas). Corre como apache: la carpeta es suya.
+Schedule::exec('sudo -n -u apache ' . PHP_BINARY . ' ' . base_path('artisan') . ' ai-scribe:purge-stale')->hourly()->withoutOverlapping()->onOneServer();

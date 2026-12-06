@@ -189,9 +189,9 @@ class="p-5 bg-white space-y-3 relative">
                     <a href="{{ route('partner.appointments.clinical-record.show', $app->id) }}"
                     class="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition text-left">
                         <span>
-                            {{ $app->isWithinSoapWindow() ? '🩺 Diligenciar Historia (SOAP)' : '📝 Notas Extemporáneas' }}
+                            {{ $app->isHistoryOpen() ? '🩺 Diligenciar Historia (SOAP)' : '📝 Notas Extemporáneas' }}
                         </span>
-                        @if(!$app->isWithinSoapWindow())
+                        @if(!$app->isHistoryOpen())
                             <span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200">
                                 {{ $notesCount }}/3
                             </span>

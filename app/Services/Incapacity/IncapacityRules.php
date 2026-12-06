@@ -41,7 +41,7 @@ class IncapacityRules
 
         $historyStatus = $appointment->patientHistory?->status;
 
-        if (!in_array($historyStatus, ['signed', 'amended'], true)) {
+        if (!in_array($historyStatus, \App\Models\PatientHistory::CLOSED_STATUSES, true)) {
             return $no('history_not_signed', 'Para emitir una incapacidad, primero firma la historia clínica de esta cita.');
         }
 

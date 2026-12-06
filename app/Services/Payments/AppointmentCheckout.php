@@ -194,6 +194,45 @@ final class AppointmentCheckout
         return self::requiresOnlinePayment($appointment) || self::offersOnlinePayment($appointment);
     }
 
+    /** Cita virtual (por el servicio o por la dirección). Única definición para consumidores nuevos. */
+    public static function isVirtual(Appointment $appointment): bool
+    {
+        return ($appointment->service?->type === 'virtual') || ($appointment->address?->type === 'virtual');
+    }
+
+    /**
+     * ¿La cita está pagada EN LÍNEA? (la usa el escriba con IA: scribe-componente)
+     *  - payment_status debe ser "paid".
+     *  - Si hay pagos aprobados: online o gratis (con código) cuentan; solo "en el consultorio" no cuenta.
+     *  - Si no hay filas en payments (citas anteriores al registro de pagos): vale lo que dice requiresOnlinePayment.
+     */
+    public static function isPaidOnline(Appointment $appointment): bool
+    {
+        $status = $appointment->payment_status instanceof \BackedEnum
+            ? $appointment->payment_status->value
+            : (string) $appointment->payment_status;
+        if ($status !== 'paid') {
+            return false;
+        }
+
+        $methods = DB::table('payments')
+            ->where('payable_type', $appointment->getMorphClass())
+            ->where('payable_id', $appointment->id)
+            ->where('kind', PaymentKind::Appointment->value)
+            ->where('status', PaymentTransactionStatus::Approved->value)
+            ->pluck('method')
+            ->all();
+
+        if (array_intersect($methods, ['online', 'free'])) {
+            return true;
+        }
+        if (in_array('on_site', $methods, true)) {
+            return false;
+        }
+
+        return self::requiresOnlinePayment($appointment);
+    }
+
     private function assertPayable(Appointment $appointment): void
     {
         $status = $appointment->status instanceof \BackedEnum ? $appointment->status->value : (string) $appointment->status;

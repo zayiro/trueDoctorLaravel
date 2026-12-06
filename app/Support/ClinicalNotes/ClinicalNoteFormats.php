@@ -164,53 +164,6 @@ final class ClinicalNoteFormats
         return ($v === null || trim($v) === '') ? null : $v;
     }
 
-    /** Instrucción para la IA del Scribe, construida desde la plantilla elegida. */
-    public static function aiPrompt(string $key): string
-    {
-        $key = self::keyFrom($key);
-        $def = self::get($key);
-
-        $lines = [];
-        $shape = [];
-        foreach ($def['fields'] as $f) {
-            $lines[] = '- "' . $f['key'] . '" (' . $f['label'] . '): ' . ($f['ai'] ?? $f['hint'] ?? '');
-            $shape[] = '    "' . $f['key'] . '": "..."';
-        }
-        $fieldsText = implode("\n", $lines);
-        $shapeText = implode(",\n", $shape);
-        $label = $def['label'];
-
-        return <<<PROMPT
-Eres un asistente experto en documentación clínica. Formato de la nota: {$label}.
-Recibirás la transcripción de una consulta y debes estructurarla en los campos de ese formato.
-
-Reglas estrictas:
-- Usa ÚNICAMENTE información que aparezca explícitamente en la transcripción.
-- Nunca inventes diagnósticos, síntomas, dosis, hallazgos ni datos que no se mencionaron.
-- Si un campo no se puede determinar, devuélvelo como cadena vacía "".
-- Redacta con lenguaje clínico claro, en español.
-- Responde EXCLUSIVAMENTE con un objeto JSON válido, sin texto adicional, sin Markdown ni bloques de código.
-
-Campos del formato (usa exactamente estas claves dentro de "fields"):
-{$fieldsText}
-
-El JSON debe tener exactamente esta forma:
-{
-  "entry_type": "consultation" | "follow_up" | "emergency" | "note",
-  "cie10_code": "código CIE-10 principal si se menciona diagnóstico, si no vacío",
-  "fields": {
-{$shapeText}
-  },
-  "medication_suggestion": {
-    "name": "nombre del medicamento solo si el profesional lo prescribió, si no vacío",
-    "dosage": "dosis",
-    "frequency": "frecuencia",
-    "notes": "indicaciones adicionales"
-  }
-}
-PROMPT;
-    }
-
     /** Deja solo las claves que existen en el formato y las convierte a texto. */
     public static function sanitizeAi(string $key, array $fields): array
     {

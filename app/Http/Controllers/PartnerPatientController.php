@@ -10,7 +10,6 @@ use App\Models\Patient;
 use App\Models\PatientAllergy;
 use App\Models\PatientFamilyHistory;
 use App\Models\PatientHistory;
-use App\Models\PatientMedication;
 use App\Models\PatientSurgery;
 use App\Jobs\ProcessConsultationAudio;
 use App\Notifications\ConsultationAudioUploadFailedNotification;
@@ -20,14 +19,22 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Throwable;
 
-class PartnerPatientController extends Controller
+class PartnerPatientController extends Controller implements \Illuminate\Routing\Controllers\HasMiddleware
 {
+    /** scribe-fase0: frenos propios del escriba (el audio es lo que más cuesta). Por usuario autenticado. */
+    public static function middleware(): array
+    {
+        return [
+            new \Illuminate\Routing\Controllers\Middleware('throttle:10,1', only: ['uploadConsultationAudio']),
+            new \Illuminate\Routing\Controllers\Middleware('throttle:120,1', only: ['consultationAudioStatus']),
+        ];
+    }
+
     /**
      * 🔒 Helper centralizado para obtener el perfil del médico autenticado.
      * Evita la duplicación de consultas en cada método.
@@ -99,87 +106,6 @@ class PartnerPatientController extends Controller
     }
 
     /**
-     * Registra una nota de evolución o historial clínico (Formato SOAP).
-     */
-    public function storeHistory(Request $request, int $patientId)
-    {
-        $doctor = $this->getAuthenticatedDoctor();
-        $patient = Patient::findOrFail($patientId);
-        
-        $this->ensurePatientRelation($patient, $doctor->id);
-
-        // 1. Validación alineada con la nueva estructura de la tabla patient_histories
-        $validated = $request->validate([
-            'entry_type'      => ['required', Rule::in(['consultation', 'follow_up', 'emergency', 'note'])],
-            'appointment_id'  => ['nullable', 'exists:appointments,id'],
-            'cie10_code'      => ['nullable', 'string', 'max:20'],
-            ...\App\Support\ClinicalNotes\ClinicalNoteFormats::rules(\App\Support\ClinicalNotes\ClinicalNoteFormats::keyFrom($request->input('note_format')), true),
-            
-            // Mantenemos validación de medicamentos por compatibilidad con el partial history-form
-            'medication_name'      => ['nullable', 'required_with:medication_dosage,medication_frequency', 'string', 'max:255'],
-            'medication_dosage'    => ['nullable', 'string', 'max:100'],
-            'medication_frequency' => ['nullable', 'string', 'max:100'],
-            'medication_notes'     => ['nullable', 'string'],
-        ]);
-
-        try {
-            DB::transaction(function () use ($validated, $patient, $doctor) {
-                // 2. Crear la nota clínica con la estructura SOAP estandarizada
-                PatientHistory::create([
-                    'patient_id'      => $patient->id,
-                    'doctor_id'       => $doctor->id,
-                    'appointment_id'  => $validated['appointment_id'] ?? null,
-                    'entry_type'      => $validated['entry_type'],
-                    'status'          => 'signed', // Por defecto, al guardar desde el formulario se considera firmada
-                    'cie10_code'      => $validated['cie10_code'] ?? null,
-                    'ai_assisted'     => false,    // Por defecto es manual (la IA lo cambiaría a true en el futuro)
-                    ...\App\Support\ClinicalNotes\ClinicalNoteFormats::prepare($validated),
-                ]);
-
-                // 3. Registrar medicamentos si se proporcionaron
-                if (!empty($validated['medication_name'])) {
-                    PatientMedication::create([
-                        'patient_id' => $patient->id,
-                        'name'       => $validated['medication_name'],
-                        'dosage'     => $validated['medication_dosage'] ?? null,
-                        'frequency'  => $validated['medication_frequency'] ?? null,
-                        'notes'      => $validated['medication_notes'] ?? null,
-                        'active'     => true,
-                    ]);
-                }
-            });
-
-            // 4. Respuesta dual: AJAX (para Alpine.js) o Redirección tradicional
-            if ($request->expectsJson() || $request->header('X-Requested-With') === 'XMLHttpRequest') {
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Nota de evolución guardada correctamente.',
-                ]);
-            }
-
-            return redirect()->route('partner.patients.show', $patient->id)
-                ->with('success', 'Nota de evolución guardada correctamente.');
-                
-        } catch (Throwable $e) {
-            Log::error("Error al guardar historial para paciente {$patient->id}", [
-                'error' => $e->getMessage(),
-                'doctor_id' => $doctor->id,
-            ]);
-            
-            // Respuesta de error dual
-            if ($request->expectsJson() || $request->header('X-Requested-With') === 'XMLHttpRequest') {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Ocurrió un error al guardar la nota. Por favor, intenta de nuevo.',
-                ], 500);
-            }
-            
-            return redirect()->back()->with('error', 'Ocurrió un error al guardar la nota. Por favor, intenta de nuevo.')
-                                ->withInput(); // Preservar input en caso de error tradicional
-        }
-    }
-
-    /**
      * Muestra la ficha completa del paciente.
      */
     public function show(int $patientId, ?string $reference = null)
@@ -240,30 +166,35 @@ class PartnerPatientController extends Controller
 
         $plan = $doctor->settings?->plan;
         $scribeAppointment = \App\Models\Appointment::where('id', (int) $request->input('appointment_id'))->where('doctor_id', $doctor->id)->where('patient_id', $patient->id)->first();
-        if (!app(\App\Services\Plans\AiScribeAccess::class)->allows($doctor, $scribeAppointment)) {
-            return response()->json(['message' => 'Tu plan actual no incluye el asistente de consulta con IA.'], 403);
+        if (! $scribeAppointment) {
+            return response()->json(['message' => 'No encontramos la cita de esta consulta. Recarga la sala e intenta de nuevo.'], 422);
+        }
+        $scribeReason = app(\App\Services\Plans\AiScribeAccess::class)->decide($doctor, $scribeAppointment);
+        if ($scribeReason !== \App\Services\Plans\AiScribeAccess::OK) {
+            return response()->json(['message' => \App\Services\Plans\AiScribeAccess::message($scribeReason), 'reason' => $scribeReason], 403);
         }
 
         // scribe-consentimiento: sin la confirmación del médico (el paciente aceptó la grabación) no se procesa el audio
-        if (! app(\App\Services\Consents\ConsentService::class)->has($patient, \App\Services\Consents\ConsentService::RECORDING_AI, $scribeAppointment?->id)) {
+        $scribeOptions = \App\Services\AI\ScribeOptions::make($request->input('language'), $request->input('mode'), $patient->country_code);
+        if (! app(\App\Services\Consents\ConsentService::class)->has($patient, \App\Services\Consents\ConsentService::RECORDING_AI, $scribeAppointment?->id, $scribeOptions->mode === 'dictation' ? 'dictation' : 'consultation')) {
             return response()->json([
-                'message'          => 'Falta confirmar que el paciente aceptó la grabación de la consulta.',
+                'message'          => $scribeOptions->mode === 'dictation' ? 'Falta confirmar el dictado con IA.' : 'Falta confirmar que el paciente aceptó la grabación de la consulta.',
                 'consent_required' => true,
             ], 409);
         }
 
         $validated = $request->validate([
-            'audio' => ['required', 'file', 'mimes:webm,ogg,mp3,wav,m4a', 'max:51200'], // 50MB
+            'audio' => ['required', 'file', 'mimes:webm,weba,ogg,oga,mp3,wav,m4a,mp4', 'max:51200'], // 50MB
         ]);
 
         $jobToken = (string) Str::uuid();
-        $tmpDisk = 'local';
+        $tmpDisk = \App\Services\AI\ScribeAudioStorage::DISK;
         $extension = $request->file('audio')->extension();
-        $tmpPath = "ai-scribe-tmp/{$jobToken}.{$extension}";
+        $tmpPath = \App\Services\AI\ScribeAudioStorage::pathFor($jobToken, $extension);
 
         $request->file('audio')->storeAs(dirname($tmpPath), basename($tmpPath), $tmpDisk);
 
-        Cache::put("ai_scribe:{$jobToken}", ['status' => 'queued'], now()->addMinutes(15));
+        Cache::put("ai_scribe:{$jobToken}", ['status' => 'queued', 'doctor_id' => $doctor->id, 'patient_id' => $patient->id], now()->addMinutes(15));
 
         ProcessConsultationAudio::dispatch(
             jobToken: $jobToken,
@@ -273,6 +204,9 @@ class PartnerPatientController extends Controller
             doctorId: $doctor->id,
             patientId: $patient->id,
             noteFormat: \App\Support\ClinicalNotes\ClinicalNoteFormats::keyFrom($request->input('note_format')),
+            language: $scribeOptions->language,
+            mode: $scribeOptions->mode,
+            countryCode: $scribeOptions->countryCode,
         );
 
         return response()->json(['job_token' => $jobToken]);
@@ -293,8 +227,9 @@ class PartnerPatientController extends Controller
         if (! $appointment) {
             return response()->json(['message' => 'No encontramos esa cita.'], 422);
         }
-        if (! app(\App\Services\Plans\AiScribeAccess::class)->allows($doctor, $appointment)) {
-            return response()->json(['message' => 'Tu plan actual no incluye el asistente de consulta con IA.'], 403);
+        $scribeReason = app(\App\Services\Plans\AiScribeAccess::class)->decide($doctor, $appointment);
+        if ($scribeReason !== \App\Services\Plans\AiScribeAccess::OK) {
+            return response()->json(['message' => \App\Services\Plans\AiScribeAccess::message($scribeReason), 'reason' => $scribeReason], 403);
         }
         if (! $request->boolean('confirm')) {
             return response()->json(['message' => 'Falta tu confirmación.'], 422);
@@ -304,6 +239,7 @@ class PartnerPatientController extends Controller
             'doctor_id'      => $doctor->id,
             'appointment_id' => $appointment->id,
             'granted_by'     => \App\Services\Consents\ConsentService::GRANTED_DOCTOR,
+            'scope'          => \App\Services\AI\ScribeOptions::make(null, $request->input('mode'), null)->mode,
         ]);
 
         return response()->json(['ok' => true]);
@@ -314,12 +250,15 @@ class PartnerPatientController extends Controller
      */
     public function consultationAudioStatus(string $jobToken): JsonResponse
     {
+        $doctor = $this->getAuthenticatedDoctor();
         $result = Cache::get("ai_scribe:{$jobToken}");
         
-        if (!$result) {
+        if (!$result || (int) ($result['doctor_id'] ?? 0) !== (int) $doctor->id) {
             return response()->json(['status' => 'not_found'], 404);
         }
         
+        unset($result['doctor_id'], $result['patient_id']);
+
         return response()->json($result);
     }
 
@@ -334,7 +273,7 @@ class PartnerPatientController extends Controller
         $this->ensurePatientRelation($patient, $doctor->id);
 
         $validated = $request->validate([
-            'appointment_id' => ['nullable', 'exists:appointments,id'],
+            'appointment_id' => ['nullable', Rule::exists('appointments', 'id')->where('doctor_id', $doctor->id)->where('patient_id', $patient->id)],
         ]);
 
         Auth::user()->notify(

@@ -82,7 +82,7 @@ class SearchController extends Controller
             'specialties',
             'clinics',
             'indexedSymptoms'
-        ))->render();
+        ) + ['publicationPages' => app(\App\Services\Publications\PublicationCatalog::class)->sitemapPages()])->render();
 
         return response($sitemapContent, 200, [
             'Content-Type'  => 'application/xml',

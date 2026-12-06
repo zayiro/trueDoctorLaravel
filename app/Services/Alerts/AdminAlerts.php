@@ -14,11 +14,6 @@ use Illuminate\Support\Facades\Schema;
  */
 final class AdminAlerts
 {
-    private const LABELS = [
-        'anthropic' => 'Claude (Anthropic)', 'openai' => 'OpenAI', 'deepseek' => 'DeepSeek',
-        'twilio' => 'Twilio', 'deepgram' => 'Deepgram',
-    ];
-
     public function collect(): array
     {
         return array_merge($this->credits(), $this->bills(), $this->reviewReports());
@@ -32,7 +27,7 @@ final class AdminAlerts
 
         $items = [];
         foreach (DB::table('ai_provider_credits')->get() as $r) {
-            $label = self::LABELS[$r->provider] ?? $r->provider;
+            $label = \App\Services\AI\AiRegistry::label($r->provider);
             $bal = $r->last_balance !== null ? (float) $r->last_balance : null;
             $sym = ['USD' => '$', 'CNY' => '¥'][(string) $r->last_currency] ?? '$';
             $billingErr = $r->billing_error_at && Carbon::parse($r->billing_error_at)->gt(now()->subDay());

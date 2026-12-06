@@ -205,7 +205,7 @@ class PatientController extends Controller
                 'notes.doctor.user', // <-- Agrega esta línea para cargar las notas extemporáneas
             ])
             ->where('patient_id', $patient->id)
-            ->whereIn('status', ['signed', 'amended'])
+            ->whereIn('status', \App\Models\PatientHistory::CLOSED_STATUSES)
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
@@ -429,7 +429,7 @@ class PatientController extends Controller
                 'medications',
                 // Cargamos únicamente evoluciones firmadas o con nota aclaratoria (nunca borradores)
                 'histories' => function ($query) {
-                    $query->whereIn('status', ['signed', 'amended'])
+                    $query->whereIn('status', \App\Models\PatientHistory::CLOSED_STATUSES)
                           ->orderBy('created_at', 'desc');
                 },
                 'histories.doctor.user',

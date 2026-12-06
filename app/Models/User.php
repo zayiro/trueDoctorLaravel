@@ -128,7 +128,7 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         // Si no hay contexto de clínica o trabaja particular, rige su plan individual comprado
-        return $this->plan ?? Plan::where('slug', 'free')->first();
+        return $this->plan ?? Plan::where('slug', 'esencial')->first();
     }
 
     /**

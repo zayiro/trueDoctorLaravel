@@ -14,8 +14,9 @@ class SetAiCredits extends Command
     public function handle(): int
     {
         $provider = (string) $this->argument('provider');
-        if (!in_array($provider, ['anthropic', 'openai', 'deepseek', 'twilio', 'deepgram'], true)) {
-            $this->error('Proveedor no válido. Usa: anthropic, openai, deepseek, twilio o deepgram.');
+        $valid = \App\Services\AI\AiRegistry::creditProviders();
+        if (!in_array($provider, $valid, true)) {
+            $this->error('Proveedor no válido. Usa: ' . implode(', ', $valid) . '.');
 
             return self::FAILURE;
         }

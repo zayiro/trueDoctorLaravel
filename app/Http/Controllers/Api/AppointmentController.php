@@ -253,9 +253,11 @@ class AppointmentController extends Controller
     {
         try {
             $appointment = Appointment::findOrFail($id);
-            
+
             return response()->json([
-                'status' => $appointment->status,
+                'status'       => $appointment->status,
+                // La sala del paciente consulta esto cada 3 s: al pasar a true se conecta sola a la videollamada
+                'zoom_started' => (bool) $appointment->zoom_started,
             ], 200);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json([

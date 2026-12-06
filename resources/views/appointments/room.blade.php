@@ -29,19 +29,9 @@ $cfg = [
     'heartbeatUrl'        => "/api/appointments/{$appointment->id}/room-heartbeat",
     'roomSessionToken'    => $roomSessionToken ?? null,
     'zoomStarted'         => $appointment->zoom_started,
+    'videoSdk'            => $videoSdk ?? null,
     'consultationEnded'   => $consultationEnded,
     'isProfessional'      => $isProfessional,
-    'zoom'                => [
-        'sdkKey'        => $sdkKey,
-        'signature'     => $signature,
-        'meetingNumber' => (string) $meetingId,
-        // Component View usa "password" en minúscula (Client View usaba "passWord")
-        'password'      => (string) ($password ?? ''),
-        'userName'      => $user->name,
-        'userEmail'     => $user->email,
-        // ZAK: obligatorio solo para INICIAR la reunión como host (role 1)
-        'zak'           => $isProfessional ? ($zak ?? null) : null,
-    ],
 ];
 @endphp
 
@@ -191,17 +181,6 @@ $cfg = [
                         <p class="text-sm font-medium">Conectando con la videollamada…</p>
                     </div>
                 </div>
-                <div x-show="waitingForHost" x-cloak
-                     class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
-                    <div class="text-center text-white px-4">
-                        <svg class="w-10 h-10 mx-auto mb-3 animate-spin text-green-400" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-                        </svg>
-                        <p class="text-sm font-semibold">Esperando a que el doctor inicie la videollamada…</p>
-                        <p class="text-xs text-gray-300 mt-1">Te conectaremos automáticamente.</p>
-                    </div>
-                </div>
                 <div x-show="notStartedYet" x-cloak
                      class="absolute inset-0 bg-black bg-opacity-90 flex items-center justify-center z-20">
                     <div class="text-center text-white p-6 md:p-8">
@@ -304,113 +283,11 @@ $cfg = [
                 <div class="bg-white rounded-xl shadow-md border border-gray-100 p-5 space-y-5">
 
                     {{-- ── 1. ASISTENTE IA (Consultation Scribe) ── --}}
-                    @php $scribeAllowed = app(\App\Services\Plans\AiScribeAccess::class)->allows(\App\Models\Doctor::where('user_id', auth()->id())->first(), $appointment); @endphp
-                    @if ($scribeAllowed)
-                    <div x-data="consultationScribe({
-                        patientId: {{ $appointment->patient->id }},
-                        appointmentId: {{ $appointment->id }},
-                        uploadUrl: '{{ route('partner.patients.consultation-audio.upload', $appointment->patient->id) }}',
-                        statusUrlBase: '{{ url('partner/consultation-audio') }}',
-                        notifyPendingUrl: '{{ route('partner.patients.consultation-audio.notify-pending', $appointment->patient->id) }}',
-                        recordingId: 'rec_{{ $appointment->patient->id }}_{{ $appointment->id }}',
-                        consentUrl: '{{ route('partner.patients.consultation-audio.consent', $appointment->patient->id) }}',
-                        hasConsent: {{ app(\App\Services\Consents\ConsentService::class)->has($appointment->patient->id, \App\Services\Consents\ConsentService::RECORDING_AI, $appointment->id) ? 'true' : 'false' }}, {{-- scribe-consentimiento --}}
-                    })">
-                        <h3 class="font-bold text-gray-700 text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
-                            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M19 11a7 7 0 01-14 0m7 7v3m-3.5 0h7M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3z"/>
-                            </svg>
-                            Asistente IA
-                        </h3>
+        <x-ai-scribe :appointment="$appointment" />
 
-                        <template x-if="state === 'idle'">
-                            <button type="button" @click="startRecording()"
-                                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-2 px-3 rounded-lg transition inline-flex items-center justify-center gap-2 shadow-lg">
-                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>
-                                Iniciar grabación
-                            </button>
-                        </template>
-
-                        {{-- scribe-consentimiento: el médico confirma que el paciente aceptó la grabación. REVISAR CON ABOGADO (texto). --}}
-                        <template x-if="state === 'consent'">
-                            <div class="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900 space-y-2">
-                                <p class="font-bold">Antes de grabar</p>
-                                <p>Explícale al paciente que la consulta se grabará para transcribirla con IA y redactar la nota, y pídele su autorización.</p>
-                                <label class="flex items-start gap-2 font-medium">
-                                    <input type="checkbox" x-model="consentChecked" class="mt-0.5">
-                                    <span>Confirmo que el paciente fue informado y aceptó la grabación de esta consulta.</span>
-                                </label>
-                                <p class="text-red-700" x-show="errorMessage" x-text="errorMessage"></p>
-                                <div class="flex gap-2">
-                                    <button type="button" @click="confirmConsent()" :disabled="!consentChecked || consentSaving"
-                                            :style="(!consentChecked || consentSaving) ? 'opacity:.5;cursor:not-allowed' : ''"
-                                            class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2 px-3 rounded-lg transition">
-                                        Confirmar e iniciar grabación
-                                    </button>
-                                    <button type="button" @click="cancelConsent()"
-                                            class="bg-white border border-gray-300 text-gray-700 text-xs py-2 px-3 rounded-lg">
-                                        Cancelar
-                                    </button>
-                                </div>
-                            </div>
-                        </template>
-
-                        <template x-if="state === 'recording'">
-                            <div class="space-y-2">
-                                <p class="text-xs text-gray-700 flex items-center gap-2 font-medium">
-                                    <span class="relative flex h-2 w-2">
-                                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                                        <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
-                                    </span>
-                                    Grabando: <span x-text="elapsedLabel" class="font-mono"></span>
-                                </p>
-                                <button type="button" @click="stopRecording()"
-                                        class="w-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-2 px-3 rounded-lg transition">
-                                    Detener y generar nota
-                                </button>
-                            </div>
-                        </template>
-
-                        <template x-if="state === 'uploading' || state === 'transcribing' || state === 'structuring'">
-                            <div class="flex items-center gap-2 text-xs text-gray-600">
-                                <svg class="animate-spin h-3 w-3 text-blue-600" fill="none" viewBox="0 0 24 24">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                                </svg>
-                                <span x-text="statusLabel"></span>
-                            </div>
-                        </template>
-
-                        <template x-if="state === 'ready'">
-                            <div class="rounded-lg bg-green-50 border border-green-200 p-2 text-xs text-green-800 font-medium flex items-center justify-between">
-                                <span>✓ Nota generada — revisa los campos de la nota abajo.</span>
-                                <button type="button" @click="reset()" class="text-green-700 underline ml-2">Grabar otra vez</button>
-                            </div>
-                        </template>
-
-                        <template x-if="state === 'error' || state === 'upload_failed'">
-                            <div class="rounded-lg bg-red-50 border border-red-200 p-2 text-xs text-red-700 space-y-2">
-                                <p x-text="errorMessage"></p>
-                                <button type="button" @click="state === 'upload_failed' ? retryUpload() : reset()"
-                                        class="w-full bg-red-600 hover:bg-red-700 text-white text-xs py-1 px-2 rounded transition">
-                                    Reintentar
-                                </button>
-                            </div>
-                        </template>
-                    </div>
-                    @else
-                        <div class="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900 space-y-1">
-                            <p class="font-bold">Asistente IA con dictado</p>
-                            <p>Graba la consulta y deja que la IA llene la nota clínica en el formato que elijas. Disponible en los planes de pago.</p>
-                            <p>Mientras tanto, completa el formulario de abajo con el formato que prefieras: sigue incluido en tu plan.</p>
-                            <a href="{{ route('plans.index') }}" target="_blank" rel="noopener" class="inline-block font-bold underline">Ver planes</a>
-                        </div>
-                    @endif
-
-                    {{-- ── 2. FORMULARIO SOAP (con AJAX + detección IA + Borrador/Firma) ── --}}
+        {{-- ── 2. FORMULARIO SOAP (con AJAX + detección IA + Borrador/Firma) ── --}}
                     @php
-                        $isHistorySigned = in_array($existingHistory?->status, ['signed', 'amended'], true);
+                        $isHistorySigned = (bool) $existingHistory?->isClosed();
                     @endphp
 
                     <div x-data="{ 
@@ -546,12 +423,19 @@ $cfg = [
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                     <h4 class="font-semibold text-gray-700 mb-2">Consulta Finalizada</h4>
-                    <p class="text-sm text-gray-600 mb-4">
-                        Esta consulta ha sido completada. Si necesitas agregar o editar notas clínicas, hazlo desde la historia clínica del paciente.
-                    </p>
-                    <a href="{{ route('partner.patients.show', $appointment->patient->id) }}"
+                    {{-- room-fin-consulta: las notas se escriben solo en la historia clínica de la cita (la ficha del paciente es de consulta) --}}
+                    @if (!$appointment->patientHistory?->isClosed())
+                        <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
+                            La historia clínica de esta consulta aún no está firmada. Complétala y fírmala desde la historia clínica de la cita.
+                        </p>
+                    @else
+                        <p class="text-sm text-gray-600 mb-4">
+                            Esta consulta ha sido completada. Si necesitas agregar notas aclaratorias, hazlo desde la historia clínica de la cita.
+                        </p>
+                    @endif
+                    <a href="{{ route('partner.appointments.clinical-record.show', $appointment->id) }}"
                        class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition">
-                         Ir a Historia Clínica
+                         Ir a la Historia Clínica de la cita
                     </a>
                 </div>
 
@@ -618,41 +502,11 @@ $cfg = [
     {{-- Modal para subir archivos --}}
     @include('appointments.partials.room-files-modal', ['appointment' => $appointment])
 
-    {{-- ============================================ --}}
-    {{-- SDK DE ZOOM (CDN OFICIAL)                    --}}
-    {{-- ============================================ --}}
-    {{-- Meeting SDK Web (Component View) desde el CDN oficial de Zoom, versión fija.
-         Versiones probadas con este código: 4.0.0 y 6.2.0. Para cambiar de versión modifica solo $zoomSdkVersion.
-         Hasta 4.x el SDK necesita redux, redux-thunk y lodash; desde 5.x basta con React y React DOM. --}}
-    @php
-        $zoomSdkVersion = '6.2.0';
-        $zoomCdn = "https://source.zoom.us/{$zoomSdkVersion}";
-    @endphp
-    <script src="{{ $zoomCdn }}/lib/vendor/react.min.js"></script>
-    <script src="{{ $zoomCdn }}/lib/vendor/react-dom.min.js"></script>
-    @if (version_compare($zoomSdkVersion, '5.0.0', '<'))
-        <script src="{{ $zoomCdn }}/lib/vendor/redux.min.js"></script>
-        <script src="{{ $zoomCdn }}/lib/vendor/redux-thunk.min.js"></script>
-        <script src="{{ $zoomCdn }}/lib/vendor/lodash.min.js"></script>
-    @endif
-    <script src="{{ $zoomCdn }}/zoom-meeting-embedded-{{ $zoomSdkVersion }}.min.js"></script>
+    {{-- zoom-limpio: la sala usa solo el Zoom Video SDK (UI Toolkit autohospedado) --}}
+    {{-- Sala nueva: Zoom Video SDK (solo citas con sesión "od-…") --}}
+    @include('appointments.partials.video-sdk-room')
 
-    <script>
-        // Component View expone el global "ZoomMtgEmbedded" (NO "ZoomMtg", que es Client View)
-        window.__zoomReady = false;
-        window.addEventListener('load', () => {
-            if (typeof ZoomMtgEmbedded !== 'undefined') {
-                window.__zoomReady = true;
-                console.log('✅ ZoomMtgEmbedded (Component View) cargado correctamente');
-            } else {
-                console.error('❌ ZoomMtgEmbedded NO está definido. Revisa en la pestaña Network que source.zoom.us/*/zoom-meeting-embedded-*.min.js responda 200 (CSP, adblock o firewall pueden bloquearlo).');
-            }
-        });
-    </script>
-
-    {{-- AIScribeStorage y consultationScribe --}}
-    @include('partner.patients.partials.consultation-scribe-script')
-
+    
     <script>
     document.addEventListener('alpine:init', () => {
         Alpine.data('telemedicineRoom', (config) => ({
@@ -667,7 +521,6 @@ $cfg = [
             zoomJoining: false,
             zoomError: null,
             zoomErrorDetail: null,
-            waitingForHost: false,
             sessionSuperseded: false,
             roomBeat: null,
             showTimeWarning: false,
@@ -692,29 +545,8 @@ $cfg = [
                 
                 // ✅ INICIALIZAR ZOOM CON ESPERA INTELIGENTE
                 if (config.zoomStarted && !config.consultationEnded) {
-                    this.waitForZoomAndInit();
+                    this.initVideoSdk();
                 }
-            },
-
-            // Espera a que ZoomMtgEmbedded (Component View) esté definido
-            waitForZoomAndInit(maxAttempts = 20) {
-                let attempts = 0;
-                const tryInit = () => {
-                    if (typeof ZoomMtgEmbedded !== 'undefined') {
-                        console.log('✅ Zoom SDK (Component View) detectado, inicializando...');
-                        this.initZoomSDK();
-                    } else if (attempts < maxAttempts) {
-                        attempts++;
-                        console.log(`⏳ Esperando SDK de Zoom... intento ${attempts}/${maxAttempts}`);
-                        setTimeout(tryInit, 500);
-                    } else {
-                        this.setZoomError(
-                            'No se pudo cargar el SDK de Zoom. Recarga la página.',
-                            'ZoomMtgEmbedded no está definido tras 10 segundos.'
-                        );
-                    }
-                };
-                tryInit();
             },
 
             setZoomError(message, detail = null) {
@@ -743,169 +575,107 @@ $cfg = [
                 if (this.warningAutoHideTimer) clearTimeout(this.warningAutoHideTimer);
             },
 
-            initZoomSDK() {
+            // ── Sala nueva (Zoom Video SDK) ──────────────────────────────────────────────
+            initVideoSdk() {
                 if (this.zoomInitialized || this.zoomJoining || this.sessionSuperseded) return;
 
-                if (typeof ZoomMtgEmbedded === 'undefined') {
-                    this.setZoomError('SDK de Zoom no disponible', 'ZoomMtgEmbedded no está definido.');
+                const v = config.videoSdk || {};
+                if (!v.token || !v.sessionName) {
+                    this.setZoomError('No se pudo preparar la videollamada', 'Falta el token de la sesión. Recarga la página.');
                     return;
                 }
 
-                const zoomContainer = this.$refs.zoomContainer || document.getElementById('meetingSDKElement');
-                if (!zoomContainer) {
+                const container = this.$refs.zoomContainer || document.getElementById('meetingSDKElement');
+                if (!container) {
                     this.setZoomError('Contenedor de video no encontrado');
                     return;
                 }
-
-                const z = config.zoom || {};
-                const missing = ['sdkKey', 'signature', 'meetingNumber', 'userName'].filter(k => !z[k]);
-                if (missing.length) {
-                    this.setZoomError('Faltan datos para conectar con Zoom', 'Parámetros vacíos: ' + missing.join(', '));
-                    return;
-                }
-
-                // Parámetros de client.join() según Component View
-                const joinParams = {
-                    signature: z.signature, // debe llevar appKey (Client ID)
-                    meetingNumber: String(z.meetingNumber).replace(/\s+/g, ''),
-                    password: z.password || '',
-                    userName: z.userName,
-                    userEmail: z.userEmail || '',
-                };
-                // sdkKey fue eliminado de JoinOptions desde la v4.0.0 (la firma ya identifica la app); solo se envía en 3.x
-                const sdkMajor = parseInt(String(ZoomMtgEmbedded.VERSION || '0').split('.')[0], 10);
-                if (sdkMajor && sdkMajor < 4) {
-                    joinParams.sdkKey = z.sdkKey;
-                }
-
-                if (config.isProfessional) {
-                    if (z.zak) {
-                        joinParams.zak = z.zak; // necesario para INICIAR la reunión como host
-                    } else {
-                        console.warn('⚠️ Profesional sin ZAK: si la firma es role=1 (host), Zoom rechazará el inicio.');
-                    }
-                }
-
-                console.log('ℹ️ Zoom join params (sin secretos):', {
-                    meetingNumber: joinParams.meetingNumber,
-                    hasPassword: !!joinParams.password,
-                    hasZak: !!joinParams.zak,
-                    isProfessional: !!config.isProfessional,
-                    sdkKey: z.sdkKey,
-                });
 
                 this.zoomJoining = true;
                 this.zoomError = null;
                 this.zoomErrorDetail = null;
 
-                // Watchdog: si en 30 s no hay join ni error, se avisa en pantalla en vez de quedar en negro
-                let zoomStage = 'init() - cargando el SDK y sus assets';
-                const watchdog = setTimeout(() => {
-                    if (!this.zoomInitialized && !this.zoomError) {
+                let attempts = 0;
+                const start = () => {
+                    if (this.sessionSuperseded) return;
+
+                    if (!window.OpenDoctorVideoRoom || !window.OpenDoctorVideoRoom.ready()) {
+                        if (attempts++ < 40) { setTimeout(start, 500); return; }
                         this.setZoomError(
-                            'Zoom no respondió después de 30 segundos',
-                            `Se quedó en: ${zoomStage}. Revisa en Network si hay peticiones a zoom.us bloqueadas o pendientes (CSP, adblock, firewall) y la consola.`
+                            'No se pudo cargar la videollamada. Recarga la página.',
+                            'El componente de video no está disponible tras 20 segundos (¿bloqueador de contenido o red?).'
                         );
-                    }
-                }, 30000);
-
-                // El cliente se guarda en window para evitar que Alpine lo envuelva en un Proxy
-                let client;
-                try {
-                    client = ZoomMtgEmbedded.createClient();
-                } catch (err) {
-                    clearTimeout(watchdog);
-                    this.setZoomError('No se pudo crear el cliente de Zoom', err && err.message);
-                    return;
-                }
-                window.__zoomClient = client;
-
-                // Component View dibuja video + toolbar dentro de zoomAppRoot: damos un tamaño explícito al video
-                // y dejamos ~80px de alto para la barra de controles.
-                const rect = zoomContainer.getBoundingClientRect();
-                const viewWidth  = Math.max(320, Math.floor(rect.width));
-                const viewHeight = Math.max(240, Math.floor(rect.height) - 80);
-                console.log('📐 Contenedor Zoom:', { width: rect.width, height: rect.height, viewWidth, viewHeight });
-
-                Promise.resolve()
-                .then(() => client.init({
-                    zoomAppRoot: zoomContainer,
-                    language: 'es-ES',
-                    patchJsMedia: true,
-                    // Logs detallados del SDK: agrega ?zoomdebug=1 a la URL de la sala
-                    debug: new URLSearchParams(window.location.search).has('zoomdebug'),
-                    customize: {
-                        video: {
-                            viewSizes: { default: { width: viewWidth, height: viewHeight } },
-                        },
-                    },
-                }))
-                .then(() => {
-                    zoomStage = 'join() - conectando con los servidores de Zoom';
-                    console.log('✅ client.init() resuelto, iniciando client.join()...');
-                    // El listener se registra DESPUÉS de init() y nunca debe impedir el join
-                    try {
-                        client.on('connection-change', (payload) => {
-                            console.log('🔌 Zoom connection-change:', payload);
-                        });
-                    } catch (err) {
-                        console.warn('⚠️ No se pudo registrar connection-change (no es crítico):', err);
-                    }
-                    return client.join(joinParams);
-                })
-                .then(() => {
-                    clearTimeout(watchdog);
-                    console.log('✅ Conexión de video establecida');
-                    this.zoomInitialized = true;
-                    this.zoomJoining = false;
-                    this.zoomError = null;
-                    this.zoomErrorDetail = null;
-                })
-                .catch((err) => {
-                    clearTimeout(watchdog);
-                    console.error('❌ Error al unirse a Zoom:', err);
-
-                    const hints = {
-                        3001: 'La reunión no existe (meetingNumber incorrecto o reunión eliminada).',
-                        3003: 'No eres el host de esta reunión (role/ZAK).',
-                        3004: 'Contraseña de la reunión incorrecta o vacía.',
-                        3008: 'La reunión aún no ha sido iniciada por el host.',
-                        3265: 'Error de token (ZAK/OBF inválido o vencido).',
-                        3705: 'La firma (signature) expiró.',
-                        3708: 'Role incorrecto en la firma.',
-                        3709: 'No se encontró al host de la reunión.',
-                        3712: 'Firma inválida (Client ID/Secret, payload o meetingNumber no coinciden).',
-                        3713: 'Sin permisos para esta reunión.',
-                        4003: 'Parámetro inválido en join().',
-                        4004: 'La reunión ya terminó.',
-                        4011: 'Reunión de una cuenta externa: la app SDK debe estar publicada/autorizada (ZAK/OBF).',
-                    };
-                    const code = err && (err.errorCode ?? err.code);
-                    const reason = err && (err.reason || err.message);
-                    const detail = [
-                        code !== undefined ? `Código ${code}` : null,
-                        reason || null,
-                        hints[code] || null,
-                    ].filter(Boolean).join(' · ');
-
-                    // 3008 (reunión no iniciada) en un paciente NO es un fallo: el doctor aún no la inicia.
-                    // Se recrea el cliente y se reintenta el join cada 5 s hasta que el host la inicie.
-                    if (code === 3008 && !config.isProfessional && !this.finished && !this.sessionSuperseded) {
-                        console.log('⏳ La reunión aún no ha sido iniciada por el doctor. Reintentando en 5 s...');
-                        this.waitingForHost = true;
-                        this.zoomJoining = false;
-                        this.zoomError = null;
-                        this.zoomErrorDetail = null;
-                        setTimeout(() => {
-                            try { ZoomMtgEmbedded.destroyClient(); } catch (e) { console.warn('destroyClient falló:', e); }
-                            this.waitingForHost = false;
-                            this.initZoomSDK();
-                        }, 5000);
                         return;
                     }
 
-                    this.setZoomError('No se pudo conectar a la videollamada', detail || null);
-                });
+                    // Cuando el componente ya dibujó su pantalla (vista previa o sala) se quita el aviso «Conectando…»
+                    const drawn = setInterval(() => {
+                        if (container.childElementCount > 0) { this.zoomJoining = false; clearInterval(drawn); }
+                    }, 300);
+                    const watchdog = setTimeout(() => {
+                        clearInterval(drawn);
+                        if (!this.zoomInitialized && !this.zoomError && container.childElementCount === 0) {
+                            this.setZoomError(
+                                'La videollamada no respondió después de 30 segundos',
+                                'Revisa tu conexión a internet y que ningún bloqueador de contenido esté frenando la página.'
+                            );
+                        }
+                    }, 30000);
+
+                    window.OpenDoctorVideoRoom.join(container, {
+                        token: v.token,
+                        sessionName: v.sessionName,
+                        userName: v.userName,
+                    }, {
+                        onJoined: () => {
+                            clearTimeout(watchdog);
+                            clearInterval(drawn);
+                            this.zoomInitialized = true;
+                            this.zoomJoining = false;
+                            this.zoomError = null;
+                            this.zoomErrorDetail = null;
+                        },
+                        onClosed: (info) => this.onVideoClosed(info),
+                    }).catch((err) => {
+                        clearTimeout(watchdog);
+                        clearInterval(drawn);
+                        const code = err && (err.errorCode ?? err.code);
+                        const reason = err && (err.reason || err.message);
+                        this.setZoomError(
+                            'No se pudo conectar a la videollamada',
+                            [code !== undefined ? `Código ${code}` : null, reason || null].filter(Boolean).join(' · ') || null
+                        );
+                    });
+                };
+                start();
+            },
+
+            // La sesión se cerró (salió el usuario, terminó el anfitrión o se cayó la conexión)
+            onVideoClosed(info) {
+                this.zoomInitialized = false;
+                this.zoomJoining = false;
+                if (this.finished || this.sessionSuperseded) return;
+
+                const reason = String((info && info.reason) || '').toLowerCase();
+                const byHost = reason.includes('host');
+                const show = () => {
+                    if (this.finished || this.sessionSuperseded) return;
+                    this.setZoomError(
+                        config.isProfessional ? 'Saliste de la videollamada' : (byHost ? 'El doctor terminó la videollamada' : 'La videollamada se cerró'),
+                        config.isProfessional
+                            ? 'Pulsa «Reintentar» para volver a entrar. Para dar por terminada la consulta usa «Finalizar Consulta».'
+                            : 'Si la consulta continúa, pulsa «Reintentar» para volver a entrar.'
+                    );
+                };
+
+                // Si la cita ya se completó, la verificación de estado despide al usuario: no se muestra el aviso
+                fetch(config.statusUrl)
+                    .then(res => res.json())
+                    .then(d => {
+                        if (d && (d.status === 'completed' || d.status === 'cancelled')) return;
+                        show();
+                    })
+                    .catch(show);
             },
 
             startCountdown() {
@@ -982,6 +752,8 @@ $cfg = [
                 .then(res => res.json())
                 .then(data => {
                     this.finished = true;
+                    // Sala nueva: el doctor termina la sesión para todos; el paciente solo sale
+                    try { if (window.OpenDoctorVideoRoom && window.OpenDoctorVideoRoom.active()) window.OpenDoctorVideoRoom.end(); } catch (e) {}
                     setTimeout(() => { window.location.href = config.exitUrl; }, 2000);
                 })
                 .catch(err => {
@@ -1036,19 +808,10 @@ $cfg = [
                 console.warn('⚠️ Sesión reemplazada desde ' + origin + ': se cierra esta.');
                 this.sessionSuperseded = true;
                 clearInterval(this.roomBeat);
-                this.waitingForHost = false;
                 this.zoomJoining = false;
 
                 // Salir de la reunión de Zoom y destruir el cliente para liberar cámara y micrófono
-                try {
-                    if (window.__zoomClient) {
-                        Promise.resolve(window.__zoomClient.leaveMeeting())
-                            .catch(() => {})
-                            .finally(() => {
-                                try { ZoomMtgEmbedded.destroyClient(); } catch (e) {}
-                            });
-                    }
-                } catch (e) {}
+                try { if (window.OpenDoctorVideoRoom) window.OpenDoctorVideoRoom.leave(); } catch (e) {}
             },
 
             listenToMeetingEnd() {

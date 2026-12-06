@@ -28,6 +28,9 @@ $breadcrumbs = [
             <a href="{{ route('administrator.rethus.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-indigo-700 hover:text-indigo-900 bg-white border border-indigo-100 rounded-xl px-4 py-2 shadow-sm">
                 Verificaciones ReTHUS ({{ \App\Models\Doctor::where('rethus_status', 'requested')->count() }} pendientes) →
             </a>
+            <a href="{{ route('administrator.publications.index') }}" class="ml-3 inline-flex items-center gap-2 text-sm font-semibold text-indigo-700 hover:text-indigo-900 bg-white border border-indigo-100 rounded-xl px-4 py-2">
+                Publicaciones ({{ \App\Models\Publication::awaitingReview()->count() }} pendientes) →
+            </a>
         </div>
         
         @if (session('success'))

@@ -240,13 +240,14 @@
                                 </a>
                             @endauth
 
-                            @if($partner->gallery->isNotEmpty())
+                            @php $galleryPics = $partner->gallery->filter(fn ($g) => ! $g->isVideo())->values(); @endphp {{-- galeria-video: este perfil muestra solo fotos --}}
+                            @if($galleryPics->isNotEmpty())
                                 <div class="mt-8" 
                                     x-data="{ 
                                         open: false, 
                                         currentIndex: 0, 
                                         images: [
-                                            @foreach($partner->gallery as $image)
+                                            @foreach($galleryPics as $image)
                                                 { url: '{{ $image->url }}', caption: '{{ $image->caption ?? '' }}' },
                                             @endforeach
                                         ],
@@ -261,12 +262,12 @@
                                     
                                     <!-- Grid de Miniaturas -->
                                     @php
-                                        $totalImages = count($partner->gallery);
+                                        $totalImages = count($galleryPics);
                                         $limit = 3;
                                     @endphp
 
                                     <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                        @foreach($partner->gallery as $index => $image)
+                                        @foreach($galleryPics as $index => $image)
                                             @if($index < $limit)
                                                 @php
                                                     $isLastVisible = ($index === $limit - 1) && ($totalImages > $limit);

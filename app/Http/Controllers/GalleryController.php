@@ -1,15 +1,21 @@
 <?php
 
+// galeria-video
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\GalleryImage;
+use App\Services\Gallery\GalleryUploader;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 
 class GalleryController extends Controller
 {
+    public function __construct(private readonly GalleryUploader $uploader)
+    {
+    }
+
     /**
      * Vista de gestión de galería.
      */
@@ -17,37 +23,35 @@ class GalleryController extends Controller
     {
         $owner  = $this->getOwner();
         $images = $owner->gallery()->get();
+        $limits = $this->uploader->viewData($owner, $images->count());
 
-        return view('partner.gallery.index', compact('images', 'owner'));
+        return view('partner.gallery.index', compact('images', 'owner', 'limits'));
     }
 
     /**
-     * Subir imagen.
+     * Subir fotos y videos. Todo o nada: si un archivo no cumple, no se guarda ninguno.
      */
     public function store(Request $request)
     {
-        $request->validate([
-            'images.*'   => 'required|image|mimes:jpg,jpeg,png,webp|max:5120',
-            'images'   => 'required|array|max:10',
-        ]);
+        $owner = $this->getOwner();
+        $files = $request->file('images');
 
-        $owner      = $this->getOwner();
-        $lastOrder  = $owner->gallery()->max('order') ?? 0;
-
-        foreach ($request->file('images') as $index => $file) {
-            $path = $file->store('gallery/' . class_basename($owner) . '/' . $owner->id, 'public');
-
-            GalleryImage::create([
-                'galleryable_id'   => $owner->id,
-                'galleryable_type' => get_class($owner),
-                'path'             => $path,
-                'caption'          => null,
-                'order'            => $lastOrder + $index + 1,
-            ]);
+        if (! is_array($files) || count($files) === 0) {
+            return back()->withErrors(['images' => 'Elige al menos una foto o un video. Si elegiste un video, puede que supere el tamaño máximo permitido.']);
         }
 
-        return back()->with('success', 'Imágenes subidas correctamente.');
+        $result = $this->uploader->upload($owner, array_values($files));
+
+        if ($result['errors']) {
+            return back()->withErrors(['images' => $result['errors']]);
+        }
+
+        $n = $result['saved'];
+
+        return back()->with('success', $n === 1 ? 'Archivo subido correctamente.' : "$n archivos subidos correctamente.");
     }
+
+    
 
     /**
      * Actualizar caption.
@@ -66,7 +70,7 @@ class GalleryController extends Controller
     }
 
     /**
-     * Reordenar imágenes.
+     * Reordenar. Solo se reordenan los archivos del propio usuario.
      */
     public function reorder(Request $request)
     {
@@ -75,15 +79,25 @@ class GalleryController extends Controller
             'order.*' => 'integer|exists:gallery_images,id',
         ]);
 
+        $owner = $this->getOwner();
+        $mine  = GalleryImage::where('galleryable_id', $owner->id)
+            ->where('galleryable_type', get_class($owner))
+            ->whereIn('id', $request->order)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
         foreach ($request->order as $position => $id) {
-            GalleryImage::where('id', $id)->update(['order' => $position]);
+            if (in_array((int) $id, $mine, true)) {
+                GalleryImage::where('id', $id)->update(['order' => min(255, (int) $position)]);
+            }
         }
 
         return response()->json(['ok' => true]);
     }
 
     /**
-     * Eliminar imagen.
+     * Eliminar archivo (foto o video): se borra de la base y del disco.
      */
     public function destroy(GalleryImage $image)
     {
@@ -91,8 +105,10 @@ class GalleryController extends Controller
         Storage::disk('public')->delete($image->path);
         $image->delete();
 
-        return back()->with('success', 'Imagen eliminada.');
+        return back()->with('success', $image->isVideo() ? 'Video eliminado.' : 'Imagen eliminada.');
     }
+
+    
 
     /**
      * Obtener el perfil del usuario autenticado (doctor o clínica).
@@ -109,17 +125,17 @@ class GalleryController extends Controller
     }
 
     /**
-     * Verificar que la imagen pertenece al usuario autenticado.
+     * Verificar que el archivo pertenece al usuario autenticado.
      */
     private function authorizeImage(GalleryImage $image): void
     {
         $owner = $this->getOwner();
 
         if (
-            $image->galleryable_id !== $owner->id ||
+            (int) $image->galleryable_id !== (int) $owner->id ||
             $image->galleryable_type !== get_class($owner)
         ) {
-            abort(403, 'No tienes permiso para gestionar esta imagen.');
+            abort(403, 'No tienes permiso para gestionar este archivo.');
         }
     }
 }

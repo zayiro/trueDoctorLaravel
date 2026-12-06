@@ -211,6 +211,14 @@ class AccountDataExporter
 
         $this->section($s, 'Sedes', fn () => $this->addresses($doctor->addresses()->get()));
 
+        $this->section($s, 'Publicaciones', fn () => $this->tbl(['Título', 'Estado', 'Publicada', 'Última edición'],
+            $doctor->publications()->orderByDesc('id')->limit(self::LIMIT)->get()->map(fn ($p) => [
+                $p->title,
+                $p->statusLabel(),
+                $p->published_at?->format('d/m/Y') ?? '—',
+                ($p->content_updated_at ?? $p->updated_at)?->format('d/m/Y'),
+            ])->all(), 'Sin publicaciones.'));
+
         $this->section($s, 'Clínicas vinculadas', fn () => $this->tbl(['Clínica', 'Estado', 'Relación'],
             $doctor->clinics()->with('user')->get()->map(fn ($c) => [$c->user?->name, $c->pivot?->status, $c->pivot?->relationship])->all(), 'No estás vinculado a clínicas.'));
 
@@ -470,7 +478,7 @@ class AccountDataExporter
         try {
             $patient->load([
                 'user', 'allergies', 'surgeries', 'familyHistories', 'medications',
-                'histories' => fn ($q) => $q->whereIn('status', ['signed', 'amended'])->orderBy('created_at', 'desc'),
+                'histories' => fn ($q) => $q->whereIn('status', \App\Models\PatientHistory::CLOSED_STATUSES)->orderBy('created_at', 'desc'),
                 'histories.doctor.user', 'histories.notes.doctor.user', 'attachments',
             ]);
 

@@ -9,6 +9,7 @@
             ['Doctores cerca de mí', $u('doctors.landing', '/doctores-cerca-de-mi')],
             ['Buscar por síntomas', $u('search.symptom.view', '/search-symptom')],
             ['Guías de orientación por síntomas', $u('symptom.index', '/sintomas')],
+            ['Publicaciones de médicos', $u('publications.index', '/publications')],
         ]],
         ['t' => 'Servicios con inteligencia artificial', 'links' => [
             ['Chat de Salud con IA', $u('ai-chat.landing', '/chat-salud-ia')],

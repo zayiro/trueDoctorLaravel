@@ -3,16 +3,23 @@
 namespace App\Services\AI\Drivers;
 
 use App\Services\AI\Contracts\AITranscriptionDriver;
+use GuzzleHttp\Psr7\Utils;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class DeepgramDriver implements AITranscriptionDriver
 {
+    /** Intentos totales (1 + 1 reintento). Con timeout 120 s el peor caso es ~242 s: cabe en el job (540 s). */
+    private const ATTEMPTS = 2;
+
     public function __construct(
         protected string $apiKey,
         protected string $model = 'nova-2-medical',
         protected string $language = 'es',
         protected int $timeout = 120,
+        protected int $retryDelayMs = 2000,
+        protected bool $speakerLabels = true,
     ) {}
 
     public function name(): string
@@ -33,41 +40,76 @@ class DeepgramDriver implements AITranscriptionDriver
         $query = http_build_query([
             'model' => $this->model,
             'language' => $this->language,
-            'diarize' => 'true',
+            'diarize' => $this->speakerLabels ? 'true' : 'false',
             'smart_format' => 'true',
             'punctuate' => 'true',
         ]);
 
-        $response = Http::withHeaders([
-                'Authorization' => 'Token ' . $this->apiKey,
-                'Content-Type' => $mimeType,
-            ])
-            ->timeout($this->timeout)
-            ->retry(2, 2000, fn ($e) => $this->shouldRetry($e))
-            ->withBody(file_get_contents($audioPath), $mimeType)
-            ->post("https://api.deepgram.com/v1/listen?{$query}");
+        $response = null;
+
+        for ($attempt = 1; $attempt <= self::ATTEMPTS; $attempt++) {
+            // El audio viaja por stream (no se carga entero en memoria) y se abre de nuevo en cada intento.
+            $handle = fopen($audioPath, 'rb');
+            if ($handle === false) {
+                throw new \RuntimeException('Deepgram: no se pudo abrir el audio.');
+            }
+
+            $response = null;
+            try {
+                $response = Http::withHeaders(['Authorization' => 'Token ' . $this->apiKey])
+                    ->timeout($this->timeout)
+                    ->withBody(Utils::streamFor($handle), $mimeType)
+                    ->post("https://api.deepgram.com/v1/listen?{$query}");
+            } catch (ConnectionException $e) {
+                Log::warning("Deepgram driver: sin conexión en el intento {$attempt}.");
+            }
+            // El recurso lo cierra el propio stream al liberarse; cerrarlo a mano aquí rompería quien lea la petición después.
+
+            if ($response !== null && ! $this->shouldRetry($response->status())) {
+                break;
+            }
+
+            if ($attempt < self::ATTEMPTS && $this->retryDelayMs > 0) {
+                usleep($this->retryDelayMs * 1000);
+            }
+        }
+
+        if ($response === null) {
+            throw new \RuntimeException('Deepgram: no hubo conexión.');
+        }
 
         if ($response->failed()) {
-            Log::error("Deepgram driver: HTTP {$response->status()} - " . $response->body());
+            Log::error("Deepgram driver: HTTP {$response->status()} - " . $this->brief($response->body()));
             throw new \RuntimeException("Deepgram API falló: HTTP {$response->status()}");
         }
 
         $transcript = $response->json('results.channels.0.alternatives.0.transcript');
 
+        // Consulta: si Deepgram separó voces, se usa el texto con «Speaker N:» al inicio de cada intervención; si no, el texto plano.
+        if ($this->speakerLabels) {
+            $labeled = $response->json('results.channels.0.alternatives.0.paragraphs.transcript');
+            if (is_string($labeled) && preg_match('/Speaker \d+:/', $labeled)) {
+                $transcript = trim($labeled);
+            }
+        }
+
         if (empty($transcript)) {
-            Log::error("Deepgram driver: transcripción vacía. Body: " . $response->body());
+            Log::error('Deepgram driver: transcripción vacía. ' . $this->brief($response->body()));
             throw new \RuntimeException('Deepgram devolvió una transcripción vacía.');
         }
 
         return $transcript;
     }
 
-    protected function shouldRetry(\Throwable $e): bool
+    /** Reintentar solo errores del servidor (5xx) y límite de uso (429); un 4xx (llave mala, audio inválido) no mejora. */
+    protected function shouldRetry(int $status): bool
     {
-        if ($e instanceof \Illuminate\Http\Client\RequestException) {
-            $status = $e->response->status();
-            return $status >= 500 || $status === 429;
-        }
-        return true;
+        return $status >= 500 || $status === 429;
+    }
+
+    /** Cuerpo de respuesta recortado para el log: nunca guardamos más de 300 caracteres. */
+    private function brief(string $body): string
+    {
+        return mb_substr(trim((string) preg_replace('/\s+/', ' ', $body)), 0, 300);
     }
 }

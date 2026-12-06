@@ -34,6 +34,8 @@
 <div x-data="odNoteFormat({{ \Illuminate\Support\Js::from($odCfg) }})" class="space-y-4 {{ $odCompact ? 'od-nf-compact' : '' }}">
 
     <input type="hidden" name="note_format" :value="format" value="{{ $odSelected }}">
+    <input type="hidden" name="ai_mode" data-ai-mode value="{{ $odFilled ? old('ai_mode', $odHistory?->ai_mode) : '' }}">
+    <input type="hidden" name="ai_language" data-ai-language value="{{ $odFilled ? old('ai_language', $odHistory?->ai_language) : '' }}">
 
     <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
         <label class="block text-xs font-black text-slate-700 uppercase tracking-wider mb-1.5">Formato de la nota</label>
@@ -91,7 +93,7 @@
                             @endif
                         </div>
                     </div>
-                    <textarea name="{{ $odName }}" data-note-input data-key="{{ $odField['key'] }}"
+                    <textarea name="{{ $odName }}" data-note-input data-key="{{ $odField['key'] }}" data-label="{{ $odField['label'] }}"
                               rows="{{ $odField['rows'] ?? 3 }}"
                               @if ($odReq === 'always') required @endif
                               :disabled="format !== '{{ $odKey }}' || ({{ $odLocked }})"
@@ -120,7 +122,8 @@
                 window.ODNotes = {
                     current: function () { return self.format; },
                     markFilled: function () { self.filled = true; self.$dispatch('od-note-ai-filled'); },
-                    apply: function (data) { self.applyAI(data); },
+                    apply: function (data) { return self.applyAI(data); },
+                    setField: function (key, text, mode) { return self.setField(key, text, mode); },
                 };
             },
 
@@ -174,6 +177,7 @@
                 this.filled = false;
                 this.msg = '';
                 this.$dispatch('od-note-ai-discarded');
+                this.setAiMeta('', '');
                 const form = this.$root.closest('form');
                 const cb = form ? form.querySelector('#ai_assisted_checkbox') : null;
                 if (cb) { cb.checked = false; }
@@ -181,33 +185,65 @@
                 if (hid && hid.id !== 'ai_assisted_checkbox') { hid.value = '0'; }
             },
 
-            // Resultado del Scribe en un formato distinto de SOAP.
+            // Resultado del Scribe (cualquier formato, SOAP incluido). Solo llena campos VACÍOS: lo que el médico ya
+            // escribió no se pisa; esos campos se devuelven como propuestas para que él decida (añadir, reemplazar o ignorar).
             applyAI(data) {
-                this.format = data.note_format;
-                this.prev = data.note_format;
-                this.filled = true;
+                const fmt = data.note_format || this.format;
+                const hadContent = fmt === this.format && this.hasContent();
+                this.format = fmt;
+                this.prev = fmt;
                 this.msg = '';
-                this.$dispatch('od-note-ai-filled');
-                const self = this;
-                this.$nextTick(function () {
-                    const sel = self.$root.querySelector('[data-note-select]');
-                    if (sel) { sel.value = data.note_format; }
-                    const fields = data.fields || {};
-                    Object.keys(fields).forEach(function (k) {
-                        const el = self.$root.querySelector('[data-fmt="' + data.note_format + '"] [data-key="' + k + '"]');
-                        if (el && fields[k]) { el.value = fields[k]; }
-                    });
-                    const form = self.$root.closest('form');
-                    if (form) {
-                        const setv = function (name, v) { const f = form.querySelector('[name="' + name + '"]'); if (f && v) { f.value = v; } };
-                        setv('entry_type', data.entry_type || 'consultation');
-                        setv('cie10_code', data.cie10_code || '');
-                        const cb = form.querySelector('#ai_assisted_checkbox');
-                        if (cb) { cb.checked = true; }
-                        const badge = document.getElementById('ai-assisted-badge');
-                        if (badge) { badge.style.display = ''; }
-                    }
+                const root = this.$root;
+                const sel = root.querySelector('[data-note-select]');
+                if (sel) { sel.value = fmt; }
+                const skipped = [];
+                let applied = 0;
+                const fields = data.fields || {};
+                Object.keys(fields).forEach(function (k) {
+                    const text = String(fields[k] || '').trim();
+                    if (!text) { return; }
+                    const el = root.querySelector('[data-fmt="' + fmt + '"] [data-key="' + k + '"]');
+                    if (!el) { return; }
+                    const cur = (el.value || '').trim();
+                    if (cur === '') { el.value = text; applied++; }
+                    else if (cur !== text) { skipped.push({ key: k, label: el.getAttribute('data-label') || k, text: text }); }
                 });
+                const form = root.closest('form');
+                if (form) {
+                    const cie = form.querySelector('[name="cie10_code"]');
+                    if (cie && data.cie10_code && (cie.value || '').trim() === '') { cie.value = data.cie10_code; }
+                    const et = form.querySelector('[name="entry_type"]');
+                    if (et && data.entry_type && !hadContent) { et.value = data.entry_type; }
+                }
+                if (applied > 0) { this.markAiFilled(); this.setAiMeta(data.mode, data.language); }
+                return { applied: applied, skipped: skipped };
+            },
+
+            setAiMeta(mode, lang) {
+                const m = this.$root.querySelector('[data-ai-mode]');
+                const l = this.$root.querySelector('[data-ai-language]');
+                if (m) { m.value = mode || ''; }
+                if (l) { l.value = lang || ''; }
+            },
+
+            markAiFilled() {
+                this.filled = true;
+                this.$dispatch('od-note-ai-filled');
+                const form = this.$root.closest('form');
+                const cb = form ? form.querySelector('#ai_assisted_checkbox') : null;
+                if (cb) { cb.checked = true; }
+                const badge = document.getElementById('ai-assisted-badge');
+                if (badge) { badge.style.display = ''; }
+            },
+
+            // Decisión del médico sobre una propuesta de la IA para un campo que ya tenía texto.
+            setField(key, text, mode) {
+                const el = this.$root.querySelector('[data-fmt="' + this.format + '"] [data-key="' + key + '"]');
+                if (!el) { return false; }
+                el.value = mode === 'append' ? ((el.value || '').replace(/\s+$/, '') + '\n\n' + text) : text;
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+                if (!this.filled) { this.markAiFilled(); }
+                return true;
             },
         };
     };

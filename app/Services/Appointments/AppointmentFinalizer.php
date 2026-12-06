@@ -9,7 +9,7 @@ use App\Mail\AppointmentConfirmed;
 use App\Models\Appointment;
 use App\Models\User;
 use App\Notifications\MailLimitExceededNotification;
-use App\Services\ZoomService;
+use App\Services\Video\VideoRoomService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -29,7 +29,7 @@ class AppointmentFinalizer
 {
     use \App\Traits\SendsReminderSms;
 
-    public function __construct(private readonly ZoomService $zoomService)
+    public function __construct(private readonly VideoRoomService $rooms)
     {
     }
 
@@ -49,49 +49,11 @@ class AppointmentFinalizer
             && !\App\Services\Payments\AppointmentCheckout::requiresOnlinePayment($appointment->loadMissing(['service', 'address', 'doctor.settings', 'clinic.settings']));
 
         if ($status === 'confirmed' || $awaitsApproval) {
-            $this->ensureZoomMeeting($appointment);
+            $this->rooms->ensureRoom($appointment);
             $this->sendNotifications($appointment, $activeUser);
         }
 
         return $appointment->fresh(['doctor.user', 'clinic', 'service', 'address.city', 'patient.user']);
-    }
-
-    private function ensureZoomMeeting(Appointment $appointment): void
-    {
-        $isVirtual = ($appointment->service?->type === 'virtual') || ($appointment->address?->type === 'virtual');
-        $hasCreationFailure = DB::table('zoom_creation_failures')->where('appointment_id', $appointment->id)->exists();
-
-        if (!$isVirtual || $appointment->zoom_meeting_id || $hasCreationFailure) {
-            return;
-        }
-
-        try {
-            DB::transaction(function () use ($appointment) {
-                $fresh = $appointment->newQuery()->lockForUpdate()->find($appointment->id);
-
-                if (!$fresh || $fresh->zoom_meeting_id) {
-                    return;
-                }
-
-                $startDateTime = Carbon::parse($fresh->date->format('Y-m-d') . ' ' . $fresh->start_time)->toIso8601String();
-                $zoomMeeting = $this->zoomService->createMeeting("Telemedicina_Ref: {$fresh->reference}", $startDateTime, (int) $fresh->duration);
-
-                if ($zoomMeeting) {
-                    $fresh->update([
-                        'zoom_meeting_id'       => $zoomMeeting['meeting_id'],
-                        'meeting_link'          => $zoomMeeting['url_patient'],
-                        'zoom_start_url'        => $zoomMeeting['url_partner'],
-                        'meeting_link_password' => ($zoomMeeting['password'] ?? '') ?: null,
-                    ]);
-
-                    DB::table('zoom_creation_failures')->where('appointment_id', $fresh->id)->delete();
-                }
-            });
-        } catch (Throwable $e) {
-            Log::error('Error crítico Zoom en post-confirmación: ' . $e->getMessage(), ['appointment_id' => $appointment->id]);
-        }
-
-        $appointment->refresh();
     }
 
     private function sendNotifications(Appointment $appointment, ?User $activeUser): void

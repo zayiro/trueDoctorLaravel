@@ -33,8 +33,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.validate.key' => \App\Http\Middleware\ValidateApiKey::class,
         ]);
         $middleware->validateCsrfTokens(except: [
-            'api/webhooks/zoom',
-            'webhooks/zoom',
             'webhooks/wompi',
         ]);
         $middleware->web(append: [

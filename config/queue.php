@@ -86,7 +86,7 @@ return [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'default'),
-            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
+            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 600), // scribe-fase0: mayor que el timeout del job más largo (ProcessConsultationAudio, 540 s)
             'block_for' => null,
             'after_commit' => false,
         ],

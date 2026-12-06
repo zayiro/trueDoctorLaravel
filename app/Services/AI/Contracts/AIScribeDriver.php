@@ -7,14 +7,8 @@ interface AIScribeDriver
     public function name(): string;
 
     /**
-     * Estructura la transcripción de una consulta en los campos
-     * de patient_histories + sugerencia opcional de medicamento.
-     */
-    public function structureConsultation(string $transcript): array;
-
-    /**
      * Estructura la transcripción en los campos del formato de nota elegido (config/clinical_notes.php).
-     * Devuelve: entry_type, cie10_code, fields (clave => texto), medication_suggestion.
+     * Devuelve: entry_type, cie10_code, fields (clave => texto). No devuelve medicamentos: los formula el médico.
      */
-    public function structureNote(string $transcript, string $noteFormat): array;
+    public function structureNote(string $transcript, string $noteFormat, ?\App\Services\AI\ScribeOptions $options = null): array;
 }

@@ -24,11 +24,19 @@ class CompleteExpiredAppointments extends Command
             ->get();
 
         foreach ($expired as $appointment) {
-            $appointment->update([
-                'status'       => AppointmentStatus::COMPLETED->value,
-                'completed_at' => now(),
-            ]);
-            
+            try {
+                app(\App\Services\AppointmentStateManager::class)->transitionTo(
+                    $appointment,
+                    AppointmentStatus::COMPLETED,
+                    'Cita virtual completada automáticamente al terminar su horario',
+                    ['completed_at' => now()],
+                    'system'
+                );
+            } catch (\Throwable $e) {
+                Log::warning('Cita expirada no completada', ['appointment_id' => $appointment->id, 'error' => $e->getMessage()]);
+                continue;
+            }
+
             Log::info('Cita expirada completada automáticamente', [
                 'appointment_id' => $appointment->id,
                 'doctor_id'      => $appointment->doctor_id,

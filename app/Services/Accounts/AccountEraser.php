@@ -152,6 +152,7 @@ class AccountEraser
             $add($default, $d->professional_card_path ?? null);
             $add((string) config('certificates.signature_disk', config('certificates.disk', 'private')), 'signatures/doctors/' . (int) $doctorId, true);
             $this->gallery($add, \App\Models\Doctor::class, (int) $doctorId);
+            $this->publications($add, (int) $doctorId);
         }
 
         if ($clinicId) {
@@ -192,10 +193,24 @@ class AccountEraser
         }
     }
 
+    /** Fotos y videos de las publicaciones del médico (viven en gallery_images). */
+    private function publications(callable $add, int $doctorId): void
+    {
+        if (! Schema::hasTable('publications') || ! Schema::hasTable('gallery_images')) {
+            return;
+        }
+        $ids = DB::table('publications')->where('doctor_id', $doctorId)->select('id');
+        foreach (DB::table('gallery_images')->where('galleryable_type', \App\Models\Publication::class)->whereIn('galleryable_id', $ids)->pluck('path') as $p) {
+            $add('public', $p);
+        }
+    }
+
     private function deleteLooseRows(?int $doctorId, ?int $clinicId): void
     {
         $rows = [];
         if ($doctorId) {
+            $rows[] = ['gallery_images', fn ($q) => $q->where('galleryable_type', \App\Models\Publication::class)->whereIn('galleryable_id', fn ($s) => $s->from('publications')->select('id')->where('doctor_id', $doctorId)), 'galleryable_id'];
+            $rows[] = ['publications', fn ($q) => $q->where('doctor_id', $doctorId), 'doctor_id'];
             $rows[] = ['gallery_images', fn ($q) => $q->where('galleryable_type', \App\Models\Doctor::class)->where('galleryable_id', $doctorId), 'galleryable_id'];
             $rows[] = ['doctor_educations', fn ($q) => $q->where('doctor_id', $doctorId), 'doctor_id'];
             $rows[] = ['doctor_insurance', fn ($q) => $q->where('doctor_id', $doctorId), 'doctor_id'];

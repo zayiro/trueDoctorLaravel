@@ -10,7 +10,8 @@ use Illuminate\Queue\InteractsWithQueue;
 use App\Models\ZoomCreationFailure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use App\Services\ZoomService;
+use App\Services\Video\VideoRoomService;
+use App\Services\Video\RoomFailures;
 
 class SendCancellationEmail implements ShouldQueue
 {
@@ -19,7 +20,7 @@ class SendCancellationEmail implements ShouldQueue
     /**
      * Instancia del servicio de Zoom.
      */
-    protected $zoomService;
+    protected $rooms;
 
     /**
      * El número de veces que se puede reintentar el trabajo si falla el servidor de correos.
@@ -34,9 +35,9 @@ class SendCancellationEmail implements ShouldQueue
     /**
      * Create the event listener e inyectar el servicio de Zoom de forma automática.
      */
-    public function __construct(ZoomService $zoomService)
+    public function __construct(VideoRoomService $rooms)
     {
-        $this->zoomService = $zoomService;
+        $this->rooms = $rooms;
     }
 
     /**
@@ -65,22 +66,19 @@ class SendCancellationEmail implements ShouldQueue
         }
 
         // ==========================================
-        // FRENTE 1: ELIMINACIÓN DE REUNIÓN EN ZOOM VIA ZOOMSERVICE
+        // FRENTE 1: ELIMINACIÓN DE LA SALA DE VIDEO (VideoRoomService)
         // ==========================================
         if ($appointment->zoom_meeting_id) {
             try {
-                // Ejecutamos tu método encapsulado
-                $isDeleted = $this->zoomService->deleteMeeting($appointment->zoom_meeting_id);
-
-                if (!$isDeleted) {
-                    // Si retorna false (por error en respuesta o falta de token), registramos la contingencia
-                    $this->registerZoomFailure($appointment->id, 'ZoomService retornó FALSE al intentar eliminar la reunión, desde el listener de cancelacion');
+                if (!$this->rooms->release((string) $appointment->zoom_meeting_id)) {
+                    // El proveedor no pudo eliminar la sala: queda la contingencia
+                    RoomFailures::record((int) $appointment->id, 'No se pudo eliminar la sala de video desde el listener de cancelación');
                 } else {
-                    Log::info("Reunión de Zoom {$appointment->zoom_meeting_id} removida exitosamente mediante ZoomService.");
+                    Log::info("Sala de video {$appointment->zoom_meeting_id} eliminada.");
                 }
             } catch (\Exception $e) {
-                Log::error("Fallo crítico al invocar ZoomService para la cita {$appointment->reference}: " . $e->getMessage());
-                $this->registerZoomFailure($appointment->id, $e->getMessage());
+                Log::error("Fallo crítico eliminando la sala de video de la cita {$appointment->reference}: " . $e->getMessage());
+                RoomFailures::record((int) $appointment->id, $e->getMessage());
             }
         }
 
@@ -118,19 +116,5 @@ class SendCancellationEmail implements ShouldQueue
         }
     }
 
-    /**
-     * Inserta o incrementa los intentos en tu tabla de contingencia zoom_creation_failures
-     */
-    private function registerZoomFailure(int $appointmentId, string $errorMessage)
-    {
-        ZoomCreationFailure::updateOrCreate(
-            ['appointment_id' => $appointmentId],
-            [
-                'attempts' => DB::raw('attempts + 1'),
-                'status' => 'failed',
-                'last_error' => substr($errorMessage, 0, 500),
-                'updated_at' => now()
-            ]
-        );
-    }
+    
 }

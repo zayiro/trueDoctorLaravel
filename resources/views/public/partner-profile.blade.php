@@ -233,6 +233,9 @@ Los bloques de reseñas, galería y contacto viven en public/profile/_reviews, _
                     </section>
                 @endif
 
+                {{-- Publicaciones del médico (últimas 3) --}}
+                @include('public.profile._publications')
+
                 {{-- Preguntas frecuentes --}}
                 @if ($pp['faqs'])
                     <section class="pf-card" aria-labelledby="h-faq">

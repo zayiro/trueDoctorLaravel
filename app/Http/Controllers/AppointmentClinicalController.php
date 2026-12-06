@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\Appointment;
 use App\Models\PatientHistory;
 use App\Models\PatientHistoryNote;
+use App\Models\PatientMedication;
 use App\Models\Cie10Code;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -51,7 +52,7 @@ class AppointmentClinicalController extends Controller
             ->first();
 
         // Si no existe historia o el paciente intenta ver un borrador aún sin firmar
-        if (!$history || ($isPatientOwner && !in_array($history->status, ['signed', 'amended'], true))) {
+        if (!$history || ($isPatientOwner && !$history->isClosed())) {
             return response()->json([
                 'has_history' => false,
                 'message' => 'Aún no hay notas médicas firmadas disponibles para esta consulta.',
@@ -103,8 +104,8 @@ class AppointmentClinicalController extends Controller
             ->where('appointment_id', $appointment->id)
             ->first();
 
-        // Si estamos dentro de las 3 horas y aún no existe el registro, lo inicializamos en borrador
-        if (!$history && $appointment->isWithinSoapWindow()) {
+        // Si la historia aún no existe y se puede escribir, la inicializamos en borrador
+        if (!$history && $appointment->isHistoryOpen()) {
             $history = PatientHistory::create([
                 'patient_id'     => $appointment->patient_id,
                 'doctor_id'      => $appointment->doctor_id,
@@ -114,29 +115,31 @@ class AppointmentClinicalController extends Controller
             ]);
         }
 
-        $isWithinSoapWindow = $appointment->isWithinSoapWindow();
+        $isHistoryOpen = $appointment->isHistoryOpen();
+        $pastDeadline = $appointment->isPastSoapDeadline();
         $notesCount = $history ? $history->notes->count() : 0;
         $maxNotes = PatientHistoryNote::MAX_NOTES_PER_HISTORY;
 
         return view('partner.appointments.clinical-record', compact(
             'appointment',
             'history',
-            'isWithinSoapWindow',
+            'isHistoryOpen',
+            'pastDeadline',
             'notesCount',
             'maxNotes'
         ));
     }
 
         /**
-     * Guarda borrador o firma definitivamente el formulario SOAP dentro de las primeras 3 horas.
+     * Guarda borrador o firma definitivamente la historia mientras no esté firmada (si se firma pasadas las 3 horas, queda marcada como firmada fuera de la ventana).
      * Soporta tanto formularios tradicionales como peticiones AJAX (fetch) desde room.blade.php.
      */
     public function storeSoap(Request $request, Appointment $appointment): RedirectResponse|JsonResponse
     {
         $this->authorizeDoctorOwnership($appointment);
 
-        if (!$appointment->isWithinSoapWindow()) {
-            $errorMsg = 'La ventana de 3 horas para editar el formulario SOAP ha finalizado o la historia ya fue firmada.';
+        if (!$appointment->isHistoryOpen()) {
+            $errorMsg = 'La historia clínica ya fue firmada y no puede modificarse. Para agregar información usa una nota aclaratoria.';
             return $request->expectsJson()
                 ? response()->json(['success' => false, 'message' => $errorMsg], 422)
                 : back()->with('error', $errorMsg);
@@ -147,6 +150,8 @@ class AppointmentClinicalController extends Controller
             'cie10_code'      => ['nullable', 'string', 'max:255'],
             ...\App\Support\ClinicalNotes\ClinicalNoteFormats::rules(\App\Support\ClinicalNotes\ClinicalNoteFormats::keyFrom($request->input('note_format')), $request->input('action') === 'sign'),
             'ai_assisted'     => ['nullable', 'boolean'],
+            'ai_mode'         => ['nullable', 'in:consultation,dictation'],
+            'ai_language'     => ['nullable', 'in:es,en'],
             'action'          => ['required', 'in:draft,sign'],
         ]);
 
@@ -161,13 +166,24 @@ class AppointmentClinicalController extends Controller
                 'cie10_code'      => $validated['cie10_code'] ?? null,
                 ...\App\Support\ClinicalNotes\ClinicalNoteFormats::prepare($validated),
                 'ai_assisted'     => (bool) ($validated['ai_assisted'] ?? false),
+                'ai_mode'         => ($validated['ai_assisted'] ?? false) ? ($validated['ai_mode'] ?? null) : null,
+                'ai_language'     => ($validated['ai_assisted'] ?? false) ? ($validated['ai_language'] ?? null) : null,
                 'status'          => $newStatus,
+                'signed_at'       => $newStatus === 'signed' ? now() : null,
+                'signed_outside_window' => $newStatus === 'signed' && $appointment->isPastSoapDeadline(),
             ]
         );
 
         $message = $newStatus === 'signed'
-            ? 'Historia clínica firmada y cerrada oficialmente.'
-            : 'Borrador guardado correctamente. Puedes completarlo hasta 3 horas después de iniciar la cita.';
+            ? ($history->signed_outside_window
+                ? 'Historia clínica firmada y cerrada. Quedó registrada como firmada fuera de la ventana de 3 horas.'
+                : 'Historia clínica firmada y cerrada oficialmente.')
+            : 'Borrador guardado correctamente. Puedes completarlo y firmarlo cuando quieras; si firmas pasadas las 3 horas quedará marcada como firmada fuera de la ventana.';
+
+        // Aviso suave (no bloquea): el código CIE-10 escrito o sugerido por la IA debe existir en el catálogo vigente.
+        if (filled($history->cie10_code) && ! \App\Support\ClinicalNotes\Cie10Resolver::resolve($history->cie10_code)) {
+            $message .= ' Aviso: el código CIE-10 «' . $history->cie10_code . '» no está en el catálogo vigente; revísalo.';
+        }
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -181,48 +197,87 @@ class AppointmentClinicalController extends Controller
     }
 
     /**
+     * Formula un medicamento al paciente desde la cita. Queda marcado con el médico y la cita.
+     * Única puerta para que un médico registre medicamentos (la ficha del paciente ya no escribe).
+     */
+    public function storeMedication(Request $request, Appointment $appointment): RedirectResponse
+    {
+        $this->authorizeDoctorOwnership($appointment);
+
+        $validated = $request->validate([
+            'med_name'      => ['required', 'string', 'max:150'],
+            'med_dosage'    => ['nullable', 'string', 'max:100'],
+            'med_frequency' => ['nullable', 'string', 'max:100'],
+            'med_notes'     => ['nullable', 'string', 'max:500'],
+        ], [
+            'med_name.required' => 'Escribe el nombre del medicamento.',
+        ]);
+
+        $clean = static function (?string $value): ?string {
+            $value = trim(strip_tags((string) $value));
+
+            return $value === '' ? null : $value;
+        };
+
+        $name = $clean($validated['med_name']);
+        if ($name === null) {
+            return back()->withInput()->with('error', 'Escribe el nombre del medicamento.');
+        }
+
+        $identity = [
+            'patient_id'     => $appointment->patient_id,
+            'appointment_id' => $appointment->id,
+            'doctor_id'      => $appointment->doctor_id,
+            'name'           => $name,
+            'dosage'         => $clean($validated['med_dosage'] ?? null),
+            'frequency'      => $clean($validated['med_frequency'] ?? null),
+        ];
+
+        // Un doble clic no duplica la fórmula.
+        if (PatientMedication::where($identity)->exists()) {
+            return back()->with('success', 'Ese medicamento ya estaba formulado en esta cita.');
+        }
+
+        PatientMedication::create($identity + [
+            'notes'  => $clean($validated['med_notes'] ?? null),
+            'active' => true,
+        ]);
+
+        return back()->with('success', 'Medicamento formulado y registrado en la historia del paciente.');
+    }
+
+    /**
      * Agrega una nota extemporánea o aclaratoria individual (máximo 3 por cita).
      */
     public function storeExtemporaneousNote(Request $request, Appointment $appointment): RedirectResponse
     {
         $this->authorizeDoctorOwnership($appointment);
 
-        if (!$appointment->isExtemporaneousMode()) {
-            return back()->with('error', 'Aún estás dentro del tiempo habilitado para diligenciar el formulario SOAP principal.');
+        $history = PatientHistory::where('appointment_id', $appointment->id)->first();
+
+        // Las notas aclaratorias se agregan solo a una historia ya firmada. Si no está firmada, se escribe y se firma la historia (aunque sea tarde).
+        if (!$history?->isClosed()) {
+            return back()->with('error', 'Primero firma la historia clínica de la cita. Las notas aclaratorias se agregan solo a una historia ya firmada.');
         }
 
         $validated = $request->validate([
             'content' => ['required', 'string', 'min:5', 'max:4000'],
         ]);
 
-        DB::transaction(function () use ($appointment, $validated) {
-            // Si el doctor nunca alcanzó a abrir la historia en las primeras 3 horas, la creamos cerrada
-            $history = PatientHistory::firstOrCreate(
-                ['appointment_id' => $appointment->id],
-                [
-                    'patient_id'      => $appointment->patient_id,
-                    'doctor_id'       => $appointment->doctor_id,
-                    'entry_type'      => 'consultation',
-                    'status'          => 'amended',
-                    'soap_subjective' => 'Atención documentada mediante nota extemporánea posterior al cierre de la ventana principal.',
-                ]
-            );
-
+        DB::transaction(function () use ($appointment, $history, $validated) {
             // Verificamos el límite estricto de 3 notas individuales
             if ($history->notes()->count() >= PatientHistoryNote::MAX_NOTES_PER_HISTORY) {
                 abort(422, 'Has alcanzado el límite máximo de 3 notas extemporáneas para esta cita.');
             }
 
-            $noteType = $history->status === 'signed' ? 'amendment' : 'extemporaneous';
-
             PatientHistoryNote::create([
                 'patient_history_id' => $history->id,
                 'doctor_id'          => $appointment->doctor_id,
                 'content'            => trim($validated['content']),
-                'note_type'          => $noteType,
+                'note_type'          => 'amendment',
             ]);
 
-            // Si estaba firmada, marcamos que ahora cuenta con notas aclaratorias
+            // Ahora cuenta con notas aclaratorias
             if ($history->status === 'signed') {
                 $history->update(['status' => 'amended']);
             }

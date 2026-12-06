@@ -152,6 +152,31 @@
     </url>
     @endforeach
 
+    {{-- Publicaciones de médicos --}}
+    @php($publicationPages = $publicationPages ?? ['publications' => [], 'authors' => []])
+    <url>
+        <loc>https://opendoctor.online/publications</loc>
+        <lastmod>{{ now()->toIso8601String() }}</lastmod>
+        <changefreq>daily</changefreq>
+        <priority>0.7</priority>
+    </url>
+    @foreach($publicationPages['publications'] as $publication)
+    <url>
+        <loc>https://opendoctor.online/publications/{{ $publication->slug }}</loc>
+        <lastmod>{{ ($publication->content_updated_at ?? $publication->published_at ?? $publication->updated_at)->toIso8601String() }}</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    @endforeach
+    @foreach($publicationPages['authors'] as $author)
+    <url>
+        <loc>https://opendoctor.online/publications/author/{{ $author->slug }}</loc>
+        <lastmod>{{ $author->updated_at->toIso8601String() }}</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.5</priority>
+    </url>
+    @endforeach
+
     {{-- Especialidades médicas --}}
     @foreach($specialties as $specialty)
     <url>

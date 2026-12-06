@@ -486,33 +486,20 @@ class Appointment extends Model
     }
 
     /**
-     * Determina si el médico aún está dentro de la ventana de 3 horas para llenar o editar el borrador SOAP.
+     * ¿El médico puede escribir y firmar la historia de esta cita? Sí, desde la hora de inicio y mientras
+     * la historia no esté firmada, sin importar si ya pasaron las 3 horas.
      */
-    public function isWithinSoapWindow(): bool
+    public function isHistoryOpen(): bool
     {
-        if (!$this->canAccessClinicalRecord()) {
-            return false;
-        }
-
-        $now = Carbon::now(config('app.timezone', 'America/Bogota'));
-        $isNotSigned = $this->patientHistory?->status !== 'signed';
-
-        return $now->lessThanOrEqualTo($this->soap_deadline) && $isNotSigned;
+        return $this->canAccessClinicalRecord() && !$this->patientHistory?->isClosed();
     }
 
     /**
-     * Determina si ya pasaron las 3 horas (o la historia ya está firmada),
-     * habilitando únicamente el modo de notas extemporáneas (máximo 3).
+     * ¿Ya pasaron las 3 horas de la ventana para firmar? Solo el tiempo: no bloquea nada,
+     * sirve para marcar una firma tardía («firmada fuera de la ventana de 3 horas»).
      */
-    public function isExtemporaneousMode(): bool
+    public function isPastSoapDeadline(): bool
     {
-        if (!$this->canAccessClinicalRecord()) {
-            return false;
-        }
-
-        $now = Carbon::now(config('app.timezone', 'America/Bogota'));
-        $isSigned = $this->patientHistory?->status === 'signed';
-
-        return $now->greaterThan($this->soap_deadline) || $isSigned;
+        return Carbon::now(config('app.timezone', 'America/Bogota'))->greaterThan($this->soap_deadline);
     }
 }

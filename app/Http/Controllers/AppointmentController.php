@@ -14,7 +14,7 @@ use App\Models\User;
 use App\Models\DoctorPayout;
 use App\Models\PromoCode;
 use App\Models\PatientHistory;
-use App\Services\ZoomService;
+
 use App\Services\Wompi\WompiService;
 use App\Services\Twilio\WhatsAppTemplateService;
 use App\Services\Payments\AppointmentCheckout;
@@ -55,16 +55,15 @@ class AppointmentController extends Controller
 {
     use \App\Traits\SendsReminderSms;
 
-    protected ZoomService $zoomService;
+    
     protected $whatsapp;
     protected WompiService $wompi;
 
     public function __construct(
-        ZoomService $zoomService, 
         WhatsAppTemplateService $whatsapp, 
         WompiService $wompi
     ) {
-        $this->zoomService = $zoomService;
+        
         $this->whatsapp = $whatsapp;
         $this->wompi = $wompi;
     }
@@ -604,14 +603,14 @@ class AppointmentController extends Controller
         return redirect()->route('search')->with('info', $info);
     }
     
-    public function joinRoom(Appointment $appointment, ZoomService $zoomService, RoomSessionGuard $roomSessions)
+    public function joinRoom(Appointment $appointment, \App\Services\Video\VideoRoomService $rooms, RoomSessionGuard $roomSessions)
     {
         $user = auth()->user();
         $this->authorizeRoomAccess($appointment, $user);
 
-        // Sin reunión de Zoom: intentamos crearla al vuelo (si la cita lo permite) en vez de expulsar al usuario
+        // Sin sala: se intenta crear al vuelo (si la cita lo permite) en vez de expulsar al usuario
         if (!$appointment->zoom_meeting_id) {
-            $reason = $this->tryRecoverZoomMeeting($appointment);
+            $reason = $rooms->recover($appointment);
             $appointment->refresh();
 
             if (!$appointment->zoom_meeting_id) {
@@ -620,48 +619,24 @@ class AppointmentController extends Controller
         }
 
         try {
-            $meetingId = (string) $appointment->zoom_meeting_id;
+            // Lo propio de cada proveedor (token, firma, etc.) lo arma el servicio; la página de la sala es la misma
+            $entry = $rooms->entry($appointment, $user);
 
-            // Host (role 1) solo para el doctor dueño de la cita.
-            // appointments.doctor_id referencia doctors.id (NO users.id).
-            $isHost = ($user->role === 'doctor' || $user->hasRole('doctor'))
-                && $user->doctor
-                && (int) $user->doctor->id === (int) $appointment->doctor_id;
-            $role = $isHost ? 1 : 0;
-
-            $password = $this->resolveMeetingPassword($appointment, $zoomService);
-
-            // El ZAK solo se entrega al anfitrión: es lo que permite INICIAR la reunión desde el SDK.
-            $zak = null;
-            if ($isHost) {
-                $zak = $zoomService->getHostZak();
-
-                if (!$zak) {
-                    Log::error("joinRoom: no se pudo obtener el ZAK del host (Cita ID {$appointment->id}). Revisa el scope user:read:token:admin de la app Server-to-Server.");
-                }
-            }
-
-            $signature = $zoomService->generateSdkSignature($meetingId, $role);
-
-            // Cargamos la historia clínica de esta cita si ya existe (ej. iniciada desde Mis Citas)
+            // Historia clínica de esta cita si ya existe (ej. iniciada desde Mis Citas)
             $existingHistory = PatientHistory::where('appointment_id', $appointment->id)->first();
 
-            return view('appointments.room', [
+            return view('appointments.room', array_merge($entry, [
                 'appointment'      => $appointment,
                 'existingHistory'  => $existingHistory,
-                'meetingId'        => $meetingId,
-                'password'         => $password,
-                'signature'        => $signature,
-                'sdkKey'           => $zoomService->getSdkClientId(),
-                'zak'              => $zak,
-                'userRole'         => $role,
-                'zoomStarted'      => $appointment->zoom_started,                
                 'roomSessionToken' => $roomSessions->claim($appointment->id, $user->id),
-            ]);
+            ]));
 
         } catch (\Exception $e) {
             Log::error("Error en joinRoom (Cita ID {$appointment->id}): " . $e->getMessage());
-            return $this->roomUnavailableView($appointment, 'config');
+            // zoom-limpio: las reuniones clásicas ya no tienen proveedor; si la cita ya terminó se dice eso, no «error»
+            $finalStatus = $appointment->status instanceof \BackedEnum ? $appointment->status->value : (string) $appointment->status;
+
+            return $this->roomUnavailableView($appointment, in_array($finalStatus, ['completed', 'cancelled'], true) ? $finalStatus : 'config');
         }
     }
 
@@ -722,103 +697,6 @@ class AppointmentController extends Controller
     }
 
     /**
-     * Intenta crear la reunión de Zoom de una cita que llegó a la sala sin ella.
-     * Devuelve un código de motivo: recovered | unpaid | cancelled | completed | expired | not_virtual | throttled | failed
-     */
-    private function tryRecoverZoomMeeting(Appointment $appointment): string
-    {
-        $enumValue = fn ($v) => $v instanceof \BackedEnum ? $v->value : (string) $v;
-
-        $status = $enumValue($appointment->status);
-        if ($status === AppointmentStatus::CANCELLED->value) return 'cancelled';
-        if ($status === AppointmentStatus::COMPLETED->value) return 'completed';
-
-        $appointment->loadMissing(['service', 'address']);
-        $isVirtual = ($appointment->service?->type === 'virtual') || ($appointment->address?->type === 'virtual');
-        if (!$isVirtual) return 'not_virtual';
-
-        if ($enumValue($appointment->payment_status) !== PaymentStatus::PAID->value) return 'unpaid';
-
-        $tz       = config('app.timezone', 'America/Bogota');
-        $startsAt = Carbon::parse($appointment->date->format('Y-m-d') . ' ' . $appointment->start_time, $tz);
-        $endsAt   = $startsAt->copy()->addMinutes((int) $appointment->duration);
-        if (now($tz)->greaterThan($endsAt)) return 'expired';
-
-        // Enfriamiento: si falló hace menos de 60 s, no volvemos a golpear la API de Zoom
-        $cooldownKey = "zoom_recover_cooldown_{$appointment->id}";
-        if (Cache::has($cooldownKey)) return 'throttled';
-
-        try {
-            $created = DB::transaction(function () use ($appointment, $startsAt, $tz) {
-                $fresh = $appointment->newQuery()->lockForUpdate()->find($appointment->id);
-
-                // Otra petición (doctor/paciente) pudo crearla mientras tanto
-                if ($fresh->zoom_meeting_id) return true;
-
-                // Si el horario ya empezó, Zoom necesita un start_time vigente
-                $start = $startsAt->isPast() ? now($tz)->addMinute() : $startsAt;
-
-                $zoomMeeting = $this->zoomService->createMeeting(
-                    "Telemedicina_Ref: {$fresh->reference}",
-                    $start->toIso8601String(),
-                    (int) $fresh->duration
-                );
-
-                if (!$zoomMeeting) return false;
-
-                $this->persistZoomMeeting($fresh, $zoomMeeting);
-                DB::table('zoom_creation_failures')->where('appointment_id', $fresh->id)->delete();
-
-                return true;
-            });
-
-            if ($created) {
-                Log::info("joinRoom: reunión de Zoom recuperada al vuelo (Cita ID {$appointment->id}).");
-                return 'recovered';
-            }
-
-            $this->registerRecoveryFailure($appointment, 'ZoomService no devolvió datos de la reunión.');
-        } catch (Throwable $e) {
-            Log::error("joinRoom: no se pudo recuperar la reunión de Zoom (Cita ID {$appointment->id}): " . $e->getMessage());
-            $this->registerRecoveryFailure($appointment, $e->getMessage());
-        }
-
-        Cache::put($cooldownKey, true, 60);
-
-        return 'failed';
-    }
-
-    /**
-     * Deja constancia en la tabla de contingencia para el seguimiento manual / dashboards.
-     */
-    private function registerRecoveryFailure(Appointment $appointment, string $message): void
-    {
-        try {
-            $row = DB::table('zoom_creation_failures')->where('appointment_id', $appointment->id);
-
-            if ($row->exists()) {
-                $row->update([
-                    'attempts'   => DB::raw('COALESCE(attempts, 0) + 1'),
-                    'status'     => 'failed',
-                    'last_error' => substr($message, 0, 500),
-                    'updated_at' => now(),
-                ]);
-            } else {
-                DB::table('zoom_creation_failures')->insert([
-                    'appointment_id' => $appointment->id,
-                    'attempts'       => 1,
-                    'status'         => 'failed',
-                    'last_error'     => substr($message, 0, 500),
-                    'created_at'     => now(),
-                    'updated_at'     => now(),
-                ]);
-            }
-        } catch (Throwable $e) {
-            Log::error('No se pudo registrar el fallo de recuperación de Zoom: ' . $e->getMessage());
-        }
-    }
-
-    /**
      * Mantiene al usuario en la URL de la sala con un mensaje claro en lugar de redirigirlo al dashboard.
      */
     private function roomUnavailableView(Appointment $appointment, string $reason)
@@ -839,46 +717,6 @@ class AppointmentController extends Controller
         ]);
     }
 
-    /**
-     * Devuelve la password de la reunión de Zoom (el modelo Appointment la descifra al leerla).
-     * Si la cita es anterior al guardado de la password (columna NULL), la recupera desde Zoom y la persiste.
-     */
-    private function resolveMeetingPassword(Appointment $appointment, ZoomService $zoomService): string
-    {
-        $stored = $appointment->meeting_link_password;
-
-        if (!empty($stored)) {
-            return (string) $stored;
-        }
-
-        $meeting  = $zoomService->getMeeting($appointment->zoom_meeting_id);
-        $password = (string) ($meeting['password'] ?? '');
-
-        if ($password !== '') {
-            // Quietly: es una reparación al leer, no debe disparar el AppointmentObserver
-            $appointment->updateQuietly(['meeting_link_password' => $password]);
-        } else {
-            Log::warning("Cita ID {$appointment->id}: la reunión de Zoom no devolvió password (se unirá con password vacía).");
-        }
-
-        return $password;
-    }
-
-    /**
-     * Guarda en la cita los datos de la reunión creada por ZoomService::createMeeting().
-     * Claves del servicio: meeting_id, password, url_partner (start_url), url_patient (join_url).
-     * El modelo Appointment cifra meeting_link, zoom_start_url y meeting_link_password.
-     */
-    private function persistZoomMeeting(Appointment $appointment, array $zoomMeeting): void
-    {
-        $appointment->update([
-            'zoom_meeting_id'       => $zoomMeeting['meeting_id'],
-            'meeting_link'          => $zoomMeeting['url_patient'],
-            'zoom_start_url'        => $zoomMeeting['url_partner'],
-            'meeting_link_password' => ($zoomMeeting['password'] ?? '') ?: null,
-        ]);
-    }
-
     public function startZoom(Appointment $appointment)
     {
         $this->authorizeStaffOfAppointment($appointment);
@@ -896,22 +734,21 @@ class AppointmentController extends Controller
         return response()->json(['success' => true]);
     }
 
-    public function forceEndMeeting(Appointment $appointment)
+    public function forceEndMeeting(Appointment $appointment, \App\Services\Video\VideoRoomService $rooms)
     {
         $this->authorizeEndMeeting($appointment);
 
         if (!$appointment->zoom_meeting_id) {
-            return response()->json(['status' => 'ignored', 'message' => 'La cita no posee una sala de Zoom activa.'], 400);
+            return response()->json(['status' => 'ignored', 'message' => 'La cita no posee una sala de videollamada activa.'], 400);
         }
 
         try {
-            $success = $this->zoomService->endMeeting($appointment->zoom_meeting_id);
-            if ($success) {
-                return response()->json(['status' => 'success', 'message' => 'La reunión de Zoom ha sido finalizada con éxito.'], 200);
+            if ($rooms->end($appointment)) {
+                return response()->json(['status' => 'success', 'message' => 'La videollamada ha sido finalizada con éxito.'], 200);
             }
-            return response()->json(['status' => 'error', 'message' => 'Zoom no pudo procesar la orden de cierre.'], 500);
+            return response()->json(['status' => 'error', 'message' => 'No se pudo procesar la orden de cierre.'], 500);
         } catch (\Exception $e) {
-            Log::error("Error forzando cierre de Zoom para cita {$appointment->id}: " . $e->getMessage());
+            Log::error("Error forzando cierre de la sala de la cita {$appointment->id}: " . $e->getMessage());
             return response()->json(['status' => 'error', 'message' => 'Ocurrió un fallo en el servidor.'], 500);
         }
     }

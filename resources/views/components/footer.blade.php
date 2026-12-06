@@ -57,6 +57,7 @@
                     <li><a href="{{ route('medical-analysis.index') }}">Exámenes Médicos IA</a></li>
                     <li><a href="{{ route('skin-analysis.index') }}">Analisis de Piel IA</a></li>
                     <li><a href="{{ route('doctors.landing') }}">Doctores cerca de mí</a></li>
+                    <li><a href="{{ \Illuminate\Support\Facades\Route::has('publications.index') ? route('publications.index') : url('/publications') }}">Publicaciones de médicos</a></li>
                     <li><a href="{{ route('ai-chat.landing') }}">Chat de Salud IA<span class="od-footer-new">Nuevo</span></a></li>
                     <li><a href="{{ route('plans.index') }}">Planes</a></li>
                     @php($odEcoPdf = 'OpenDoctorOnline_Ecosistema-de-Salud-Digital-y-Médico-IA.pdf')

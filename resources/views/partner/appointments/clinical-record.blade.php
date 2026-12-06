@@ -53,13 +53,22 @@ $breadcrumbs = [
             </div>
 
             <div class="flex flex-col items-start md:items-end gap-2">
-                @if($isWithinSoapWindow)
+                @if($history?->isClosed())
+                    <span class="px-3 py-1 rounded-full text-xs font-black bg-blue-50 text-blue-800 border border-blue-200">
+                        ✍️ Historia firmada{{ $history->signed_at ? ' el ' . $history->signed_at->format('d/m/Y g:i A') : '' }} • Notas aclaratorias ({{ $notesCount }}/{{ $maxNotes }})
+                    </span>
+                    @if($history->signed_outside_window)
+                        <span class="px-3 py-1 rounded-full text-xs font-black bg-amber-50 text-amber-800 border border-amber-200">
+                            ⏱ Firmada fuera de la ventana de 3 horas
+                        </span>
+                    @endif
+                @elseif($isHistoryOpen && $pastDeadline)
+                    <span class="px-3 py-1 rounded-full text-xs font-black bg-amber-50 text-amber-800 border border-amber-200">
+                        ⏱ Pasaron las 3 horas • Aún puedes firmar; quedará marcada como firmada fuera de la ventana
+                    </span>
+                @elseif($isHistoryOpen)
                     <span class="px-3 py-1 rounded-full text-xs font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
                         🟢 Ventana SOAP activa hasta {{ $appointment->soap_deadline->format('g:i A') }}
-                    </span>
-                @else
-                    <span class="px-3 py-1 rounded-full text-xs font-black bg-amber-50 text-amber-800 border border-amber-200">
-                        🔒 Ventana SOAP cerrada • Modo Notas Extemporáneas ({{ $notesCount }}/{{ $maxNotes }})
                     </span>
                 @endif
 
@@ -105,15 +114,40 @@ $breadcrumbs = [
 
                 <!-- Medicamentos Actuales -->
                 <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-2.5">
-                    <h3 class="text-xs font-black uppercase tracking-wider text-slate-700">💊 Medicamentos Reportados</h3>
+                    <h3 class="text-xs font-black uppercase tracking-wider text-slate-700">💊 Medicamentos</h3>
                     @forelse($appointment->patient->medications as $med)
                         <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
                             <p class="font-bold text-slate-900">{{ $med->name }}</p>
                             <p class="text-slate-500">{{ $med->dosage }} {{ $med->frequency ? '• ' . $med->frequency : '' }}</p>
+                            @if($med->doctor_id)
+                                <p class="mt-0.5 text-[11px] font-semibold text-indigo-700">Formulado por {{ $med->prescriberName() ? 'Dr(a). ' . $med->prescriberName() : 'su médico' }} · {{ $med->created_at?->format('d/m/Y') }}</p>
+                            @else
+                                <p class="mt-0.5 text-[11px] text-slate-400">Reportado por el paciente</p>
+                            @endif
                         </div>
                     @empty
-                        <p class="text-xs text-slate-500">Sin medicamentos reportados.</p>
+                        <p class="text-xs text-slate-500">Sin medicamentos registrados.</p>
                     @endforelse
+
+                    <details class="mt-2 rounded-xl border border-slate-200 bg-slate-50" @if($errors->has('med_name') || $errors->has('med_dosage') || $errors->has('med_frequency') || $errors->has('med_notes')) open @endif>
+                        <summary class="cursor-pointer px-3 py-2 text-xs font-bold text-indigo-700">➕ Formular medicamento</summary>
+                        <form method="POST" action="{{ route('partner.appointments.clinical-record.medications.store', $appointment->id) }}" class="p-3 space-y-2">
+                            @csrf
+                            <div>
+                                <input type="text" name="med_name" value="{{ old('med_name') }}" maxlength="150" required placeholder="Medicamento (ej: Amoxicilina)"
+                                       class="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs">
+                                @error('med_name') <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                            </div>
+                            <input type="text" name="med_dosage" value="{{ old('med_dosage') }}" maxlength="100" placeholder="Dosis (ej: 500 mg)"
+                                   class="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs">
+                            <input type="text" name="med_frequency" value="{{ old('med_frequency') }}" maxlength="100" placeholder="Frecuencia (ej: cada 8 horas por 7 días)"
+                                   class="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs">
+                            <input type="text" name="med_notes" value="{{ old('med_notes') }}" maxlength="500" placeholder="Indicaciones (opcional)"
+                                   class="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs">
+                            <button type="submit" class="w-full rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700">Registrar medicamento</button>
+                            <p class="text-[11px] text-slate-400">Queda registrado a tu nombre y a esta cita.</p>
+                        </form>
+                    </details>
                 </div>
 
                 <!-- Cirugías y Antecedentes Familiares -->
@@ -158,15 +192,19 @@ $breadcrumbs = [
                 {{-- chatmed-c: asistente clínico IA del médico (solo dentro del horario de la cita) --}}
                 @include('partner.ai-assistant.panel', ['appointment' => $appointment])
 
-                @if($isWithinSoapWindow)
-                    <!-- MODO 1: FORMULARIO SOAP COMPLETO (DENTRO DE LAS 3 HORAS) -->
-                    <form action="{{ route('partner.appointments.clinical-record.soap.store', $appointment->id) }}" 
-                          method="POST" 
-                          class="w-full bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-                        @csrf
+                @if($isHistoryOpen)
+                    {{-- Escriba con IA: aquí solo en citas presenciales (la virtual lo tiene en la sala). Dónde y cuándo se activa lo decide el componente. --}}
+                <x-ai-scribe :appointment="$appointment" context="record" :card="true" />
+
+                <!-- MODO 1: FORMULARIO COMPLETO (historia sin firmar; si pasaron las 3 horas, la firma queda marcada como tardía) -->
+                    <form id="evolution-note-form" action="{{ route('partner.appointments.clinical-record.soap.store', $appointment->id) }}" method="POST" class="w-full bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6"
+                      x-data="{ iaAsistida: @js((bool) old('ai_assisted', $history?->ai_assisted ?? false)) }" @od-note-ai-filled.window="iaAsistida = true" @od-note-ai-discarded.window="iaAsistida = false">
+                    @csrf
+                    <input type="hidden" name="ai_assisted" :value="iaAsistida ? 1 : 0">
 
                         <div class="border-b border-slate-100 pb-4">
                             <h2 class="text-lg font-black text-slate-900">Evolución Clínica Oficial</h2>
+                        <span id="ai-assisted-badge" x-show="iaAsistida" x-cloak class="inline-block mt-1 text-xs font-bold text-blue-700 bg-blue-50 border border-blue-100 rounded-full px-2 py-0.5">Redactada con asistencia de IA — revísala antes de firmar</span>
                             <p class="text-xs text-slate-500 mt-0.5">
                                 Puedes guardar borradores mientras completas la atención. Una vez firmada, la historia clínica quedará bloqueada por normativa legal.
                             </p>

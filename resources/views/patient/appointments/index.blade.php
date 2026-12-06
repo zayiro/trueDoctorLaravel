@@ -460,7 +460,7 @@ $hasStatusFilter = filled(request('status'));
                                         @else bg-red-50 text-red-700 border-red-200 @endif">
                                         {{ $statusText }}
                                     </span>
-                                    @if(in_array($appointment->patientHistory?->status, ['signed', 'amended'], true))
+                                    @if($appointment->patientHistory?->isClosed())
                                         <button type="button"
                                                 @click="openNotesModal({{ $appointment->id }})"
                                                 class="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition">

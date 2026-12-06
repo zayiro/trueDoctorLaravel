@@ -16,7 +16,7 @@ class CheckAiCredits extends Command
 
     public function handle(): int
     {
-        foreach (['deepseek', 'anthropic', 'openai', 'twilio', 'deepgram'] as $provider) {
+        foreach (\App\Services\AI\AiRegistry::creditProviders() as $provider) {
             try {
                 $res = match ($provider) {
                     'deepseek' => $this->deepseek(),
@@ -24,6 +24,7 @@ class CheckAiCredits extends Command
                     'openai' => $this->openai(),
                     'twilio' => $this->twilio(),
                     'deepgram' => $this->deepgram(),
+                    default => ['error' => 'No hay método para consultar el saldo de este proveedor'],
                 };
             } catch (\Throwable $e) {
                 $res = ['error' => mb_substr($e->getMessage(), 0, 240)];

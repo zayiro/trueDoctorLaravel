@@ -229,6 +229,18 @@ class Doctor extends Model
             ->orderBy('order');
     }
 
+    /** Publicaciones del médico (cualquier estado). Lo público sale de Publication::public(). */
+    public function publications(): HasMany
+    {
+        return $this->hasMany(Publication::class);
+    }
+
+    /** Única definición de «médico visible al público»: cuenta aprobada y activa. */
+    public function scopePubliclyVisible($query)
+    {
+        return $query->where('active', true)->where('validation_status', 'approved');
+    }
+
     public function getCountryNameAttribute()
     {
         $countries = [

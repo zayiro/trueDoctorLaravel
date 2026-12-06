@@ -222,7 +222,7 @@ $breadcrumbs = [
                                     <span>Registro médico cerrado e inmutable</span>
                                     @if($history->ai_assisted)
                                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-200/70 text-slate-600 font-medium" title="Documentación estructurada con apoyo de herramienta clínica">
-                                            Asistido por IA clínica
+                                            Asistido por IA clínica{{ $history->aiDetail() ? ' · ' . $history->aiDetail() : '' }}
                                         </span>
                                     @endif
                                 </div>

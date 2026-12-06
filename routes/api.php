@@ -3,7 +3,6 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AppointmentController;
-use App\Http\Controllers\Api\ZoomWebhookController;
 use App\Http\Controllers\Api\WhatsAppWebhookController;
 
 Route::get('/user', function (Request $request) {
@@ -28,9 +27,8 @@ Route::middleware('api.rate.limit')->group(function () {
 // Ruta pública o protegida por token para la cancelación de citas externas
 //Route::put('/appointments/{id}/cancel', [AppointmentController::class, 'cancel'])->name('api.appointments.cancel');
 
-// Ruta oficial para recibir las notificaciones de la API de Zoom
-//Route::post('/webhooks/zoom', [ZoomWebhookController::class, 'handle'])->name('zoom.webhook');
-Route::any('/webhooks/zoom', [ZoomWebhookController::class, 'handle']);
+// zoom-limpio: los avisos de Zoom entran solo por /webhooks/video/{provider}
+Route::any('/webhooks/video/{provider}', [\App\Http\Controllers\Api\VideoWebhookController::class, 'handle']);
 Route::get('/appointments/{id}/status', [AppointmentController::class, 'getStatus']);
 
 Route::get('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify']);

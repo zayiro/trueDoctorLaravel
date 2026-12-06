@@ -1,5 +1,6 @@
 <?php
 
+// galeria-video
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,9 @@ class GalleryImage extends Model
         'galleryable_id',
         'galleryable_type',
         'path',
+        'type',
+        'mime',
+        'size',
         'caption',
         'order',
         'active',
@@ -23,6 +27,12 @@ class GalleryImage extends Model
     public function galleryable()
     {
         return $this->morphTo();
+    }
+
+    /** true si el archivo es un video (las filas anteriores a los videos son fotos). */
+    public function isVideo(): bool
+    {
+        return ($this->attributes['type'] ?? 'image') === 'video';
     }
 
     public function getUrlAttribute(): string

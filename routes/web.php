@@ -108,6 +108,12 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/rethus', [\App\Http\Controllers\AdminRethusController::class, 'index'])->name('administrator.rethus.index');
     Route::post('/rethus/{doctor:id}/verify', [\App\Http\Controllers\AdminRethusController::class, 'verify'])->name('administrator.rethus.verify');
     Route::post('/rethus/{doctor:id}/mismatch', [\App\Http\Controllers\AdminRethusController::class, 'mismatch'])->name('administrator.rethus.mismatch');
+
+    // Publicaciones de médicos: moderación (rutas con la dirección completa porque este grupo no tiene prefijo)
+    Route::get('/administrator/publications', [\App\Http\Controllers\AdminPublicationController::class, 'index'])->name('administrator.publications.index');
+    Route::get('/administrator/publications/{publication}', [\App\Http\Controllers\AdminPublicationController::class, 'show'])->whereNumber('publication')->name('administrator.publications.show');
+    Route::post('/administrator/publications/{publication}/approve', [\App\Http\Controllers\AdminPublicationController::class, 'approve'])->whereNumber('publication')->name('administrator.publications.approve');
+    Route::post('/administrator/publications/{publication}/reject', [\App\Http\Controllers\AdminPublicationController::class, 'reject'])->whereNumber('publication')->name('administrator.publications.reject');
     
     // Visualizador seguro de documentos
     Route::get('/document/view/{type}', [ValidationController::class, 'viewDocument'])->name('administrator.document.view');
@@ -183,6 +189,11 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post('/administrator/refunds/{refund}/mark-done', [AdminController::class, 'markRefundDone'])->name('administrator.refunds.mark-done');
     Route::delete('/administrator/users/{user}/delete', [UserManagementController::class, 'destroy'])->name('administrator.users.destroy');
 
+    // planes-admin: editar planes (precios, cupos, publicaciones, funciones)
+    Route::get('/administrator/plans', [\App\Http\Controllers\Admin\PlanAdminController::class, 'index'])->name('administrator.plans.index');
+    Route::get('/administrator/plans/{plan}/edit', [\App\Http\Controllers\Admin\PlanAdminController::class, 'edit'])->whereNumber('plan')->name('administrator.plans.edit');
+    Route::put('/administrator/plans/{plan}', [\App\Http\Controllers\Admin\PlanAdminController::class, 'update'])->whereNumber('plan')->middleware('throttle:30,1')->name('administrator.plans.update');
+
     Route::resource('administrator/promo-codes', PromoCodeController::class)
     ->names([
         'index'   => 'administrator.promo-codes.index',
@@ -199,6 +210,16 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 Route::middleware(['auth', 'role:doctor'])->group(function () {    
     Route::get('/partner/settings', [DoctorSettingController::class, 'edit'])->name('partner.settings.edit');
     Route::put('/partner/settings', [DoctorSettingController::class, 'update'])->name('partner.settings.update');
+
+    // Publicaciones del médico
+    Route::get('/partner/publications', [\App\Http\Controllers\PartnerPublicationController::class, 'index'])->name('partner.publications.index');
+    Route::get('/partner/publications/create', [\App\Http\Controllers\PartnerPublicationController::class, 'create'])->name('partner.publications.create');
+    Route::post('/partner/publications', [\App\Http\Controllers\PartnerPublicationController::class, 'store'])->middleware('throttle:20,1')->name('partner.publications.store');
+    Route::get('/partner/publications/{publication}/edit', [\App\Http\Controllers\PartnerPublicationController::class, 'edit'])->name('partner.publications.edit');
+    Route::put('/partner/publications/{publication}', [\App\Http\Controllers\PartnerPublicationController::class, 'update'])->middleware('throttle:20,1')->name('partner.publications.update');
+    Route::patch('/partner/publications/{publication}/hide', [\App\Http\Controllers\PartnerPublicationController::class, 'hide'])->name('partner.publications.hide');
+    Route::patch('/partner/publications/{publication}/unhide', [\App\Http\Controllers\PartnerPublicationController::class, 'unhide'])->name('partner.publications.unhide');
+    Route::delete('/partner/publications/{publication}', [\App\Http\Controllers\PartnerPublicationController::class, 'destroy'])->name('partner.publications.destroy');
 
     // Mis liquidaciones (médico)
     Route::get('/partner/payouts', [\App\Http\Controllers\PartnerPayoutController::class, 'index'])->name('partner.payouts.index');
@@ -256,8 +277,6 @@ Route::middleware(['auth', 'role:doctor'])->group(function () {
     //vista detallada del paciente
     Route::get('partner/patients/{id}/{reference?}', [PartnerPatientController::class, 'show'])->name('partner.patients.show');
 
-    //guardar nota de evolución (+ medicamento opcional)
-    Route::post('partner/patients/{id}/history', [PartnerPatientController::class, 'storeHistory'])->name('partner.patients.store-history');
     //AI Scribe: subir audio de la consulta para transcribir y estructurar
     Route::post('partner/patients/{id}/consultation-audio', [PartnerPatientController::class, 'uploadConsultationAudio'])->name('partner.patients.consultation-audio.upload');
     //AI Scribe: consultar estado del procesamiento (polling)
@@ -481,6 +500,8 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/', [AppointmentClinicalController::class, 'show'])->name('show');
             Route::post('/soap', [AppointmentClinicalController::class, 'storeSoap'])->name('soap.store');
             Route::post('/notes', [AppointmentClinicalController::class, 'storeExtemporaneousNote'])->name('notes.store');
+            // Formular medicamentos al paciente (queda marcado con el médico y la cita)
+            Route::post('/medications', [AppointmentClinicalController::class, 'storeMedication'])->middleware('throttle:30,1')->name('medications.store');
             // Certificados electrónicos (constancia de asistencia y certificado médico) emitidos por el doctor
             Route::post('/certificates', [\App\Http\Controllers\PartnerCertificateController::class, 'store'])->middleware('throttle:10,1')->name('certificates.store');
             // Incapacidad médica (reglas de fondo en CertificateIssuer + IncapacityRules)
@@ -516,6 +537,11 @@ Route::get('/privacy', [ContactController::class, 'showPrivacy'])->name('privacy
 Route::post('/terms/accept', [\App\Http\Controllers\TermsAcceptanceController::class, 'store'])->middleware(['auth', 'throttle:10,1'])->name('terms.accept'); // consentimientos-base
 Route::get('/tratamiento-de-datos', [ContactController::class, 'showPrivacy'])->name('data-policy.show');
 Route::get('/mapa-del-sitio', [\App\Http\Controllers\SiteMapController::class, 'show'])->name('site-map.show');
+
+// Publicaciones de médicos (páginas públicas)
+Route::get('/publications', [\App\Http\Controllers\PublicPublicationController::class, 'index'])->name('publications.index');
+Route::get('/publications/author/{slug}', [\App\Http\Controllers\PublicPublicationController::class, 'author'])->where('slug', '[a-z0-9\-]+')->name('publications.author');
+Route::get('/publications/{slug}', [\App\Http\Controllers\PublicPublicationController::class, 'show'])->where('slug', '[a-z0-9\-]+')->name('publications.show');
 Route::get('/support', [ContactController::class, 'showSupport'])->name('support.show');
 Route::get('/about', [ContactController::class, 'showAbout'])->name('about.show');
 

@@ -1,6 +1,8 @@
 @props([
     'value' => '',
     'disabledExpr' => 'false',
+    'codeOnly' => false,
+    'submitOnEnter' => true,
     'placeholder' => 'Buscar por código (ej: J00) o diagnóstico (ej: migraña)...',
     'inputClass' => 'w-full rounded-xl border-slate-200 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:ring-indigo-500',
 ])
@@ -10,42 +12,58 @@
         results: [],
         open: false,
         loading: false,
+        msg: '',
+        picked: '',
         selectedIndex: -1,
         async search() {
             const term = this.query.trim();
             if (term.length < 2) {
+                this.msg = '';
                 this.results = [];
                 this.open = false;
                 return;
             }
 
             this.loading = true;
+            this.msg = '';
             try {
-                const response = await fetch(`{{ route('cie10.search') }}?q=${encodeURIComponent(term)}`, {
+                const response = await fetch(`{{ route('cie10.search', [], false) }}?q=${encodeURIComponent(term)}`, {
+                    credentials: 'same-origin',
                     headers: {
                         'Accept': 'application/json',
                         'X-Requested-With': 'XMLHttpRequest'
                     }
                 });
                 if (response.ok) {
-                    this.results = await response.json();
+                    const data = await response.json();
+                    this.results = Array.isArray(data) ? data : [];
                     this.open = this.results.length > 0;
                     this.selectedIndex = -1;
+                    if (this.results.length === 0) { this.msg = 'Sin coincidencias en el catálogo. Puedes escribir el código directamente.'; }
+                } else {
+                    console.error('CIE-10: respuesta', response.status);
+                    this.results = []; this.open = false;
+                    this.msg = 'No se pudo consultar el catálogo. Puedes escribir el código directamente.';
                 }
             } catch (e) {
                 console.error('Error buscando CIE-10:', e);
+                this.results = []; this.open = false;
+                this.msg = 'No se pudo consultar el catálogo. Puedes escribir el código directamente.';
             } finally {
                 this.loading = false;
             }
         },
         selectItem(item) {
-            this.query = item.full_label;
+            this.query = {{ $codeOnly ? 'item.code' : 'item.full_label' }};
+            this.picked = item.description || '';
             this.open = false;
             this.results = [];
             this.selectedIndex = -1;
+            $dispatch('cie10-picked', item);
         },
         clearInput() {
             this.query = '';
+            this.picked = '';
             this.results = [];
             this.open = false;
             this.$refs.cieInput.focus();
@@ -64,7 +82,7 @@
             }
         }
     }"
-    @click.away="open = false"
+    @click.outside="open = false; msg = ''"
     class="relative w-full">
 
     <div class="relative flex items-center">
@@ -74,11 +92,12 @@
                name="cie10_code"
                x-model="query"
                :disabled="{{ $disabledExpr }}"
+               @input="picked = ''"
                @input.debounce.300ms="search()"
                @focus="if (results.length > 0) open = true"
                @keydown.arrow-down.prevent="moveDown()"
                @keydown.arrow-up.prevent="moveUp()"
-               @keydown.enter.prevent="if (open && selectedIndex >= 0) { chooseHighlighted(); } else { $el.form?.requestSubmit(); }"
+               @keydown.enter.prevent="if (open && selectedIndex >= 0) { chooseHighlighted(); } else { {{ $submitOnEnter ? '$el.form?.requestSubmit();' : '' }} }"
                @keydown.escape="open = false"
                autocomplete="off"
                placeholder="{{ $placeholder }}"
@@ -103,11 +122,16 @@
         </button>
     </div>
 
+    @if ($codeOnly)
+    <p x-show="picked && query" x-cloak x-text="picked" class="mt-1 text-xs text-slate-500"></p>
+    @endif
+
     <!-- Lista desplegable de coincidencias CIE-10 -->
-    <div x-show="open"
+    <div x-show="open || msg"
          x-transition
          x-cloak
          class="absolute z-50 mt-1.5 w-full max-h-60 overflow-y-auto bg-white rounded-xl shadow-xl border border-slate-200 divide-y divide-slate-100 text-left">
+        <div x-show="msg" x-text="msg" class="px-3.5 py-2.5 text-xs font-medium text-slate-500"></div>
         <template x-for="(item, index) in results" :key="item.id">
             <button type="button"
                     @click="selectItem(item)"

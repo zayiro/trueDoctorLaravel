@@ -30,7 +30,7 @@ class DoctorObserver
         try {
             DB::transaction(function () use ($doctor) {
                 // 1. Buscar el plan gratuito por defecto
-                $defaultPlan = Plan::where('slug', 'free')->first();
+                $defaultPlan = Plan::where('slug', 'esencial')->first();
                 $planId = $defaultPlan?->id ?? 1;
 
                 // 2. 🔒 VALIDACIÓN: Evitar duplicados de DoctorSetting

@@ -65,7 +65,7 @@
                         <div class="text-center mb-10">
                             <h2 class="text-2xl font-bold text-gray-900 mb-3">Planes para Doctores</h2>
                             <p class="text-lg text-gray-600">Válido para los <strong class="text-emerald-500">primeros 50 doctores</strong></p>
-                            <p class="text-lg text-gray-600">Planes diseñados para profesionales de la salud independientes</p>
+                            <p class="text-lg text-gray-600">Con OpenDoctorOnline tu práctica clínica se volverá mucho más sencilla.</p>
                         </div>
 
                         <div class="pl-grid {{ $docPlans->count() >= 3 ? 'pl-grid-3' : 'pl-grid-2' }}">
@@ -122,11 +122,27 @@
                                             <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                             <span>Agenda en tiempo real</span>
                                         </li>
+                                        {{-- galeria-video: tope de archivos de la galería según el plan --}}
+                                        <li class="flex items-center gap-3 text-gray-700">
+                                            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                            <span>Galería de <strong>fotos y videos</strong> en tu perfil público: hasta <strong>{{ rescue(fn () => \App\Support\GalleryLimits::planFiles($plan), (float) $plan->price > 0 ? 20 : 5) }}</strong> archivos</span>
+                                        </li>
+                                        {{-- publicaciones-planes: tope de publicaciones al mes según el plan (sale de la tabla plans, no del código) --}}
+                                        @php
+                                            $pubMax    = rescue(fn () => \App\Support\PublicationLimits::maxPublications($plan), 0);
+                                            $pubVideos = rescue(fn () => \App\Support\PublicationLimits::maxVideos($plan), 0);
+                                        @endphp
+                                        @if ($pubMax > 0)
+                                        <li class="flex items-center gap-3 text-gray-700">
+                                            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                            <span><strong>Publicaciones</strong> en tu perfil para que te encuentren: hasta <strong>{{ $pubMax }}</strong> {{ $pubMax === 1 ? 'publicación' : 'publicaciones' }} al mes, @if ($pubVideos > 0)con fotos y hasta <strong>{{ $pubVideos }}</strong> {{ $pubVideos === 1 ? 'video' : 'videos' }}@else con fotos (sin video)@endif</span>
+                                        </li>
+                                        @endif
                                         {{-- chatmed-d: asistente clínico IA (solo se muestra si la función está encendida; el cupo sale del ajuste del admin) --}}
                                         @if (rescue(fn () => \App\Services\DoctorAi\DoctorAiSettings::enabled(), false))
                                         <li class="flex items-center gap-3 text-gray-700">
                                             <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                            <span><strong>Asistente clínico IA</strong> durante la consulta: hasta <strong>{{ rescue(fn () => \App\Services\DoctorAi\DoctorAiSettings::maxMessages((float) $plan->price > 0 ? 'paid' : 'free'), 10) }}</strong> preguntas por cita (apoyo de referencia, solo temas de medicina clínica)</span>
+                                            <span><strong>Asistente clínico IA</strong> durante la consulta: hasta <strong>{{ rescue(fn () => \App\Services\DoctorAi\DoctorAiSettings::maxMessages((float) $plan->price > 0 ? 'paid' : 'free'), 10) }}</strong> preguntas por cita (haga consultas de cualquier tema médico rápido y con resultados basados en literatura científica)</span>
                                         </li>
                                         @endif
                                         {{-- plan-formatos-todos: la característica está en TODOS los planes, de pago o gratis --}}
@@ -246,6 +262,11 @@
                                         <li class="flex items-center gap-3 text-gray-700">
                                             <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                             <span>Hasta <strong>{{ $plan->max_doctors }}</strong> especialistas</span>
+                                        </li>
+                                        {{-- galeria-video: tope de archivos de la galería según el plan --}}
+                                        <li class="flex items-center gap-3 text-gray-700">
+                                            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                            <span>Galería de <strong>fotos y videos</strong> de la clínica en su perfil público: hasta <strong>{{ rescue(fn () => \App\Support\GalleryLimits::planFiles($plan), (float) $plan->price > 0 ? 20 : 5) }}</strong> archivos</span>
                                         </li>
                                         {{-- chatmed-d: asistente clínico IA para los especialistas de la clínica --}}
                                         @if (rescue(fn () => \App\Services\DoctorAi\DoctorAiSettings::enabled(), false))

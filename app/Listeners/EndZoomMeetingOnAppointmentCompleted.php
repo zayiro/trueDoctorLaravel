@@ -3,16 +3,13 @@
 namespace App\Listeners;
 
 use App\Events\AppointmentCompleted;
-use App\Services\ZoomService;
+use App\Services\Video\VideoRoomService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Cierra la reunión de Zoom cuando una cita se completa.
- *
- * Importante: todas las reuniones se crean con el mismo usuario anfitrión y Zoom no permite que ese usuario
- * tenga varias reuniones simultáneas; una reunión que queda abierta puede impedir que otro doctor inicie la suya.
+ * Cierra la sala de videollamada cuando una cita se completa, para que no quede nadie dentro.
  *
  * Laravel lo descubre solo (app/Listeners con handle() tipado): no hay que registrarlo en AppServiceProvider.
  */
@@ -24,21 +21,19 @@ class EndZoomMeetingOnAppointmentCompleted implements ShouldQueue
 
     public $backoff = 30;
 
-    public function __construct(protected ZoomService $zoomService)
+    public function __construct(protected VideoRoomService $rooms)
     {
     }
 
     public function handle(AppointmentCompleted $event): void
     {
-        $meetingId = $event->appointment->zoom_meeting_id;
-
-        if (!$meetingId) {
+        if (!$event->appointment->zoom_meeting_id) {
             return;
         }
 
-        // endMeeting() devuelve false si la reunión ya no está en curso; no es un error que merezca reintentos
-        $closed = $this->zoomService->endMeeting($meetingId);
+        // close() devuelve false si la sala ya no está en curso; no es un error que merezca reintentos
+        $closed = $this->rooms->close($event->appointment);
 
-        Log::info("EndZoomMeetingOnAppointmentCompleted: cita {$event->appointment->id}, reunión {$meetingId} " . ($closed ? 'cerrada' : 'no estaba en curso'));
+        Log::info("EndZoomMeetingOnAppointmentCompleted: cita {$event->appointment->id}, sala {$event->appointment->zoom_meeting_id} " . ($closed ? 'cerrada' : 'no estaba en curso'));
     }
 }

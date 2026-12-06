@@ -19,6 +19,9 @@
     $hasActiveSearch = filled($currentSpecialtyName) || filled($currentCityName);
     $useCollapsible  = $collapsible && $hasActiveSearch;
     $startCollapsed  = $useCollapsible;
+
+    // Especialidades con al menos un médico habilitado (check verde en el desplegable)
+    $enabledSpecialtyIds = \App\Support\SpecialtyAvailability::enabledIds();
 @endphp
 
 <!-- BARRA DE BÚSQUEDA CON TABS RESPONSIVOS -->
@@ -108,9 +111,9 @@
             class="bg-white p-4 rounded-[1.5rem] shadow-md flex flex-col md:flex-row items-stretch md:items-center gap-4 border border-slate-100 w-full"
             @restore-booking-buttons.window="loading = false">            
             <div class="flex-1 min-w-[200px] relative" 
-                x-data="specialtyAutocomplete([
+                x-data="specialtyAutocomplete([                    
                     @foreach($specialties as $s)
-                        { id: '{{ $s->slug }}', name: '{{ addslashes($s->name) }}' },
+                        { id: '{{ $s->slug }}', name: '{{ addslashes($s->name) }}', available: {{ isset($enabledSpecialtyIds[$s->id]) ? 'true' : 'false' }} },
                     @endforeach
                 ])"
                 x-on:click.away="closeDropdown()"
@@ -150,9 +153,17 @@
 
                 <div x-show="isOpen" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 scale-95 translate-y-1" x-transition:enter-end="opacity-100 scale-100 translate-y-0" x-transition:leave="transition ease-in duration-100" class="absolute z-50 w-full min-w-[280px] md:min-w-[340px] mt-2 bg-white border border-slate-150/80 rounded-2xl shadow-xl max-h-72 overflow-y-auto p-1.5 space-y-0.5" style="display: none;">
                     <template x-for="(specialty, index) in filteredItems().slice(0, 10)" :key="specialty.id">
-                        <button type="button" x-on:click="selectItem(specialty)" x-on:mouseenter="highlightedIndex = index" :class="highlightedIndex === index ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-700 hover:bg-slate-50'" class="w-full text-left px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wide transition flex items-center justify-between group">
+                        <button type="button" x-on:click="selectItem(specialty)" x-on:mouseenter="highlightedIndex = index" :class="highlightedIndex === index ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-700 hover:bg-slate-50'" class="w-full text-left px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wide transition flex items-center justify-between gap-3 group">
                             <span x-text="specialty.name"></span>
-                            <svg x-show="selectedSlug === specialty.id" class="w-4 h-4 flex-shrink-0" :class="highlightedIndex === index ? 'text-white' : 'text-indigo-600'" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+                            <span class="flex items-center gap-2 flex-shrink-0">
+                                <!-- Check verde: hay médicos habilitados en esta especialidad -->
+                                <span x-show="specialty.available" class="inline-flex" title="Hay médicos disponibles en esta especialidad">
+                                    <svg class="w-5 h-5" :class="highlightedIndex === index ? 'text-emerald-300' : 'text-emerald-500'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" /></svg>
+                                    <span class="sr-only">Con médicos disponibles</span>
+                                </span>
+                                <!-- Check de selección actual (ya existía) -->
+                                <svg x-show="selectedSlug === specialty.id" class="w-4 h-4 flex-shrink-0" :class="highlightedIndex === index ? 'text-white' : 'text-indigo-600'" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+                            </span>
                         </button>
                     </template>
                     <div x-show="filteredItems().length === 0" class="px-4 py-3 text-center text-xs font-bold text-slate-400 italic">No encontramos esa especialidad...</div>

@@ -49,13 +49,18 @@ class ConsentService
     }
 
     /** ¿Hay un consentimiento vigente de ese tipo? Si se da la cita, vale el de esa cita o uno general (sin cita). */
-    public function has($patient, string $type, ?int $appointmentId = null): bool
+    public function has($patient, string $type, ?int $appointmentId = null, ?string $scope = null): bool
     {
         $q = PatientConsent::query()->active()
             ->where('patient_id', self::patientId($patient))
             ->where('type', $type);
         if ($appointmentId !== null) {
             $q->where(fn ($w) => $w->where('appointment_id', $appointmentId)->orWhereNull('appointment_id'));
+        }
+
+        if ($scope === 'consultation') {
+            // Las confirmaciones anteriores (sin alcance) eran de consulta: siguen valiendo. El dictado acepta cualquiera.
+            $q->where(fn ($w) => $w->where('scope', 'consultation')->orWhereNull('scope'));
         }
 
         return $q->exists();
@@ -70,9 +75,11 @@ class ConsentService
     {
         $pid = self::patientId($patient);
         $appt = $o['appointment_id'] ?? null;
+        $scope = isset($o['scope']) && is_string($o['scope']) ? $o['scope'] : null;
 
         $exists = PatientConsent::query()->active()->where('patient_id', $pid)->where('type', $type)
             ->when($appt === null, fn ($q) => $q->whereNull('appointment_id'), fn ($q) => $q->where('appointment_id', $appt))
+            ->when($scope === 'consultation', fn ($q) => $q->where(fn ($w) => $w->where('scope', 'consultation')->orWhereNull('scope')), fn ($q) => $q->when($scope !== null, fn ($w) => $w->where('scope', $scope)))
             ->first();
         if ($exists) {
             return $exists;
@@ -80,7 +87,7 @@ class ConsentService
 
         $req = app()->bound('request') ? request() : null;
 
-        return PatientConsent::create([
+        $consent = PatientConsent::create([
             'patient_id'     => $pid,
             'doctor_id'      => $o['doctor_id'] ?? null,
             'appointment_id' => $appt,
@@ -92,6 +99,11 @@ class ConsentService
             'version'        => $o['version'] ?? TermsAcceptance::VERSION,
             'granted_by'     => $o['granted_by'] ?? self::GRANTED_PATIENT,
         ]);
+        if ($scope !== null) {
+            $consent->forceFill(['scope' => $scope])->save();
+        }
+
+        return $consent;
     }
 
     /** Retira el consentimiento (queda guardado con la fecha de retiro). */
