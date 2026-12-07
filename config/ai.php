@@ -2,14 +2,6 @@
 
 return [
 
-    'vision' => [
-        'driver' => env('AI_VISION_DRIVER', 'openai'),
-        'openai' => [
-            'api_key' => env('OPENAI_API_KEY'),
-            'model' => env('OPENAI_VISION_MODEL', 'gpt-5.4'),
-        ],
-    ],
-
     'transcription' => [
         'driver' => env('AI_TRANSCRIPTION_DRIVER', 'deepgram'),
         'deepgram' => [

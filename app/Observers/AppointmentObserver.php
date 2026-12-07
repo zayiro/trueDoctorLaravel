@@ -45,7 +45,7 @@ class AppointmentObserver
     {
         try {
             // FLUJO A: REAGENDAMIENTO DE CITAS VIRTUALES (ZOOM)
-            if ($appointment->isDirty(['date', 'start_time']) && $appointment->service?->type === 'virtual') {
+            if ($appointment->isDirty(['date', 'start_time']) && $appointment->isVirtual()) {
                 $settings = $this->getSettings($appointment);
                 
                 if ($settings && $settings->virtual_meeting_platform === 'zoom' && $appointment->zoom_meeting_id) {
@@ -60,7 +60,7 @@ class AppointmentObserver
 
             // FLUJO B: CANCELACIÓN DE CITAS VIRTUALES
             // status tiene cast a enum: comparar con el string 'cancelled' con === nunca era verdadero y este flujo no se ejecutaba
-            if ($appointment->isDirty('status') && $appointment->status === AppointmentStatus::CANCELLED && $appointment->service?->type === 'virtual') {
+            if ($appointment->isDirty('status') && $appointment->status === AppointmentStatus::CANCELLED && $appointment->isVirtual()) {
                 if ($appointment->zoom_meeting_id) {
                     // 🔒 CORRECCIÓN: afterCommit() para evitar cancelar Zoom si la transacción falla
                     dispatch(new CancelZoomMeetingJob($appointment->zoom_meeting_id, $appointment->id))->afterCommit();

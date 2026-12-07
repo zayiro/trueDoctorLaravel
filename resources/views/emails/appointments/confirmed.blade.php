@@ -85,7 +85,7 @@
                                     <td style="padding-top: 14px; border-top: 1px solid #e2e8f0;">
                                         <span style="display: block; font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 700; margin-bottom: 4px;">Modalidad de atención</span>
                                         <div style="font-size: 14px; color: #334155;">
-                                            @if($appointment->service->type === 'virtual')
+                                            @if($appointment->isVirtual())
                                                 <span style="display: inline-block; background-color: #eff6ff; color: #1d4ed8; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; margin-bottom: 8px;">Telemedicina (Virtual)</span>                                                
                                                 <div style="margin-top: 6px;">
                                                     <a href="{{ route('appointments.room', ['appointment' => $appointment->id]) }}" 
@@ -112,7 +112,7 @@
                     </tr>                    
                     <tr>
                         <td style="padding: 24px 32px; background-color: #fffbeb; border-top: 1px solid #fef3c7; text-align: left;">
-                            <p style="margin: 0; font-size: 13px; color: #b45309; line-height: 1.5;"><strong>Recomendación importante:</strong> Por favor @if($appointment->service->type === 'virtual') conectate al menos 5 minutos @else asiste al menos 15 minutos @endif antes de la hora acordada. Si la cita requiere estudios previos, tenlos a la mano.</p>
+                            <p style="margin: 0; font-size: 13px; color: #b45309; line-height: 1.5;"><strong>Recomendación importante:</strong> Por favor @if($appointment->isVirtual()) conectate al menos 5 minutos @else asiste al menos 15 minutos @endif antes de la hora acordada. Si la cita requiere estudios previos, tenlos a la mano.</p>
                         </td>
                     </tr>
                     @endif

@@ -119,6 +119,12 @@ class Appointment extends Model
     public const ROOM_OPENS_MINUTES_BEFORE = 15;
     public const PARTNER_ROOM_OPENS_MINUTES_BEFORE = 30;
 
+    /** ¿Cita virtual? (por el servicio o por la dirección). ÚNICA definición: todo lo demás pregunta aquí. */
+    public function isVirtual(): bool
+    {
+        return ($this->service?->type === 'virtual') || ($this->address?->type === 'virtual');
+    }
+
     /**
      * Acción de telemedicina que corresponde mostrar en la agenda.
      * Requiere service y address cargados (eager loading) para no generar consultas extra.
@@ -141,7 +147,7 @@ class Appointment extends Model
             return null;
         }
 
-        $isVirtual = ($this->service?->type === 'virtual') || ($this->address?->type === 'virtual');
+        $isVirtual = $this->isVirtual();
         if (!$isVirtual && !\App\Services\Payments\AppointmentCheckout::requiresOnlinePayment($this)) {
             // Presencial que se paga en sede: la única acción posible es el pago en línea opcional, si se ofrece.
             return ($audience === 'patient' && \App\Services\Payments\AppointmentCheckout::offersOnlinePayment($this))

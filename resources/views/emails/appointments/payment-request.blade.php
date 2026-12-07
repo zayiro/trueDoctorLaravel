@@ -4,7 +4,7 @@
     $time = \Carbon\Carbon::parse($appointment->start_time)->format('g:i A');
     $doctorName = $appointment->doctor?->user?->name ?? 'tu especialista';
     $patientName = $appointment->patient?->user?->name ?? 'Paciente';
-    $isVirtual = ($appointment->service?->type === 'virtual') || ($appointment->address?->type === 'virtual');
+    $isVirtual = $appointment->isVirtual();
 @endphp
 <!DOCTYPE html>
 <html lang="es">

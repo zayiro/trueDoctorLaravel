@@ -15,7 +15,7 @@
                         Tu cita con Dr(a). {{ $appointment->doctor->user->name ?? 'tu especialista' }} quedó confirmada para el
                         <strong class="text-slate-700">{{ \Carbon\Carbon::parse($appointment->date)->format('d/m/Y') }}</strong> a las
                         <strong class="text-slate-700">{{ \Carbon\Carbon::parse($appointment->start_time)->format('g:i A') }}</strong>.
-                        Te enviamos los detalles{{ $appointment->service?->type === 'virtual' ? ' y el enlace de la videollamada' : '' }} a tu correo.
+                        Te enviamos los detalles{{ $appointment->isVirtual() ? ' y el enlace de la videollamada' : '' }} a tu correo.
                     </p>
                     <a href="{{ route('login') }}" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-2xl text-sm uppercase tracking-wider transition text-center">
                         Ver mis citas

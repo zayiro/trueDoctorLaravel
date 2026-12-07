@@ -153,7 +153,7 @@ final class AppointmentCheckout
     /** ¿Esta cita se paga en línea? (virtual siempre; presencial si el doctor/clínica acepta pagos en línea). */
     public static function requiresOnlinePayment(Appointment $appointment): bool
     {
-        $isVirtual = ($appointment->service?->type === 'virtual') || ($appointment->address?->type === 'virtual');
+        $isVirtual = $appointment->isVirtual();
 
         if ($isVirtual) {
             return true;
@@ -169,7 +169,7 @@ final class AppointmentCheckout
     /** Presencial que se paga en sede, pero el médico/clínica ofrece pagar en línea (el paciente elige). */
     public static function offersOnlinePayment(Appointment $appointment): bool
     {
-        $isVirtual = ($appointment->service?->type === 'virtual') || ($appointment->address?->type === 'virtual');
+        $isVirtual = $appointment->isVirtual();
 
         if ($isVirtual || self::requiresOnlinePayment($appointment) || (float) $appointment->price <= 0) {
             return false;
@@ -194,10 +194,10 @@ final class AppointmentCheckout
         return self::requiresOnlinePayment($appointment) || self::offersOnlinePayment($appointment);
     }
 
-    /** Cita virtual (por el servicio o por la dirección). Única definición para consumidores nuevos. */
+    /** Atajo de Appointment::isVirtual() (la definición única vive en el modelo). */
     public static function isVirtual(Appointment $appointment): bool
     {
-        return ($appointment->service?->type === 'virtual') || ($appointment->address?->type === 'virtual');
+        return $appointment->isVirtual();
     }
 
     /**

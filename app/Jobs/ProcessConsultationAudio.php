@@ -31,6 +31,7 @@ class ProcessConsultationAudio implements ShouldQueue
     protected string $language = '';
     protected string $mode = '';
     protected ?string $countryCode = null;
+    protected ?int $appointmentId = null;
 
     public function __construct(
         protected string $jobToken,
@@ -43,28 +44,38 @@ class ProcessConsultationAudio implements ShouldQueue
         string $language = '',
         string $mode = '',
         ?string $countryCode = null,
+        ?int $appointmentId = null,
     ) {
         // Sin «promoción»: un trabajo que ya estaba en la cola antes de instalar se puede leer igual (valores por defecto).
         $this->language = $language;
         $this->mode = $mode;
         $this->countryCode = $countryCode;
+        $this->appointmentId = $appointmentId;
     }
 
     public function handle(TranscriptionManager $transcription, ConsultationScribe $scribe): void
     {
+        $usage = [];
+        $status = 'failed_transcription';
+
         try {
             // ── 1. Transcribir audio con Deepgram ────────────────────────
             $this->put(['status' => 'transcribing']);
 
             $localPath  = Storage::disk($this->tmpDisk)->path($this->tmpPath);
             $opts = \App\Services\AI\ScribeOptions::make($this->language, $this->mode, $this->countryCode);
-            $transcript = $transcription->transcribe($localPath, $this->mimeType, $opts)->text;
+            $heard = $transcription->transcribe($localPath, $this->mimeType, $opts);
+            $transcript = $heard->text;
+            $usage['transcription'] = $heard->usage + ['provider' => $heard->provider, 'model' => $heard->model];
 
             // ── 2. Estructurar según el formato elegido por el médico ────
+            $status = 'failed_structuring';
             $this->put(['status' => 'structuring']);
 
             // SOAP es un formato más: un solo camino para todos (ConsultationScribe + adaptador ScribeResult).
-            $this->put($scribe->run($transcript, $this->noteFormat, $opts)->toCache());
+            $result = $scribe->run($transcript, $this->noteFormat, $opts);
+            $status = 'ok';
+            $this->put($result->toCache());
 
         } catch (\Throwable $e) {
             // Solo el tipo y el mensaje corto: nunca contenido de la consulta.
@@ -73,6 +84,16 @@ class ProcessConsultationAudio implements ShouldQueue
             $this->put(['status' => 'failed', 'error' => self::FAILED_MESSAGE]);
 
         } finally {
+            // Se anota cuánto costó (también si falló a medias: lo transcrito ya se cobró). Nunca rompe el flujo.
+            if ($status !== 'failed_transcription') {
+                $usage['structuring'] = $scribe->usage();
+            }
+            \App\Services\AI\ScribeUsageLog::record([
+                'job_token' => $this->jobToken, 'doctor_id' => $this->doctorId, 'appointment_id' => $this->appointmentId,
+                'mode' => $this->mode, 'language' => $this->language, 'status' => $status,
+                'transcription' => $usage['transcription'] ?? [], 'structuring' => $usage['structuring'] ?? [],
+            ]);
+
             // Audio temporal: se borra siempre, haya éxito o falla
             $this->deleteAudio();
         }

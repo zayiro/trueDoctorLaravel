@@ -130,6 +130,9 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     Route::get('/administrator/analytics', [AnalyticsController::class, 'index'])->name('administrator.analytics.index');
 
+    // Actividad de médicos y clínicas: citas por estado, publicaciones, galería y perfil
+    Route::get('/administrator/activity', [\App\Http\Controllers\Admin\PartnerActivityController::class, 'index'])->name('administrator.activity.index');
+
     // 1. Directorio Principal de Usuarios
     Route::get('/users', [UserManagementController::class, 'index'])
         ->name('administrator.users.index');

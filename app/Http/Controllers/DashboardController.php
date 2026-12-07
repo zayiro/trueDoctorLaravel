@@ -431,16 +431,11 @@ class DashboardController extends Controller
         // =====================================================================
         $aiCredits = [];
         if ($isAdminUser && \Illuminate\Support\Facades\Schema::hasTable('ai_provider_credits')) {
-            $creditMeta = [
-                'anthropic' => ['Claude (Anthropic)', 'Análisis de piel y chat de salud con IA'],
-                'openai' => ['OpenAI', 'Visión de exámenes médicos'],
-                'deepseek' => ['DeepSeek', 'Estructurar consultas (notas SOAP)'],
-                'twilio' => ['Twilio', 'SMS y WhatsApp (confirmaciones y recordatorios)'],
-                'deepgram' => ['Deepgram', 'Transcripción de las consultas'],
-            ];
             $creditRows = DB::table('ai_provider_credits')->get()->keyBy('provider');
 
-            foreach ($creditMeta as $pKey => [$pLabel, $pUsage]) {
+            foreach (\App\Services\AI\AiRegistry::creditProviders() as $pKey) {
+                $pLabel = \App\Services\AI\AiRegistry::label($pKey);
+                $pUsage = \App\Services\AI\AiRegistry::purpose($pKey);
                 $r = $creditRows->get($pKey);
                 if (!$r) {
                     continue;

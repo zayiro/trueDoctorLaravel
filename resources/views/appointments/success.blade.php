@@ -109,14 +109,14 @@
                     <div class="space-y-4 w-full md:w-auto md:text-right flex flex-col md:items-end">
                         <div>
                             <span class="text-sm font-black text-indigo-600 uppercase tracking-widest block mb-1">Modalidad de Consulta</span>
-                            <span class="inline-flex items-center px-3 py-1 rounded-xl text-xs font-bold {{ $appointment->service->type === 'virtual' ? 'bg-purple-100 text-purple-700 border border-purple-200/50' : 'bg-blue-100 text-blue-700 border border-blue-200/50' }}">
+                            <span class="inline-flex items-center px-3 py-1 rounded-xl text-xs font-bold {{ $appointment->isVirtual() ? 'bg-purple-100 text-purple-700 border border-purple-200/50' : 'bg-blue-100 text-blue-700 border border-blue-200/50' }}">
                                 {{ $appointment->service->type === 'physical' ? '🏥 Presencial' : '💻 Telemedicina' }}
                             </span>
                         </div>
                         
                         <div>
                             <span class="text-sm font-black text-indigo-600 uppercase tracking-widest block mb-1">Ubicación de Asistencia</span>
-                            @if($appointment->service->type === 'virtual')
+                            @if($appointment->isVirtual())
                                 @if($isPending)
                                     <p class="text-sm text-slate-700 font-bold">Enlace digital en espera</p>
                                     <p class="text-sm text-slate-400 font-medium italic mt-0.5">Se activará automáticamente al ser aprobada por el centro médico.</p>
@@ -228,7 +228,7 @@
                         . "Servicio / Especialidad: " . $appointment->service->name . "\n"
                         . "Fecha: " . ucfirst($formattedDate) . "\n"
                         . "Hora Pactada: " . $formattedTime . "\n"
-                        . "Modalidad: " . ($appointment->service->type === 'virtual' ? 'Virtual (Telemedicina)' : 'Presencial en ' . $appointment->address->name) . "\n\n"
+                        . "Modalidad: " . ($appointment->isVirtual() ? 'Virtual (Telemedicina)' : 'Presencial en ' . $appointment->address->name) . "\n\n"
                         . ($isPending ? "Por favor, ingrese a su panel de administración para APROBAR o RECHAZAR esta reservación lo antes posible." : "Cita agendada correctamente.");
 
                 // Enlace final hacia la API nativa de WhatsApp
@@ -251,7 +251,7 @@
             if (typeof gtag === 'function') {
                 const appointmentId = @json($appointment->id);
                 const isPending = @json($isPending);
-                const isVirtual = @json($appointment->service->type === 'virtual');
+                const isVirtual = @json($appointment->isVirtual());
                 const appointmentPrice = @json($appointment->price);
                 const doctorId = @json($appointment->doctor_id);
                 const doctorName = @json($appointment->doctor->user->name ?? '');

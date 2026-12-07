@@ -22,7 +22,7 @@ final class CommissionRates
 
     public static function forAppointment(Appointment $appointment): float
     {
-        $isVirtual = ($appointment->service?->type === 'virtual') || ($appointment->address?->type === 'virtual');
+        $isVirtual = $appointment->isVirtual();
         $isClinic  = $appointment->clinic_id !== null;
         $settings  = $isClinic ? $appointment->clinic?->settings : $appointment->doctor?->settings;
 

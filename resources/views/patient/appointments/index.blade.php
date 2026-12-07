@@ -148,7 +148,7 @@ $hasStatusFilter = filled(request('status'));
                                                 {{ $appointment->service->name }}
                                             </h4>
                                         </div>
-                                        @if($appointment->service->type === 'virtual')
+                                        @if($appointment->isVirtual())
                                             <span class="bg-purple-50 text-purple-700 text-[9px] font-black px-2 py-0.5 rounded-lg border border-purple-200 uppercase tracking-wider">💻 Telemedicina</span>
                                         @else
                                             <span class="bg-emerald-50 text-emerald-700 text-[9px] font-black px-2 py-0.5 rounded-lg border border-emerald-200 uppercase tracking-wider">📍 Presencial</span>

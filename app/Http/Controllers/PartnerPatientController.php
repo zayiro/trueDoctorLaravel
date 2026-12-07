@@ -169,7 +169,8 @@ class PartnerPatientController extends Controller implements \Illuminate\Routing
         if (! $scribeAppointment) {
             return response()->json(['message' => 'No encontramos la cita de esta consulta. Recarga la sala e intenta de nuevo.'], 422);
         }
-        $scribeReason = app(\App\Services\Plans\AiScribeAccess::class)->decide($doctor, $scribeAppointment);
+        // Subir un audio ya grabado nunca se rechaza por el tope mensual: el tope solo impide EMPEZAR otra grabación.
+        $scribeReason = app(\App\Services\Plans\AiScribeAccess::class)->decide($doctor, $scribeAppointment, false);
         if ($scribeReason !== \App\Services\Plans\AiScribeAccess::OK) {
             return response()->json(['message' => \App\Services\Plans\AiScribeAccess::message($scribeReason), 'reason' => $scribeReason], 403);
         }
@@ -207,6 +208,7 @@ class PartnerPatientController extends Controller implements \Illuminate\Routing
             language: $scribeOptions->language,
             mode: $scribeOptions->mode,
             countryCode: $scribeOptions->countryCode,
+            appointmentId: $scribeAppointment?->id,
         );
 
         return response()->json(['job_token' => $jobToken]);

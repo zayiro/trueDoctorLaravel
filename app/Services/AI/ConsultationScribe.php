@@ -15,6 +15,14 @@ final class ConsultationScribe
 {
     public function __construct(private readonly AIScribeDriver $driver) {}
 
+    /** Consumo de la última nota estructurada (tokens), para el registro de costos. [] si el driver no lo informa. */
+    public function usage(): array
+    {
+        $u = $this->driver instanceof \App\Services\AI\Contracts\ReportsUsage ? $this->driver->lastUsage() : [];
+
+        return $u === [] ? [] : $u + ['provider' => $this->driver->name(), 'model' => $u['model'] ?? ''];
+    }
+
     public function run(string $transcript, string $noteFormat = 'soap', ?ScribeOptions $options = null): ScribeResult
     {
         $options ??= ScribeOptions::make(null, null, null);

@@ -33,6 +33,9 @@ class AiScribe extends Component
 
     public bool $visible = true;
 
+    /** Cupo mensual de minutos de esta cuenta (null si el plan no lo limita). */
+    public ?array $quota = null;
+
     /** @var array<string, mixed> */
     public array $config = [];
 
@@ -42,6 +45,7 @@ class AiScribe extends Component
 
         $doctor = auth()->check() ? Doctor::where('user_id', auth()->id())->first() : null;
         $this->reason = app(AiScribeAccess::class)->decide($doctor, $appointment);
+        $this->quota = $doctor ? app(\App\Services\Plans\AiScribeQuota::class)->forAppointment($doctor, $appointment) : null;
 
         // Sin médico o sin cita propia no hay nada que decirle (p. ej. un administrador mirando la cita).
         if (in_array($this->reason, [AiScribeAccess::NO_DOCTOR, AiScribeAccess::NO_APPOINTMENT], true)) {

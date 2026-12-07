@@ -47,6 +47,8 @@ final class PlanFields
                 'can_export_history'              => ['Exportar historias', 'bool', null, null, null],
                 'has_telemedicine'                => ['Telemedicina', 'bool', null, null, null],
                 'ai_scribe_enabled'               => ['Scribe IA (transcribe la consulta)', 'bool', null, null, null],
+                'ai_scribe_monthly_minutes'       => ['Minutos de escriba al mes', 'int', 0, 100000, '0 = sin tope. Se cuentan los minutos de audio de las notas generadas en el mes calendario (hora de Bogotá). En un plan de médico es su cupo; en un plan de clínica es el cupo compartido de todos sus especialistas. Al agotarlo no se puede empezar otra grabación hasta el día 1; la que ya está en curso puede terminar. Solo cuenta si el plan incluye el escriba.'],
+                'ai_scribe_requires_online_payment' => ['El escriba exige que la cita presencial esté pagada en línea', 'bool', null, null, 'Marcado: en citas presenciales el escriba solo se activa si el paciente pagó en línea (las virtuales ya se pagan en línea). Desmarcado: se activa en cualquier cita atendida con el sistema, y su costo de IA lo asumes tú. Solo cuenta si el plan incluye el escriba.'],
             ],
         ];
     }

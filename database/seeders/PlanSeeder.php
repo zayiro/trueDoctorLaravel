@@ -34,7 +34,7 @@ class PlanSeeder extends Seeder
                 'can_search_patients' => false, 'can_see_whatsapp_contact_button' => false, 'max_patients_list' => 20,
                 'max_gallery_files' => 5, 'max_gallery_videos' => 2,
                 'max_publications_per_month' => 2, 'max_publication_videos_per_month' => 0,
-                'can_export_history' => false, 'has_telemedicine' => true, 'ai_scribe_enabled' => false,
+                'can_export_history' => false, 'has_telemedicine' => true, 'ai_scribe_enabled' => false, 'ai_scribe_requires_online_payment' => true,
                 'price' => 0, 'duration_days' => 30, 'active' => true, // gratis: no vence
             ],
             $shape + [
@@ -43,7 +43,7 @@ class PlanSeeder extends Seeder
                 'can_search_patients' => true, 'can_see_whatsapp_contact_button' => true, 'max_patients_list' => 10000,
                 'max_gallery_files' => 20, 'max_gallery_videos' => 2,
                 'max_publications_per_month' => 10, 'max_publication_videos_per_month' => 4,
-                'can_export_history' => true, 'has_telemedicine' => true, 'ai_scribe_enabled' => true,
+                'can_export_history' => true, 'has_telemedicine' => true, 'ai_scribe_enabled' => true, 'ai_scribe_requires_online_payment' => true,
                 'price' => 950000, 'duration_days' => 365, 'active' => true, // 12 meses
             ],
             $shape + [
@@ -53,7 +53,7 @@ class PlanSeeder extends Seeder
                 'can_search_patients' => false, 'can_see_whatsapp_contact_button' => false, 'max_patients_list' => 100,
                 'max_gallery_files' => 5, 'max_gallery_videos' => 2,
                 'max_publications_per_month' => 2, 'max_publication_videos_per_month' => 0,
-                'can_export_history' => false, 'has_telemedicine' => true, 'ai_scribe_enabled' => false,
+                'can_export_history' => false, 'has_telemedicine' => true, 'ai_scribe_enabled' => false, 'ai_scribe_requires_online_payment' => true,
                 'price' => 0, 'duration_days' => 30, 'active' => true, // gratis: no vence
             ],
             $shape + [
@@ -62,7 +62,7 @@ class PlanSeeder extends Seeder
                 'can_search_patients' => true, 'can_see_whatsapp_contact_button' => true, 'max_patients_list' => 50000,
                 'max_gallery_files' => 20, 'max_gallery_videos' => 2,
                 'max_publications_per_month' => 10, 'max_publication_videos_per_month' => 4,
-                'can_export_history' => true, 'has_telemedicine' => true, 'ai_scribe_enabled' => true,
+                'can_export_history' => true, 'has_telemedicine' => true, 'ai_scribe_enabled' => true, 'ai_scribe_requires_online_payment' => true,
                 'price' => 1500000, 'duration_days' => 365, 'active' => true, // 12 meses
             ],
         ];

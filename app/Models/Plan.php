@@ -21,6 +21,8 @@ class Plan extends Model
         'can_export_history',
         'has_telemedicine',
         'ai_scribe_enabled',
+        'ai_scribe_requires_online_payment',
+        'ai_scribe_monthly_minutes',
         'max_gallery_files',
         'max_gallery_videos',
         'max_publications_per_month',
@@ -41,9 +43,11 @@ class Plan extends Model
         'can_export_history' => 'boolean',
         'has_telemedicine' => 'boolean',
         'ai_scribe_enabled' => 'boolean',
+        'ai_scribe_requires_online_payment' => 'boolean',
         'active' => 'boolean',
         'price' => 'decimal:2',
         'duration_days' => 'integer',
+        'ai_scribe_monthly_minutes' => 'integer',
     ];
 
     /** Días de acceso que compra un pago de este plan (por defecto 30). */

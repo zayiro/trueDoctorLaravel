@@ -64,9 +64,9 @@ class ConfirmPlanOnPaymentApproved
                 'ends_at'              => $ends,
             ]);
 
-            $rules->activatePlan($sub);
+            $settled = $rules->activateAndSettle($sub);
 
-            return ['sub' => $sub->fresh(), 'before' => $beforePlanId, 'user' => $user];
+            return ['sub' => $sub->fresh(), 'before' => $beforePlanId, 'user' => $user, 'replaced' => $settled['replaced']];
         });
 
         if ($applied === null) {
@@ -94,7 +94,7 @@ class ConfirmPlanOnPaymentApproved
             'subscription_id' => (int) $sub->id,
             'payment_id'      => (int) $payment->id,
             'reason'          => 'pago aprobado',
-            'meta'            => ['reference' => $payment->reference, 'total_in_cents' => (int) $payment->total_in_cents, 'ends_at' => $sub->ends_at?->toDateTimeString()],
+            'meta'            => ['reference' => $payment->reference, 'total_in_cents' => (int) $payment->total_in_cents, 'discount_in_cents' => (int) $payment->discount_in_cents, 'ends_at' => $sub->ends_at?->toDateTimeString(), 'replaced' => $applied['replaced']],
         ]);
 
         if (!$user || !$user->email || !$plan) {

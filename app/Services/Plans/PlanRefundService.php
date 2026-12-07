@@ -53,6 +53,8 @@ final class PlanRefundService
             $current = $doctor ? $this->rules->currentPlan($doctor) : ($clinicId ? $this->rules->currentClinicPlan($clinicId) : null);
             $refundedPlan = Plan::find($s->plan_id);
 
+            // Si esta compra era una subida, los periodos que cortó vuelven a su vencimiento original.
+            $this->rules->restoreReplacedPeriods($s);
             $other = $this->rules->activeSubscription((int) $s->doctor_id, (int) $s->id);
             $toPlan = $current;
 

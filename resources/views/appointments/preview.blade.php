@@ -52,7 +52,7 @@
                 <div class="bg-slate-50 rounded-2xl p-5 border border-slate-100">
                     <div class="flex items-start gap-4">
                         <div class="bg-indigo-100 p-3 rounded-xl text-indigo-600 flex-shrink-0">
-                            @if($appointment->service->type === 'virtual')
+                            @if($appointment->isVirtual())
                                 <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                             @else
                                 <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
@@ -61,7 +61,7 @@
 
                         <div class="space-y-0.5">
                             <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-wider">Ubicación y Sede</h3>
-                            @if($appointment->service->type === 'virtual')
+                            @if($appointment->isVirtual())
                                 <p class="text-base font-black text-slate-800">Consulta Virtual / Telemedicina</p>
                                 <p class="text-purple-700 font-semibold text-sm bg-purple-50 px-2 py-0.5 rounded-md inline-block mt-1 border border-purple-100/50">¡Todo listo! El enlace para tu videoconsulta se enviará a tu correo. También puedes ingresar directamente desde tu perfil en la sección Mis Citas.</p>
                             @else
@@ -84,7 +84,7 @@
                     <span class="text-slate-400 text-xs font-black uppercase tracking-wider">Servicio</span>
                     <div class="text-sm text-slate-400 tracking-wider block mb-1">
                         <span class="font-bold text-slate-700 text-end">{{ $appointment->service->name }}</span>
-                        <div class="text-end">{{ $appointment->service->type === 'virtual' ? 'Cita Virtual' : 'Cita Presencial' }}</div>
+                        <div class="text-end">{{ $appointment->isVirtual() ? 'Cita Virtual' : 'Cita Presencial' }}</div>
                     </div>
                 </div>
 
@@ -370,7 +370,7 @@
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z"/>
                                         </svg>
-                                        <span x-show="!isSubmitting">{{ $appointment->service->type === 'virtual' ? 'Pagar cita virtual' : 'Proceder al pago en línea' }}</span>
+                                        <span x-show="!isSubmitting">{{ $appointment->isVirtual() ? 'Pagar cita virtual' : 'Proceder al pago en línea' }}</span>
                                         <span x-show="isSubmitting" x-cloak>Redirigiendo al pago...</span>
                                     </button>
                                 </form>
@@ -452,7 +452,7 @@
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof gtag === 'function') {
-                const isVirtual = @json($appointment->service->type === 'virtual');
+                const isVirtual = @json($appointment->isVirtual());
                 const appointmentId = @json($appointment->id);
                 
                 let finalPrice = @json($virtualPaymentRequired && $wompiData ? $wompiData['total'] : $appointment->price);

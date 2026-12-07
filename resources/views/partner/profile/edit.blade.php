@@ -74,13 +74,14 @@
                     @endif
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         @foreach($plans as $plan)
+                            @php $card = app(\App\Services\Plans\PlanRules::class)->cardFor(auth()->user(), (int) $plan->id); @endphp
                             <form action="{{ route('plans.subscribe', $plan) }}" method="POST">
                                 @csrf
                                 <input type="hidden" name="plan" value="{{ $plan->plan }}">
                                 
                                 <button type="submit" 
                                     class="w-full text-left p-4 rounded-xl border-2 transition duration-200 
-                                    {{ $doctor->settings->plan_id == $plan->id ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-100' : 'border-gray-200 hover:border-blue-300' }}">
+                                    {{ $doctor->settings->plan_id == $plan->id ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-100' : 'border-gray-200 hover:border-blue-300' }}" @if ($card['locked']) disabled aria-disabled="true" title="Disponible desde el {{ $card['until_text'] }}" style="opacity:.6;cursor:not-allowed" @endif>
                                     
                                     <div class="flex justify-between items-center mb-2">
                                         <span class="font-black text-gray-800">{{ $plan->name }}</span>
@@ -99,6 +100,9 @@
                                         <div class="mt-3 pt-2 border-t border-gray-100">
                                             <span class="text-sm font-black text-blue-600">
                                                 {{ $plan->price > 0 ? '$' . number_format($plan->price, 0) : 'Gratis' }}
+                                                @if ($card['locked'])
+                                                    <span style="display:block;margin-top:4px;font-size:11px;font-weight:700;color:#b45309">Disponible desde el {{ $card['until_text'] }}</span>
+                                                @endif
                                             </span>
                                         </div>
                                     </div>

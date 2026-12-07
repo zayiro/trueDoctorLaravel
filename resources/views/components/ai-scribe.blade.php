@@ -25,6 +25,9 @@
                 </svg>
                 Asistente IA
             </h3>
+            @if ($quota)
+                <p style="margin:-4px 0 8px;font-size:11px;color:#6b7280">Te quedan <strong>{{ $quota['remaining_minutes'] }}</strong> de {{ $quota['limit_minutes'] }} min de escriba este mes{{ $quota['account_type'] === 'clinic' ? ' (cupo de la clínica)' : '' }}.</p>
+            @endif
 
             <div x-show="state === 'idle'" data-scribe-options class="grid grid-cols-2 gap-2 mb-2">
                 <label class="text-[11px] font-semibold text-gray-600">Idioma de la nota
@@ -148,6 +151,14 @@
                     </div>
                 </div>
             </template>
+        </div>
+
+    @elseif ($reason === \App\Services\Plans\AiScribeAccess::QUOTA)
+
+        <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 space-y-1">
+            <p class="font-bold">Asistente IA</p>
+            <p>{{ ($quota['account_type'] ?? '') === 'clinic' ? 'Tu clínica alcanzó' : 'Alcanzaste' }} el tope de {{ $quota['limit_minutes'] ?? '' }} minutos de escriba de este mes. Se renueva el {{ $quota['resets_text'] ?? 'día 1 del próximo mes' }}.</p>
+            <p>Mientras tanto, completa la nota con el formulario: sigue disponible en tu plan.</p>
         </div>
 
     @elseif ($reason === \App\Services\Plans\AiScribeAccess::NOT_PAID_ONLINE)

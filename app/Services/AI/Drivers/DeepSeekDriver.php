@@ -6,7 +6,7 @@ use App\Services\AI\Contracts\AIScribeDriver;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-class DeepSeekDriver implements AIScribeDriver
+class DeepSeekDriver implements AIScribeDriver, \App\Services\AI\Contracts\ReportsUsage
 {
     public function __construct(
         protected string $apiKey,
@@ -19,12 +19,22 @@ class DeepSeekDriver implements AIScribeDriver
         return 'deepseek';
     }
 
+    /** Consumo de la última estructuración: tokens que entraron y salieron (suma de todos sus intentos). */
+    private array $usage = [];
+
+    public function lastUsage(): array
+    {
+        return $this->usage;
+    }
+
     /**
      * Estructura la transcripción en los campos del formato de nota elegido (primera consulta, DAP, nota libre...).
      * La instrucción sale de la plantilla (config/clinical_notes.php); la respuesta se filtra a las claves de esa plantilla.
      */
     public function structureNote(string $transcript, string $noteFormat, ?\App\Services\AI\ScribeOptions $options = null): array
     {
+        $this->usage = ['input_tokens' => 0, 'output_tokens' => 0, 'model' => $this->model];
+
         if (empty($this->apiKey)) {
             throw new \RuntimeException('DeepSeek: API key no configurada.');
         }
@@ -70,6 +80,9 @@ class DeepSeekDriver implements AIScribeDriver
                 Log::error("DeepSeek driver: HTTP {$response->status()} - " . mb_substr(trim((string) preg_replace('/\s+/', ' ', $response->body())), 0, 300));
                 throw new \RuntimeException("DeepSeek API falló: HTTP {$response->status()}");
             }
+
+            $this->usage['input_tokens']  = (int) ($this->usage['input_tokens'] ?? 0) + (int) $response->json('usage.prompt_tokens');
+            $this->usage['output_tokens'] = (int) ($this->usage['output_tokens'] ?? 0) + (int) $response->json('usage.completion_tokens');
 
             $raw     = $response->json('choices.0.message.content');
             $decoded = is_string($raw) ? json_decode($raw, true) : null;

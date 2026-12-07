@@ -24,8 +24,16 @@
                             </ul>
                         </div>
                         <div class="pt-10">
+                            @php $q = $quote ?? null; @endphp
+                            @if ($q && $q['credit_cents'] > 0)
+                                <div class="mb-6 p-4 rounded-2xl border border-blue-400 text-sm space-y-2">
+                                    <div class="flex justify-between"><span>Precio del {{ $plan->name }}</span><span>${{ number_format($q['price_cents'] / 100, 0) }}</span></div>
+                                    <div class="flex justify-between"><span>Saldo de tu {{ $q['from_plan']->name ?? 'plan actual' }} ({{ collect($q['parts'])->sum('days_left') }} días sin usar)</span><span>-${{ number_format($q['credit_cents'] / 100, 0) }}</span></div>
+                                    <p class="text-xs opacity-80">Tu plan actual se reemplaza desde hoy por el {{ $plan->name }}.</p>
+                                </div>
+                            @endif
                             <p class="text-sm opacity-80">Total a pagar hoy:</p>
-                            <p class="text-5xl font-black">${{ number_format($plan->price, 0) }} <span class="text-lg font-normal">COP</span></p>
+                            <p class="text-5xl font-black">${{ number_format($q ? $q['total_cents'] / 100 : $plan->price, 0) }} <span class="text-lg font-normal">COP</span></p>
                             <p class="text-sm opacity-80 mt-2">Acceso por {{ $plan->durationLabel() }} · pago único, sin renovación automática</p>
                         </div>
                     </div>

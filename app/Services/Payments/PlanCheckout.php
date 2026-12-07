@@ -23,6 +23,7 @@ use Illuminate\Support\Str;
  * es el periodo comprado: se crea al iniciar el pago (es el `payable` de ese pago), nace `pending` y solo pasa a
  * `approved` cuando el pago se aprueba (listener ConfirmPlanOnPaymentApproved). Cada intento de cobro tiene su
  * propia fila, así una renovación nunca se confunde con "pago duplicado".
+ * Al subir de plan, el saldo del tiempo pagado y no usado va como descuento del pago (payments.discount_in_cents).
  */
 final class PlanCheckout
 {
@@ -49,14 +50,17 @@ final class PlanCheckout
                 ->get()
                 ->each(fn (Payment $old) => $this->payments->markExpired($old));
 
-            $cents = (int) round(((float) $plan->price) * 100);
+            // Una sola cuenta del cobro (PlanRules::quote): precio del plan menos el saldo del tiempo no usado, si sube de plan.
+            $quote  = app(PlanRules::class)->quote($user, $plan);
+            $cents  = $quote['price_cents'];
+            $credit = $quote['credit_cents'];
 
             $subscription = Subscription::create([
                 'doctor_id'       => $user->id,
                 'plan_id'         => $plan->id,
                 'wompi_reference' => 'TMP-' . strtoupper((string) Str::ulid()), // se reemplaza por la referencia del pago
                 'status'          => 'pending',
-                'amount_in_cents' => $cents,
+                'amount_in_cents' => $quote['total_cents'],
                 'currency'        => 'COP',
                 'starts_at'       => now(),
                 'ends_at'         => now()->addDays(PlanRules::PERIOD_DAYS),
@@ -67,8 +71,10 @@ final class PlanCheckout
                 payer: $user,
                 kind: PaymentKind::Subscription,
                 baseInCents: $cents,
+                discountInCents: $credit,
                 expiresAt: now()->addDay(),
-                payload: ['plan_id' => (int) $plan->id, 'plan_name' => (string) $plan->name],
+                payload: ['plan_id' => (int) $plan->id, 'plan_name' => (string) $plan->name]
+                    + ($credit > 0 ? ['upgrade_credit' => ['in_cents' => $credit, 'from_plan_id' => $quote['from_plan']?->id, 'parts' => $quote['parts']]] : []),
             );
 
             $subscription->update(['wompi_reference' => $payment->reference]);

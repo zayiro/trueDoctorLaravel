@@ -8,10 +8,13 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-class DeepgramDriver implements AITranscriptionDriver
+class DeepgramDriver implements AITranscriptionDriver, \App\Services\AI\Contracts\ReportsUsage
 {
     /** Intentos totales (1 + 1 reintento). Con timeout 120 s el peor caso es ~242 s: cabe en el job (540 s). */
     private const ATTEMPTS = 2;
+
+    /** Consumo de la última llamada (segundos de audio que cuenta Deepgram y si separó voces). */
+    private array $usage = [];
 
     public function __construct(
         protected string $apiKey,
@@ -29,6 +32,8 @@ class DeepgramDriver implements AITranscriptionDriver
 
     public function transcribe(string $audioPath, string $mimeType): string
     {
+        $this->usage = [];
+
         if (empty($this->apiKey)) {
             throw new \RuntimeException('Deepgram: API key no configurada.');
         }
@@ -83,6 +88,9 @@ class DeepgramDriver implements AITranscriptionDriver
             throw new \RuntimeException("Deepgram API falló: HTTP {$response->status()}");
         }
 
+        // Lo que cuenta Deepgram es la duración del audio: es lo que se cobra, haya o no texto.
+        $this->usage = ['audio_seconds' => (float) $response->json('metadata.duration'), 'diarized' => $this->speakerLabels];
+
         $transcript = $response->json('results.channels.0.alternatives.0.transcript');
 
         // Consulta: si Deepgram separó voces, se usa el texto con «Speaker N:» al inicio de cada intervención; si no, el texto plano.
@@ -99,6 +107,11 @@ class DeepgramDriver implements AITranscriptionDriver
         }
 
         return $transcript;
+    }
+
+    public function lastUsage(): array
+    {
+        return $this->usage;
     }
 
     /** Reintentar solo errores del servidor (5xx) y límite de uso (429); un 4xx (llave mala, audio inválido) no mejora. */

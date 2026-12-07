@@ -2,7 +2,7 @@
     // status tiene cast a enum. NO usar $app->status_label: devuelve "Confirmed" (ucfirst) y nunca coincide con 'confirmed'.
     $statusValue     = $app->status instanceof \BackedEnum ? $app->status->value : (string) $app->status;
     $roomAction      = $app->roomAction('partner');   // enter | wait | unpaid | null
-    $isVirtual       = ($app->service?->type === 'virtual') || ($app->address?->type === 'virtual');
+    $isVirtual       = $app->isVirtual();
     $awaitingPayment = ($roomAction['type'] ?? null) === 'unpaid';
     $isActive        = $app->isActive();
     $canComplete     = $app->canBeCompleted();
@@ -174,7 +174,7 @@
     <td class="px-6 py-4 whitespace-nowrap">
         <div class="text-sm font-bold {{ (auth()->user()->role === 'doctor' && (session('doctor_context')['type'] ?? 'particular') === 'clinic') ? 'text-emerald-700' : 'text-indigo-600' }}">{{ $app->service->name }}</div>
         <div class="mt-1">
-            @if($app->address && $app->address->type === 'virtual')
+            @if($app->isVirtual())
                 <span class="bg-purple-50 text-purple-700 text-[9px] font-black px-2 py-0.5 rounded-lg border border-purple-200 uppercase tracking-wider">💻 Telemedicina</span>
             @else
                 <span class="bg-blue-50 text-blue-700 text-[9px] font-black px-2 py-0.5 rounded-lg border border-blue-200 uppercase tracking-wider">📍 Presencial</span>

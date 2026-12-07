@@ -12,19 +12,13 @@ use Illuminate\Support\Facades\DB;
  */
 final class Cie10Resolver
 {
-    /** De un texto libre («j029», «J02.9 - Faringitis») saca un código con el formato de la tabla (J02.9). null si no parece uno. */
+    /** De un texto libre («j029», «J02.9 - Faringitis») saca el código canónico (J02.9). null si no parece uno. La regla vive en Cie10Format. */
     public static function normalize(?string $raw): ?string
     {
-        $s = strtoupper(trim((string) $raw));
-        if ($s === '') {
-            return null;
-        }
-        if (! preg_match('/^([A-Z])\s*(\d{2})\s*\.?\s*(\d{1,2})?(?![0-9A-Z]|\.\s*\d)/', $s, $m)) {
-            return null;
-        }
-        $dec = $m[3] ?? '';
+        $p = \App\Services\Cie10\Cie10Format::extract((string) $raw);
 
-        return $m[1] . $m[2] . ($dec !== '' ? '.' . $dec : '');
+        // Si tras el código queda un pedazo de código («J02.9abc» → resto «.9abc»), es basura: se descarta, no se adivina J02.
+        return ($p === null || str_starts_with($p['rest'], '.')) ? null : $p['code'];
     }
 
     /** @return array{code:string, description:string}|null  Solo si el código existe y está activo en cie10_codes. */

@@ -308,14 +308,14 @@ class IncapacityRules
      */
     public function parseCie10(string $raw): array
     {
-        $raw = trim($raw);
+        $parsed = \App\Services\Cie10\Cie10Format::extract($raw);
 
-        if (!preg_match('/^([A-Za-z]\d{2}(?:\.?[A-Za-z0-9]{1,2})?)(?![A-Za-z0-9])\s*[-–—:]?\s*(.*)$/su', $raw, $m)) {
+        if ($parsed === null) {
             throw new CertificateException('cie10_required', 'Escribe o elige el diagnóstico con su código CIE-10 (por ejemplo J00).');
         }
 
-        $code = \App\Services\Cie10\Cie10Format::normalize($m[1]) ?? strtoupper($m[1]);
-        $description = trim($m[2]) !== '' ? mb_substr(trim($m[2]), 0, 200) : null;
+        $code = $parsed['code'];
+        $description = trim($parsed['rest']) !== '' ? mb_substr(trim($parsed['rest']), 0, 200) : null;
 
         $catalogOk = null;
         try {

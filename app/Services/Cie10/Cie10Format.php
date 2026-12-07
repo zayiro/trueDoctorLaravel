@@ -25,4 +25,19 @@ final class Cie10Format
 
         return strlen($s) > 3 ? substr($s, 0, 3) . '.' . substr($s, 3) : $s;
     }
+
+    /**
+     * De un texto que EMPIEZA con un código («j029», «J02.9 - Faringitis aguda») saca el código canónico y el resto del texto.
+     * null si no empieza con algo que parezca un código CIE-10.
+     *
+     * @return array{code: string, rest: string}|null
+     */
+    public static function extract(string $raw): ?array
+    {
+        if (!preg_match('/^([A-Za-z]\d{2}(?:\.?[A-Za-z0-9]{1,2})?)(?![A-Za-z0-9])\s*[-–—:]?\s*(.*)$/su', trim($raw), $m)) {
+            return null;
+        }
+
+        return ['code' => self::normalize($m[1]) ?? strtoupper($m[1]), 'rest' => $m[2]];
+    }
 }

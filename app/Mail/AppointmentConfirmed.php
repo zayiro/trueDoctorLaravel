@@ -62,7 +62,7 @@ class AppointmentConfirmed extends Mailable
         
         $start_time  = Carbon::parse("{$fechaBase} {$this->appointment->start_time}", $tz);
         $end_time    = Carbon::parse("{$fechaBase} {$this->appointment->end_time}", $tz);
-        $isVirtual   = ($this->appointment->service?->type === 'virtual') || ($this->appointment->address?->type === 'virtual');
+        $isVirtual   = $this->appointment->isVirtual();
         $addressText = $isVirtual ? 'Consulta Médica por Telemedicina' : ($this->appointment->address?->address ?? 'Consultorio Médico Presencial');
         $doctorName  = $this->appointment->doctor?->user?->name;
         $partner     = $doctorName ? 'Cita Médica con ' . $doctorName : 'Cita Médica';

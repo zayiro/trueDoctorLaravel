@@ -44,7 +44,9 @@ class SubscriptionController extends Controller
             ]);
         }
 
-        return view('plans.subscribe', compact('plan'));
+        $quote = $rules->quote(Auth::user(), $plan);
+
+        return view('plans.subscribe', compact('plan', 'quote'));
     }
 
     /**
@@ -204,7 +206,7 @@ class SubscriptionController extends Controller
                 'ends_at'              => $ends,
             ]);
 
-            $rules->activatePlan($locked);
+            $rules->activateAndSettle($locked);
         });
     }
 }

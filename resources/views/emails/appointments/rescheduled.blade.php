@@ -70,7 +70,7 @@
                                     <td style="padding-top: 14px;">
                                         <span style="display: block; font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 700; margin-bottom: 4px;">Modalidad de atención</span>
                                         <div style="font-size: 14px; color: #334155;">
-                                            @if($appointment->service->type === 'virtual')
+                                            @if($appointment->isVirtual())
                                                 <span style="display: inline-block; background-color: #eff6ff; color: #1d4ed8; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; margin-bottom: 8px;">Telemedicina (Virtual)</span>                                                
                                                 <div style="margin-top: 6px;">
                                                     <a href="{{ route('appointments.room', ['appointment' => $appointment->id]) }}" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 8px;">Ingresar a la videoconsulta</a>

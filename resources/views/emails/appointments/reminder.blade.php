@@ -15,7 +15,7 @@ Te recordamos que tienes una cita médica programada. ¡No olvides asistir!
 
 ---
 
-@if($appointment->service?->type === 'virtual')
+@if($appointment->isVirtual())
 Tu cita es **virtual**. El enlace de videollamada estará disponible en tu dashboard minutos antes de la cita.
 
 @component('mail::button', ['url' => $dashboardUrl, 'color' => 'blue'])

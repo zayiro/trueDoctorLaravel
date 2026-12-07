@@ -366,7 +366,7 @@ class VideoRoomService
     {
         $appointment->loadMissing(['service', 'address']);
 
-        return ($appointment->service?->type === 'virtual') || ($appointment->address?->type === 'virtual');
+        return $appointment->isVirtual();
     }
 
     /** Qué se le pide al proveedor para esta cita. Si el horario ya empezó, el inicio es «ahora + 1 min» (Zoom exige un start_time vigente). */

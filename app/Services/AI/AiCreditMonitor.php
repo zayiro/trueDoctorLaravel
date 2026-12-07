@@ -19,8 +19,6 @@ final class AiCreditMonitor
 {
     private const PATTERN = '/credit[ _]balance|insufficient[ _](balance|quota|funds)|billing_not_active|payment required/i';
 
-    private const HOSTS = ['api.anthropic.com' => 'anthropic', 'api.openai.com' => 'openai', 'api.deepseek.com' => 'deepseek', 'api.twilio.com' => 'twilio', 'api.deepgram.com' => 'deepgram'];
-
     private static bool $booted = false;
 
     public static function listen(): void
@@ -33,7 +31,7 @@ final class AiCreditMonitor
         Event::listen(ResponseReceived::class, function ($e) {
             try {
                 $host = (string) parse_url((string) $e->request->url(), PHP_URL_HOST);
-                $provider = self::HOSTS[$host] ?? null;
+                $provider = AiRegistry::hosts()[$host] ?? null;
                 $status = $e->response->status();
                 if (!$provider || $status < 400) {
                     return;
@@ -78,14 +76,15 @@ final class AiCreditMonitor
         if (!preg_match(self::PATTERN, $text)) {
             return;
         }
-        $provider = match (true) {
-            (bool) preg_match('/anthropic|claude/i', $text) => 'anthropic',
-            (bool) preg_match('/openai|gpt/i', $text) => 'openai',
-            (bool) preg_match('/deepseek/i', $text) => 'deepseek',
-            (bool) preg_match('/twilio/i', $text) => 'twilio',
-            (bool) preg_match('/deepgram/i', $text) => 'deepgram',
-            default => null,
-        };
+        // Proveedor por su nombre en el texto (la clave del registro; «claude» y «gpt» son alias de anthropic y openai).
+        $provider = null;
+        foreach (array_unique(array_values(AiRegistry::hosts())) as $key) {
+            $alias = ['anthropic' => 'claude', 'openai' => 'gpt'][$key] ?? null;
+            if (preg_match('/' . preg_quote($key, '/') . ($alias ? '|' . $alias : '') . '/i', $text)) {
+                $provider = $key;
+                break;
+            }
+        }
         if ($provider) {
             self::report($provider, $status, $text);
         }

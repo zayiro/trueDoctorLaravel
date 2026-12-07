@@ -34,7 +34,7 @@ final class TranscriptionManager
             $text = $driver->transcribe($audioPath, $mimeType);
         }
 
-        return new Transcript($text, $lang, $driver->name(), AiRegistry::transcriptionModel($lang));
+        return new Transcript($text, $lang, $driver->name(), AiRegistry::transcriptionModel($lang), $driver instanceof \App\Services\AI\Contracts\ReportsUsage ? $driver->lastUsage() : []);
     }
 
     private function languageFor(?ScribeOptions $options): string

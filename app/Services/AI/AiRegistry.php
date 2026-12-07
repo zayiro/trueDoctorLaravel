@@ -17,6 +17,12 @@ final class AiRegistry
         'twilio' => 'Twilio', 'deepgram' => 'Deepgram',
     ];
 
+    /** Respaldo si la tabla no existe: servidor de cada API. */
+    private const FALLBACK_HOSTS = [
+        'api.anthropic.com' => 'anthropic', 'api.openai.com' => 'openai', 'api.deepseek.com' => 'deepseek',
+        'api.twilio.com' => 'twilio', 'api.deepgram.com' => 'deepgram',
+    ];
+
     /** @return array<string, object> clave => fila, en orden */
     public static function providers(): array
     {
@@ -44,6 +50,36 @@ final class AiRegistry
     public static function label(string $key): string
     {
         return self::providers()[$key]->label ?? $key;
+    }
+
+    /** Para qué se usa el proveedor (texto del panel de créditos). */
+    public static function purpose(string $key): string
+    {
+        return (string) (self::providers()[$key]->purpose ?? '');
+    }
+
+    /**
+     * Servidor de la API → clave del proveedor. Se consulta en CADA respuesta HTTP de la app, por eso se guarda 5 minutos en caché
+     * (el resto del registro no se guarda a propósito).
+     * @return array<string,string>
+     */
+    public static function hosts(): array
+    {
+        try {
+            return \Illuminate\Support\Facades\Cache::remember('ai.registry.hosts', 300, function () {
+                $out = [];
+                foreach (self::providers() as $k => $p) {
+                    $h = trim((string) ($p->api_host ?? ''));
+                    if ($h !== '') {
+                        $out[$h] = $k;
+                    }
+                }
+
+                return $out ?: self::FALLBACK_HOSTS;
+            });
+        } catch (\Throwable) {
+            return self::FALLBACK_HOSTS;
+        }
     }
 
     public static function isEnabled(string $key): bool

@@ -147,7 +147,7 @@ $statusLabels = [
                                 </span>
                                 
                                 {{-- Indicador de Modalidad con SVG Nativo --}}
-                                @if($app->service?->type === 'virtual')
+                                @if($app->isVirtual())
                                     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-100 dark:bg-purple-950/30 dark:text-purple-400 dark:border-purple-900">
                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" xmlns="http://w3.org"><path stroke-linecap="round" stroke-linejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25z"></path></svg>
                                         Telemedicina
@@ -184,7 +184,7 @@ $statusLabels = [
                         {{-- BOTONERA OPERATIVA CORPORATIVA --}}
                         <div class="flex items-center gap-1.5 ml-auto lg:ml-0">
                             <!-- Enlace del doctor para Zoom Anfitrión (SVG Nativo) -->
-                            @if($app->service?->type === 'virtual' && $st === 'confirmed' && $app->zoom_start_url)
+                            @if($app->isVirtual() && $st === 'confirmed' && $app->zoom_start_url)
                                 <a href="{{ $app->zoom_start_url }}" target="_blank" class="inline-flex items-center justify-center p-2.5 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white border border-blue-100 rounded-xl transition-all shadow-2xs dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-900" title="Iniciar Videoconsulta (Zoom)">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://w3.org"><path stroke-linecap="round" stroke-linejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25z"></path></svg>
                                 </a>

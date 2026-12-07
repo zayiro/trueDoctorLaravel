@@ -24,7 +24,7 @@ Lamentamos informarte que tu cita médica ha sido **cancelada {{ $cancelledBy }}
 *   **Servicio:** {{ $appointment->service->name }}
 *   **Fecha:** {{ \Carbon\Carbon::parse($appointment->date)->translatedFormat('l d \d\e F, Y') }}
 *   **Hora:** {{ \Carbon\Carbon::parse($appointment->start_time)->format('g:i A') }}
-*   **Modalidad:** {{ $appointment->service->type === 'virtual' ? '💻 Virtual (Reunión de Zoom Eliminada)' : '🏥 Presencial' }}
+*   **Modalidad:** {{ $appointment->isVirtual() ? '💻 Virtual (Reunión de Zoom Eliminada)' : '🏥 Presencial' }}
 @if($userAction == 'partner')
 *   **Paciente:** {{ $appointment->patient->user->name ?? '' }}
 *   **Especialista:** {{ $appointment->doctor->user->name ?? '' }}

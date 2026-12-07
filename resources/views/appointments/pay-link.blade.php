@@ -1,7 +1,7 @@
 @php
     $date = \Carbon\Carbon::parse($appointment->date)->locale('es')->isoFormat('dddd, D [de] MMMM [de] YYYY');
     $time = \Carbon\Carbon::parse($appointment->start_time)->format('g:i A');
-    $isVirtual = ($appointment->service?->type === 'virtual') || ($appointment->address?->type === 'virtual');
+    $isVirtual = $appointment->isVirtual();
 @endphp
 <x-guest-layout>
     <div class="max-w-xl mx-auto py-12 px-4 mt-6">
