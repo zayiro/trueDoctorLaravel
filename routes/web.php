@@ -160,6 +160,8 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::put('/admin/ai-chat', [\App\Http\Controllers\Admin\AiChatSettingController::class, 'update'])->name('administrator.ai-chat.update');
     Route::get('/admin/ai-brief', [\App\Http\Controllers\Admin\AiBriefSettingController::class, 'index'])->name('administrator.ai-brief.index');
     Route::put('/admin/ai-brief', [\App\Http\Controllers\Admin\AiBriefSettingController::class, 'update'])->name('administrator.ai-brief.update');
+    Route::get('/admin/patient-profile', [\App\Http\Controllers\Admin\PatientProfileSettingController::class, 'index'])->name('administrator.patient-profile.index');
+    Route::put('/admin/patient-profile', [\App\Http\Controllers\Admin\PatientProfileSettingController::class, 'update'])->name('administrator.patient-profile.update');
     Route::get('/admin/contact', [UserManagementController::class, 'contactMessages'])->name('administrator.contact.index');
     Route::delete('/admin/contact/{id}/delete', [UserManagementController::class, 'destroyContact'])->name('administrator.contact.destroy');
     Route::post('/admin/contact/{id}/reply', \App\Http\Controllers\Admin\ContactReplyController::class)->middleware('throttle:20,1')->name('administrator.contact.reply');
@@ -420,6 +422,18 @@ Route::middleware(['auth', 'role:patient'])->group(function () {
     Route::get('/patient/access-log', [\App\Http\Controllers\AccessLogController::class, 'mine'])->name('patient.access-log.index');
     Route::get('/patient/consents', [\App\Http\Controllers\PatientConsentController::class, 'index'])->name('patient.consents.index'); // consentimientos-base
     Route::post('/patient/consents/{consent}/revoke', [\App\Http\Controllers\PatientConsentController::class, 'revoke'])->middleware('throttle:20,1')->name('patient.consents.revoke');
+    Route::post('/patient/profile/{section}/none', [\App\Http\Controllers\PatientProfileController::class, 'declare'])->middleware('throttle:30,1')->name('patient.profile.declare');
+    Route::delete('/patient/profile/{section}/none', [\App\Http\Controllers\PatientProfileController::class, 'undeclare'])->middleware('throttle:30,1')->name('patient.profile.undeclare');
+    // informe clínico con IA del paciente (fase 3b)
+    Route::get('/patient/ai-report', [\App\Http\Controllers\PatientAiReportController::class, 'show'])->name('patient.ai-report.show');
+    Route::post('/patient/ai-report/accept', [\App\Http\Controllers\PatientAiReportController::class, 'accept'])->middleware('throttle:10,1')->name('patient.ai-report.accept');
+    Route::post('/patient/ai-report/sharing', [\App\Http\Controllers\PatientAiReportController::class, 'sharing'])->middleware('throttle:20,1')->name('patient.ai-report.sharing');
+    Route::post('/patient/ai-report/refresh', [\App\Http\Controllers\PatientAiReportController::class, 'refresh'])->middleware('throttle:10,1')->name('patient.ai-report.refresh');
+    Route::post('/patient/ai-report/withdraw', [\App\Http\Controllers\PatientAiReportController::class, 'withdraw'])->middleware('throttle:10,1')->name('patient.ai-report.withdraw');
+    // archivos de Registros Clínicos en el informe con IA (fase 4b)
+    Route::post('/patient/ai-report/files/accept', [\App\Http\Controllers\PatientAiReportController::class, 'acceptFiles'])->middleware('throttle:10,1')->name('patient.ai-report.files.accept');
+    Route::post('/patient/ai-report/files/withdraw', [\App\Http\Controllers\PatientAiReportController::class, 'withdrawFiles'])->middleware('throttle:10,1')->name('patient.ai-report.files.withdraw');
+    Route::post('/patient/ai-report/files/{attachment}', [\App\Http\Controllers\PatientAiReportController::class, 'toggleFile'])->whereNumber('attachment')->middleware('throttle:30,1')->name('patient.ai-report.files.toggle');
     Route::get('/patient/ai-chats', [\App\Http\Controllers\AiChatPatientController::class, 'index'])->name('patient.ai-chats.index');
     Route::get('/payments/{appointment}/receipt', [PatientController::class, 'downloadReceipt'])->name('patient.payments.receipt');
 });
@@ -863,3 +877,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/admin/doctor-ai', [\App\Http\Controllers\Admin\DoctorAiSettingController::class, 'index'])->name('administrator.doctor-ai.index');
     Route::put('/admin/doctor-ai', [\App\Http\Controllers\Admin\DoctorAiSettingController::class, 'update'])->name('administrator.doctor-ai.update');
 });
+
+// Recordatorios del perfil clínico: baja y reactivación desde el enlace firmado del correo (públicas, sin iniciar sesión).
+Route::get('/patient/profile/reminders/{patient}/unsubscribe', [\App\Http\Controllers\PatientProfileReminderPreferenceController::class, 'unsubscribe'])->middleware('throttle:30,1')->whereNumber('patient')->name('patient.profile.unsubscribe');
+Route::get('/patient/profile/reminders/{patient}/resubscribe', [\App\Http\Controllers\PatientProfileReminderPreferenceController::class, 'resubscribe'])->middleware('throttle:30,1')->whereNumber('patient')->name('patient.profile.resubscribe');

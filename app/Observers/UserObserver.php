@@ -105,33 +105,12 @@ class UserObserver
      */
     private function createPromoCode(User $user): void
     {
-        // Prevención de duplicados (idempotencia)
-        $existingPromo = PromoCode::where('user_id', $user->id)->first();
-        if ($existingPromo) {
-            Log::info('UserObserver: Código promocional ya existe, omitiendo creación', [
-                'user_id' => $user->id,
-                'promo_id' => $existingPromo->id,
-            ]);
-            return;
+        // Una sola fuente: PromoCode::welcomeFor (idempotente; no duplica si el usuario ya tiene uno)
+        $promo = PromoCode::welcomeFor($user);
+
+        if ($promo->wasRecentlyCreated) {
+            Log::info('UserObserver: Código promocional creado', ['user_id' => $user->id]);
         }
-
-        PromoCode::create([
-            'user_id'    => $user->id,
-            'code'       => Str::upper(Str::random(7)),
-            'applies_to' => [
-                PromoCode::MODULE_EXAM,
-                PromoCode::MODULE_SKIN_ANALYSIS,
-            ],
-            'type'       => 'percent',
-            'reward'     => 100.00, // 100% de descuento
-            'max_uses'   => 1,
-            'expires_at' => null,
-            'is_active'  => true,
-        ]);
-
-        Log::info('UserObserver: Código promocional creado', [
-            'user_id' => $user->id,
-        ]);
     }
 
     /**

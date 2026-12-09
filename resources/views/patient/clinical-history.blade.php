@@ -26,7 +26,7 @@ $breadcrumbs = [
 
             <!-- Botón de descarga PDF general -->
             @if($histories->count() > 0 && Route::has('patient.pdf.clinical-history'))
-                <a href="{{ route('patient.pdf.clinical-history ', $patient) }}" 
+                <a href="{{ route('patient.pdf.clinical-history', $patient) }}" 
                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-xl transition shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
@@ -119,7 +119,7 @@ $breadcrumbs = [
                                         Dr(a). {{ $history->doctor->user->name ?? 'Profesional Médico' }}
                                     </h3>
                                     <p class="text-xs text-slate-500">
-                                        {{ $history->doctor->specialty->name ?? 'Medicina General' }} • {{ $history->created_at->format('d/m/Y h:i A') }}
+                                        {{ $history->doctor?->specialties?->pluck('name')->implode(', ') ?: 'Medicina General' }} • {{ $history->created_at->format('d/m/Y h:i A') }}
                                     </p>
                                 </div>
                             </div>

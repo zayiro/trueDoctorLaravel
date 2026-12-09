@@ -8,7 +8,7 @@ use App\Models\MedicalAnalysis;
 use App\Models\PromoCode;
 use App\Models\Setting;
 use App\Models\Specialty;
-use App\Services\AI\AIVisionManager;
+use App\Services\Exams\ExamAnalyzer;
 use App\Services\MedicalAnalysisFilePurger;
 use App\Services\Payments\AnalysisCheckout;
 use Carbon\Carbon;
@@ -20,16 +20,13 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Spatie\PdfToImage\Enums\OutputFormat;
-use Spatie\PdfToImage\Pdf;
 
 class MedicalAnalysisController extends Controller
 {
-    const SUPPORTED_LANGUAGES = ['es', 'en', 'fr', 'pt', 'de'];
-    const DEFAULT_LANGUAGE = 'es';
+    const SUPPORTED_LANGUAGES = ExamAnalyzer::SUPPORTED_LANGUAGES;
+    const DEFAULT_LANGUAGE = ExamAnalyzer::DEFAULT_LANGUAGE;
 
-    private const EXAM_TYPES = ['lab', 'xray', 'ultrasound', 'ct', 'mri', 'mammography', 'dicom'];
-    private const IMAGING_TYPES = ['xray', 'ct', 'mri', 'ultrasound', 'mammography', 'dicom'];
+    private const EXAM_TYPES = ExamAnalyzer::EXAM_TYPES;
 
     /** Precios por defecto si el panel de configuración aún no tiene el ajuste. */
     private const DEFAULT_PRICES = [
@@ -40,17 +37,6 @@ class MedicalAnalysisController extends Controller
         'mri' => 35000,
         'dicom' => 30000,
         'mammography' => 22000,
-    ];
-
-    /** Decimación por defecto (cada N-ésima página/imagen) si el panel no define otra. */
-    private const DEFAULT_DECIMATION = [
-        'ct' => 3,
-        'mri' => 3,
-        'xray' => 1,
-        'ultrasound' => 1,
-        'mammography' => 1,
-        'dicom' => 1,
-        'lab' => 2,
     ];
 
     /** Comisión de la pasarela que se le traslada al cliente (igual que en piel). */
@@ -522,7 +508,9 @@ class MedicalAnalysisController extends Controller
     // =====================================================================
 
     /**
-     * Procesar archivos, generar imágenes, enviar a la IA y guardar el resultado.
+     * Procesar archivos, enviar a la IA y guardar el resultado.
+     * La lectura de los archivos, los prompts y el modelo viven en App\Services\Exams\ExamAnalyzer
+     * (compartido con los archivos del perfil del paciente).
      */
     public function analyzeWithAI(MedicalAnalysis $analysis, ?string $provider = null, bool $withFallback = true, string $selectedLanguage = self::DEFAULT_LANGUAGE)
     {
@@ -543,56 +531,25 @@ class MedicalAnalysisController extends Controller
         $clinicalReason = $reasons[$analysis->reason_type] ?? $analysis->reason_type;
         $additionalDetails = $analysis->reason_custom ?? 'No se proporcionaron detalles adicionales.';
 
-        [$systemPrompt, $userText] = $this->generatePrompts($selectedLanguage, $clinicalReason, $additionalDetails, $analysis->exam_type);
-
-        $filePaths = $this->purger()->paths($analysis);
-
-        if (empty($filePaths)) {
-            Log::error("Análisis #{$analysis->id}: no tiene archivos asociados.");
-            $analysis->update(['status' => 'failed']);
-            return;
-        }
-
-        // Procesar archivos a imágenes
-        $images = $this->processFilesIntoImages($filePaths, $analysis->id, $analysis->exam_type);
-
-        if (empty($images)) {
-            Log::error("Análisis #{$analysis->id}: no se generaron imágenes.");
-            $analysis->update(['status' => 'failed']);
-            return;
-        }
-
-        // Límite máximo de imágenes
-        if (count($images) > 40) {
-            Log::warning("Análisis #{$analysis->id}: " . count($images) . " imágenes, truncadas a 40.");
-            $images = array_slice($images, 0, 40);
-        }
-
         try {
-            $plan = $this->examPlan($analysis->exam_type);
+            $run = app(ExamAnalyzer::class)->analyze(
+                $this->purger()->paths($analysis),
+                $analysis->exam_type,
+                $clinicalReason,
+                $additionalDetails,
+                $selectedLanguage,
+                $provider,
+                "Análisis #{$analysis->id}"
+            );
 
-            $order = $provider
-                ? array_unique([$provider, $provider === 'claude' ? 'openai' : 'claude'])
-                : $plan['order'];
-
-            $outcome = AIVisionManager::analyzeWithFallback($systemPrompt, $userText, $images, $order, $plan['models']);
-
-            $result = is_string($outcome['result'])
-                ? (json_decode($outcome['result'], true) ?? [])
-                : $outcome['result'];
-
-            $allowed = config('ai_specialties.allowed');
-
-            if (!in_array($result['especialidad_slug'] ?? null, $allowed, true)) {
-                Log::warning("Análisis #{$analysis->id}: slug de especialidad inválido", [
-                    'slug' => $result['especialidad_slug'] ?? null,
-                ]);
-                $result['especialidad_slug'] = config('ai_specialties.fallback');
+            if ($run['status'] !== ExamAnalyzer::STATUS_OK) {
+                $analysis->update(['status' => 'failed']);
+                return;
             }
 
             $analysis->update([
-                'ai_response' => $outcome['result'],
-                'ai_provider' => $outcome['provider_used'],
+                'ai_response' => $run['result'],
+                'ai_provider' => $run['provider'],
                 'analysis_language' => $selectedLanguage,
                 'status' => 'completed',
             ]);
@@ -849,86 +806,6 @@ class MedicalAnalysisController extends Controller
     }
 
     /**
-     * Plan de IA del análisis: proveedores en orden y el modelo exacto de cada uno.
-     * Laboratorio e imagenología tienen cada uno el suyo en el panel; la lógica vive en AiModelResolver.
-     *
-     * @return array{order: string[], models: array<string,string>}
-     */
-    private function examPlan(string $examType): array
-    {
-        $group = in_array($examType, self::IMAGING_TYPES, true) ? 'imaging' : 'lab';
-
-        return \App\Services\AiModels\AiModelResolver::examPlan($group);
-    }
-
-    /**
-     * Generar prompts para IA: prompt en español más la instrucción de idioma.
-     */
-    private function generatePrompts(string $language, string $clinicalReason, string $additionalDetails, ?string $examType = null): array
-    {
-        [$systemPrompt, $userTemplate] = $this->getPromptAI($clinicalReason, $additionalDetails, $examType);
-
-        $languageInstructions = match ($language) {
-            'en' => 'Responde SOLO en Ingles.',
-            'fr' => 'Responde SOLO en Frances.',
-            'pt' => 'Responde SOLO en Portugues.',
-            'de' => 'Responde SOLO en Alemán.',
-            default => 'Responde SOLO en Español.'
-        };
-
-        $listaSlugs = "'" . implode("', '", config('ai_specialties.allowed')) . "'";
-        $fallback = config('ai_specialties.fallback');
-
-        $specialtyRule = "REGLA CRÍTICA: en el campo 'especialidad_slug' usa OBLIGATORIAMENTE uno de estos valores exactos (minúsculas, sin acentos): {$listaSlugs}. Elige la especialidad que mejor trate la condición principal del paciente (por ejemplo, diabetes o problemas de tiroides → 'endocrinologia'). Si tienes dudas, usa '{$fallback}'.";
-
-        $userText = "CONTEXTO DEL PACIENTE:\n- Motivo: {$clinicalReason}\n- Detalles: {$additionalDetails}\n\n" . $userTemplate . "\n\n{$specialtyRule}\n\n{$languageInstructions}";
-
-        return [$systemPrompt, $userText];
-    }
-
-    /**
-     * Prompts en español (diferenciados por tipo de examen)
-     */
-    private function getPromptAI(string $clinicalReason, string $additionalDetails, ?string $examType = null): array
-    {
-        $patientContext = "CONTEXTO DEL PACIENTE:\n- Motivo: {$clinicalReason}\n- Detalles: {$additionalDetails}";
-
-        if (in_array($examType, self::IMAGING_TYPES, true)) {
-            $userText = "{$patientContext}\n\nAnaliza este estudio de imagenología como un experto radiólogo. Proporciona:\n\n1. HALLAZGOS CLAVE: Las observaciones más importantes\n2. ÁREAS DE INTERÉS CLÍNICO: Qué requiere seguimiento\n3. IMPRESIÓN RADIOLÓGICA: Posibles diagnósticos\n4. RECOMENDACIONES: Estudios de seguimiento y vigilancia\n\nSé preciso pero accesible para el paciente. Indica claramente si algo requiere atención urgente.";
-
-            $systemPrompt = "Actúa como un radiólogo clínico experto con excelentes habilidades de comunicación.
-
-            Tu tarea: analizar imagenología, identificar hallazgos relevantes,
-            explicar al paciente qué significan, dar recomendaciones claras.
-
-            IMPORTANTE:
-            - Si la imagen no es legible, indícalo sin inventar hallazgos
-            - Sé específico: localización, tamaño, características de los hallazgos
-            - Explica de forma sencilla qué es cada hallazgo
-            - Siempre incluye descargo: 'Este análisis requiere validación por radiólogo certificado'
-
-            TONO: Amable, profesional, sin tecnicismos innecesarios.";
-        } else {
-            $userText = "{$patientContext}\n\nAnaliza visualmente estos resultados de laboratorio como un médico especialista. Proporciona:\n\n1. PARÁMETROS ANORMALES: Cuáles están fuera de rango\n2. INTERPRETACIÓN: Qué significan estos resultados\n3. CORRELACIONES: Patrones entre valores\n4. RECOMENDACIONES: Próximos pasos y seguimiento\n\nExplica en lenguaje natural de paciente. Indica si hay algo que requiera atención urgente.";
-
-            $systemPrompt = "Actúa como un médico patólogo clínico experto con excelente comunicación humana.
-
-            Tu tarea: analizar resultados de laboratorio, identificar anormalidades,
-            explicar al paciente qué significan, dar recomendaciones claras.
-
-            IMPORTANTE:
-            - Si algún valor no es legible, indícalo sin inventar datos
-            - Sé específico con valores y rangos de referencia
-            - Explica cada parámetro en lenguaje simple
-            - Siempre incluye descargo: 'Este análisis requiere validación por médico certificado'
-
-            TONO: Amable, profesional, sin tecnicismos innecesarios.";
-        }
-
-        return [$systemPrompt, $userText];
-    }
-
-    /**
      * Elimina los archivos de origen después de procesar y limpia la referencia en la BD.
      */
     protected function deleteSourceFiles(MedicalAnalysis $analysis): void
@@ -940,118 +817,4 @@ class MedicalAnalysisController extends Controller
         Log::info("Análisis #{$analysis->id}: limpieza completada. Eliminados: {$result['deleted']}, fallidos: " . count($result['failed']));
     }
 
-    /**
-     * Procesar archivos en imágenes para IA. Las imágenes temporales de PDF se borran siempre.
-     */
-    private function processFilesIntoImages(array $filePaths, int $analysisId, string $examType): array
-    {
-        $images = [];
-        $tempFilesToCleanup = [];
-        $decimationFactor = $this->getDecimationFactor($examType);
-
-        try {
-            foreach ($filePaths as $index => $path) {
-                $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-
-                if ($extension === 'pdf') {
-                    $filePath = Storage::disk(self::PRIVATE_DISK)->path($path);
-                    $images = array_merge($images, $this->convertPdfToImages($filePath, $index, $analysisId, $tempFilesToCleanup, $decimationFactor));
-                } else {
-                    $content = Storage::disk(self::PRIVATE_DISK)->get($path);
-
-                    if (!empty($content)) {
-                        $images[] = [
-                            'base64' => base64_encode($content),
-                            'mime' => $this->getMimeType($extension),
-                        ];
-                    }
-                }
-            }
-        } finally {
-            foreach ($tempFilesToCleanup as $tempFile) {
-                @unlink($tempFile);
-            }
-        }
-
-        return $images;
-    }
-
-    /**
-     * Convertir PDF a imágenes
-     */
-    private function convertPdfToImages(string $filePath, int $index, int $analysisId, &$tempFilesToCleanup, int $decimationFactor = 1): array
-    {
-        $images = [];
-
-        try {
-            $pdf = new Pdf($filePath);
-            $totalPages = $pdf->pageCount();
-
-            Log::info("Análisis #{$analysisId}: PDF tiene {$totalPages} página(s), decimación: {$decimationFactor}");
-
-            for ($page = 1; $page <= $totalPages; $page++) {
-                if (($page - 1) % $decimationFactor !== 0) {
-                    continue;
-                }
-
-                $tempImagePath = storage_path('app/temp/med_' . uniqid() . '_doc' . $index . '_p' . $page . '.jpg');
-
-                if (!is_dir(dirname($tempImagePath))) {
-                    mkdir(dirname($tempImagePath), 0755, true);
-                }
-
-                try {
-                    $savedPaths = $pdf->selectPage($page)
-                        ->format(OutputFormat::Jpg)
-                        ->quality(90)
-                        ->save($tempImagePath);
-
-                    $savedPath = $savedPaths[0] ?? null;
-
-                    if ($savedPath && file_exists($savedPath) && filesize($savedPath) > 0) {
-                        $images[] = [
-                            'base64' => base64_encode(file_get_contents($savedPath)),
-                            'mime' => 'image/jpeg',
-                        ];
-                        $tempFilesToCleanup[] = $savedPath;
-                    }
-                } catch (\Throwable $e) {
-                    Log::error("Análisis #{$analysisId}: fallo página {$page}: " . $e->getMessage());
-                }
-            }
-        } catch (\Throwable $e) {
-            Log::error("Análisis #{$analysisId}: error procesando PDF: " . $e->getMessage());
-        }
-
-        return $images;
-    }
-
-    /**
-     * Factor de decimación: el del panel de configuración, o el valor por defecto del tipo.
-     */
-    private function getDecimationFactor(string $examType): int
-    {
-        $stored = Setting::where('key', "{$examType}_auto_decimation")->value('value');
-
-        $factor = $stored !== null
-            ? (int) $stored
-            : (self::DEFAULT_DECIMATION[$examType] ?? 2);
-
-        return max(1, $factor);
-    }
-
-    /**
-     * Obtener MIME type según extensión
-     */
-    private function getMimeType(string $extension): string
-    {
-        return match (strtolower($extension)) {
-            'pdf' => 'application/pdf',
-            'jpg', 'jpeg' => 'image/jpeg',
-            'png' => 'image/png',
-            'gif' => 'image/gif',
-            'dcm', 'dicom' => 'application/dicom',
-            default => 'application/octet-stream'
-        };
-    }
 }

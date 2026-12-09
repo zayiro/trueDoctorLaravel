@@ -71,6 +71,8 @@
                         </div>
                         <p class="font-semibold text-slate-200">Haz clic para buscar o suelta tus archivos aquí</p>
                         <p class="text-slate-500 text-sm">PDF, JPG, PNG o DICOM - Máximo 5 archivos, 10MB cada uno</p>
+                        {{-- REVISAR CON ABOGADO (Ley 1581 de 2012): aviso de lo que pasa con los datos del archivo --}}
+                        <p class="text-slate-400 text-xs max-w-md mx-auto">Tu archivo se envía completo a un proveedor de IA (OpenAI o Anthropic). Si trae tu nombre o cédula, no los ocultamos: puedes taparlos antes de subirlo. Lo borramos al terminar el análisis.</p>
                     </div>
 
                     <div id="fileList" class="hidden text-left bg-slate-950/80 border border-white/5 p-4 rounded-xl space-y-2 text-xs"></div>
@@ -162,7 +164,7 @@
             <!-- ESTADO DE CARGA -->
             <div id="loadingStatus" class="hidden bg-slate-900 border border-blue-500/20 rounded-xl p-6 space-y-4">
                 <div class="flex items-center justify-between text-xs">
-                    <span class="text-white font-semibold" id="statusMessage"><i class="fa-solid fa-shield-halved mr-1"></i> Anonimizando documentos...</span>
+                    <span class="text-white font-semibold" id="statusMessage"><x-ui-icon name="shield-check" class="mr-1 inline h-4 w-4" /> Preparando documentos...</span>
                     <span class="text-white font-bold" id="progressPercentage">0%</span>
                 </div>
                 <div class="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-white/5">
@@ -173,7 +175,7 @@
     </main>
 
     <div class="border-t border-white/5 py-4 text-center text-[12px] text-slate-600 mb-5">
-        <p>openDoctorOnline AI. Procesamiento asíncrono seguro y cifrado de punta a punta.</p>
+        <p>openDoctorOnline AI. Tus archivos viajan por una conexión segura (HTTPS) y se borran al terminar el análisis.</p>
     </div>
 
     <script>
@@ -255,6 +257,10 @@
 
     // Resto del código inicia aquí
     const EXAM_PRICES = {!! json_encode($prices) !!};
+    // Iconos de los mensajes de progreso (SVG propios, sin cargar nada de internet)
+    const ICON_SHIELD = {!! json_encode(\App\Support\Icons::svg('shield-check', 'mr-1 inline h-4 w-4 text-white')) !!};
+    const ICON_SPARKLES = {!! json_encode(\App\Support\Icons::svg('sparkles', 'mr-1 inline h-4 w-4 text-white')) !!};
+    const ICON_CHECK = {!! json_encode(\App\Support\Icons::svg('check', 'mr-1 inline h-4 w-4 text-white')) !!};
     const dropzone = document.getElementById('dropzone');
     const fileInput = document.getElementById('medical_files');
     const fileList = document.getElementById('fileList');
@@ -382,12 +388,12 @@
         btnSpinner.classList.remove('hidden');
         btnText.innerText = 'Procesando Documentos...';
         loadingStatus.classList.remove('hidden');
-        updateProgress(35, '<i class="fa-solid fa-user-shield mr-1 text-white"></i> Anonimizando de forma segura...');
+        updateProgress(35, ICON_SHIELD + ' Enviando de forma segura...');
         const formData = new FormData(uploadForm);
         const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
         try {
             // 1. Iniciamos el progreso inmediatamente antes del fetch
-            updateProgress(65, '<i class="fa-solid fa-brain mr-1 text-white"></i> Preparando vista previa...');
+            updateProgress(65, ICON_SPARKLES + ' Preparando vista previa...');
 
             const response = await fetch("{{ route('medical-analysis.before-preview') }}", {
                 method: "POST",
@@ -403,7 +409,7 @@
             
             if (data.status === 'success') {
                 // 2. Transición inmediata al éxito
-                updateProgress(100, '<i class="fa-solid fa-check text-white mr-1"></i> Análisis Completado.');
+                updateProgress(100, ICON_CHECK + ' Análisis Completado.');
                 
                 // 3. Espera de 1.5 segundos antes de redirigir
                 setTimeout(() => { window.location.href = data.redirect_url; }, 1500);

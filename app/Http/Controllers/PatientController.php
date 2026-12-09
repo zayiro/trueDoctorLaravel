@@ -200,7 +200,7 @@ class PatientController extends Controller
         // Consultamos únicamente las evoluciones clínicas cerradas/firmadas por los médicos
         $histories = PatientHistory::with([
                 'doctor.user',
-                'doctor.specialty',
+                'doctor.specialties',
                 'appointment',
                 'notes.doctor.user', // <-- Agrega esta línea para cargar las notas extemporáneas
             ])

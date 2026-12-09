@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Se permite si se cumplen las CUATRO condiciones:
  *  1. Hay una cita y es del médico.
- *  2. El plan lo incluye: el plan PROPIO del médico (plans.ai_scribe_enabled) o, en una cita de clínica, el médico está
- *     APROBADO en esa clínica y el plan de ESA clínica lo incluye.
+ *  2. El plan lo incluye. En una cita de clínica paga la CLÍNICA (el médico está APROBADO allí y el plan de ESA clínica lo incluye);
+ *     en una cita particular, o si la clínica no lo incluye, el plan PROPIO del médico (plans.ai_scribe_enabled).
  *  3. La cita está pagada EN LÍNEA (AppointmentCheckout::isPaidOnline), salvo que el plan que lo da tenga
  *     plans.ai_scribe_requires_online_payment = 0 (la condición se configura por plan, no en el código).
  *  4. Para EMPEZAR una grabación: la cuenta que lo paga no ha agotado el tope mensual de minutos de su plan
@@ -73,13 +73,26 @@ final class AiScribeAccess
     }
 
     /**
-     * Qué plan da el escriba para esta cita y de quién es el cupo: el plan propio del médico o, si no lo incluye, el de la
-     * clínica donde está aprobado. null si ninguno lo incluye. Única fuente para decide() y para el registro de uso.
+     * Qué plan da el escriba para esta cita y de quién es el cupo. Cita de clínica: paga la clínica (si el médico está aprobado allí
+     * y el plan de la clínica incluye el escriba); si no, o en una cita particular, el plan propio del médico. null si ninguno lo incluye.
+     * Es una regla por tipo de cita, no por disponibilidad: quién paga no cambia porque un cupo se agote. Única fuente para decide(),
+     * el tope mensual (AiScribeQuota) y el registro de uso.
      *
      * @return array{plan_id:int, account_type:string, account_id:int, requires_online_payment:bool}|null
      */
     public function grantFor(Doctor $doctor, Appointment $appointment): ?array
     {
+        // Cita de clínica: paga la clínica.
+        $clinicPlan = $this->clinicPlan($doctor, $appointment);
+        if ($clinicPlan) {
+            return [
+                'plan_id' => (int) $clinicPlan->id,
+                'account_type' => 'clinic',
+                'account_id' => (int) $appointment->clinic_id,
+                'requires_online_payment' => (bool) ($clinicPlan->ai_scribe_requires_online_payment ?? true),
+            ];
+        }
+
         $ownPlan = $doctor->settings?->plan;
         if ((bool) ($ownPlan?->ai_scribe_enabled)) {
             return [
@@ -90,17 +103,7 @@ final class AiScribeAccess
             ];
         }
 
-        $clinicPlan = $this->clinicPlan($doctor, $appointment);
-        if (!$clinicPlan) {
-            return null;
-        }
-
-        return [
-            'plan_id' => (int) $clinicPlan->id,
-            'account_type' => 'clinic',
-            'account_id' => (int) $appointment->clinic_id,
-            'requires_online_payment' => (bool) ($clinicPlan->ai_scribe_requires_online_payment ?? true),
-        ];
+        return null;
     }
 
     /** Texto para el médico (también lo usan los endpoints). */

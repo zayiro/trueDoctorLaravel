@@ -43,7 +43,7 @@
         <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl border border-blue-200 p-8 mb-6 space-y-6">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                    <i class="fa-solid fa-file-medical text-blue-600"></i>
+                    <x-ui-icon name="document" class="h-5 w-5 text-blue-600" />
                 </div>
                 <h2 class="text-xl font-bold text-slate-900">Resumen de tu Orden</h2>
             </div>
@@ -108,7 +108,7 @@
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 mb-6 space-y-6">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
-                    <i class="fa-solid fa-ticket text-amber-600"></i>
+                    <x-ui-icon name="ticket" class="h-5 w-5 text-amber-600" />
                 </div>
                 <h2 class="text-xl font-bold text-slate-900">¿Tienes un Código de Descuento?</h2>
             </div>
@@ -127,7 +127,7 @@
                         :disabled="applying"
                         class="bg-amber-500 hover:bg-amber-600 text-white px-6 py-3 rounded-lg font-bold transition flex items-center justify-center gap-2 whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed">
                     <span x-text="applying ? 'Validando...' : 'Aplicar'">Aplicar</span>
-                    <i class="fa-solid fa-spinner animate-spin" x-show="applying" x-cloak></i>
+                    <x-ui-icon name="spinner" class="h-4 w-4" x-show="applying" x-cloak />
                 </button>
             </div>
 
@@ -170,7 +170,7 @@
                         :disabled="submitting"
                         class="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-4 rounded-lg transition disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg">
                     <span x-text="submitting ? 'Procesando...' : (isFree ? 'Continuar sin pago' : 'Proceder al Pago')">Proceder al Pago</span>
-                    <i class="fa-solid fa-spinner animate-spin" x-show="submitting" x-cloak></i>
+                    <x-ui-icon name="spinner" class="h-4 w-4" x-show="submitting" x-cloak />
                 </button>
             </div>
 

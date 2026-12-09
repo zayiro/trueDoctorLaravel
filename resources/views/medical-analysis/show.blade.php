@@ -133,7 +133,7 @@
                             <h2 class="text-2xl md:text-3xl font-black text-white tracking-tight">
                                 {{ $analysis->ai_response['nombre_examen'] ?? 'Reporte Clínico Consolidado' }}
                             </h2>
-                            <p class="text-xs text-slate-400">Procesado de forma segura y 100% anónima</p>
+                            <p class="text-xs text-slate-400">Tus archivos originales se borran al terminar el análisis</p>
                         </div>
 
                         <!-- Badge Especialidad sugerida (informativo; el botón para agendar está en "Recomendación Médica") -->

@@ -5,30 +5,30 @@
 >
 @php
     $exams = [
-        ['icon' => 'fa-vial',        'title' => 'Exámenes de laboratorio', 'text' => 'Sangre, orina y perfiles bioquímicos.',           'tone' => 'bg-blue-50 text-blue-600'],
-        ['icon' => 'fa-x-ray',       'title' => 'Radiografía',             'text' => 'Placas e imágenes de Rayos X convencionales.',    'tone' => 'bg-emerald-50 text-emerald-600'],
-        ['icon' => 'fa-wave-square', 'title' => 'Ecografía',               'text' => 'Ultrasonido diagnóstico y Doppler.',              'tone' => 'bg-indigo-50 text-indigo-600'],
-        ['icon' => 'fa-layer-group', 'title' => 'Tomografía',              'text' => 'Estudios tomográficos seriados (TAC).',           'tone' => 'bg-blue-50 text-blue-600'],
-        ['icon' => 'fa-brain',       'title' => 'Resonancia',              'text' => 'Resonancia magnética nuclear de alta definición.', 'tone' => 'bg-emerald-50 text-emerald-600'],
-        ['icon' => 'fa-file-medical', 'title' => 'DICOM',                  'text' => 'Carga directa de archivos de imagen médica (.dcm).', 'tone' => 'bg-indigo-50 text-indigo-600'],
+        ['icon' => 'beaker',         'title' => 'Exámenes de laboratorio', 'text' => 'Sangre, orina y perfiles bioquímicos.',           'tone' => 'bg-blue-50 text-blue-600'],
+        ['icon' => 'viewfinder',     'title' => 'Radiografía',             'text' => 'Placas e imágenes de Rayos X convencionales.',    'tone' => 'bg-emerald-50 text-emerald-600'],
+        ['icon' => 'signal',         'title' => 'Ecografía',               'text' => 'Ultrasonido diagnóstico y Doppler.',              'tone' => 'bg-indigo-50 text-indigo-600'],
+        ['icon' => 'layers',         'title' => 'Tomografía',              'text' => 'Estudios tomográficos seriados (TAC).',           'tone' => 'bg-blue-50 text-blue-600'],
+        ['icon' => 'cube',           'title' => 'Resonancia',              'text' => 'Resonancia magnética nuclear de alta definición.', 'tone' => 'bg-emerald-50 text-emerald-600'],
+        ['icon' => 'document',       'title' => 'DICOM',                  'text' => 'Carga directa de archivos de imagen médica (.dcm).', 'tone' => 'bg-indigo-50 text-indigo-600'],
     ];
 
     $steps = [
         ['n' => '1', 'title' => 'Carga tus documentos', 'text' => 'Sube PDF clínicos, historiales, laboratorios o imágenes de tus estudios.',        'tone' => 'bg-blue-50 text-blue-600'],
-        ['n' => '2', 'title' => 'Ocultamos tus datos',   'text' => 'Borramos tu nombre y cédula de forma automática antes de analizar.',                 'tone' => 'bg-emerald-50 text-emerald-600'],
+        ['n' => '2', 'title' => 'Analizamos con IA',      'text' => 'Tus archivos se envían de forma segura a la inteligencia artificial, que los lee y prepara tu informe.',                 'tone' => 'bg-emerald-50 text-emerald-600'],
         ['n' => '3', 'title' => 'Recibe tu segunda opinión', 'text' => 'Una explicación en lenguaje claro y la correlación con tus síntomas.',           'tone' => 'bg-indigo-50 text-indigo-600'],
     ];
 
     $reasons = [
-        ['icon' => 'fa-diagram-project', 'title' => 'Análisis transversal',  'text' => 'Un ser humano tarda horas en cruzar datos de 5 informes distintos. Nuestra IA analiza varios documentos en segundos buscando patrones.', 'tone' => 'bg-blue-50 text-blue-600'],
-        ['icon' => 'fa-comment-dots',    'title' => 'Lenguaje claro',        'text' => 'Traducimos los tecnicismos a explicaciones sencillas. Entenderás qué significa cada indicador de tus exámenes.',                          'tone' => 'bg-emerald-50 text-emerald-600'],
-        ['icon' => 'fa-user-shield',     'title' => 'Privacidad ante todo',  'text' => 'Tus archivos pasan por un motor de sanitizado que oculta tus datos personales antes de llegar a la Inteligencia Artificial.',            'tone' => 'bg-indigo-50 text-indigo-600'],
+        ['icon' => 'squares-plus', 'title' => 'Análisis transversal',  'text' => 'Un ser humano tarda horas en cruzar datos de 5 informes distintos. Nuestra IA analiza varios documentos en segundos buscando patrones.', 'tone' => 'bg-blue-50 text-blue-600'],
+        ['icon' => 'chat',             'title' => 'Lenguaje claro',        'text' => 'Traducimos los tecnicismos a explicaciones sencillas. Entenderás qué significa cada indicador de tus exámenes.',                          'tone' => 'bg-emerald-50 text-emerald-600'],
+        ['icon' => 'shield-check',     'title' => 'Tus archivos no se quedan',  'text' => 'Los archivos que subes se borran de nuestros servidores al terminar el análisis. Se envían a un proveedor de IA mediante una conexión segura.',            'tone' => 'bg-indigo-50 text-indigo-600'],
     ];
 
     $faqs = [
         ['q' => '¿Esto reemplaza a mi médico?', 'a' => 'No. Es una segunda lectura de apoyo, en lenguaje claro, para que llegues a tu consulta con mejores preguntas. El diagnóstico y el tratamiento siempre los define un profesional de la salud.'],
         ['q' => '¿Qué tipos de archivo puedo subir?', 'a' => 'Informes en PDF (laboratorios, historiales, recetas), imágenes de tus estudios como radiografías, ecografías, tomografías y resonancias, y archivos DICOM (.dcm).'],
-        ['q' => '¿Qué pasa con mis datos personales?', 'a' => 'Antes de enviar tu documento a la IA, ocultamos automáticamente datos como tu nombre y tu cédula, de modo que tu identidad no se comparte con el modelo de inteligencia artificial.'],
+        ['q' => '¿Qué pasa con mis datos personales?', 'a' => 'Tu documento se envía completo y por una conexión segura a un proveedor de inteligencia artificial (OpenAI o Anthropic) para analizarlo. Si trae datos personales, como tu nombre o tu cédula, no los ocultamos antes de enviarlo; si prefieres, tápalos antes de subir el archivo. Al terminar el análisis borramos tus archivos originales de nuestros servidores.'],
         ['q' => '¿Cuánto tarda el análisis?', 'a' => 'Normalmente unos segundos. Los estudios de imagen más pesados pueden tardar un poco más.'],
     ];
 @endphp
@@ -41,12 +41,13 @@
         </div>
     @endif
 
+    {{-- REVISAR CON ABOGADO (Ley 1581 de 2012, datos sensibles de salud): los textos de privacidad de esta página deben decir lo que realmente pasa con los archivos. --}}
     <main>
     {{-- ============ HERO ============ --}}
     <header class="max-w-7xl mx-auto px-6 pt-12 pb-16 md:pt-20 md:pb-24 grid lg:grid-cols-2 gap-14 items-center">
         <div class="space-y-6 mt-5">
             <div class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-700">
-                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <x-ui-icon name="sparkles" class="w-4 h-4" />
                 IA generativa médica
             </div>
 
@@ -79,18 +80,18 @@
                    class="inline-flex items-center justify-center gap-3 rounded-xl bg-slate-900 px-8 py-4 text-center font-semibold text-white shadow-lg transition hover:bg-slate-800">
                     <span class="inline-flex items-center gap-2" x-show="!loading">
                         Analizar mis exámenes
-                        <i class="fa-solid fa-arrow-right"></i>
+                        <x-ui-icon name="arrow-right" class="w-4 h-4" />
                     </span>
                     <span class="inline-flex items-center gap-2" x-show="loading" x-cloak>
                         Iniciando el análisis...
-                        <i class="fa-solid fa-spinner animate-spin"></i>
+                        <x-ui-icon name="spinner" class="w-4 h-4" />
                     </span>
                 </a>
             </div>
 
             <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 border-t border-slate-200 pt-6 text-sm text-slate-500">
-                <span><i class="fa-solid fa-shield-halved mr-2 text-emerald-500"></i>Cumplimiento HIPAA y GDPR</span>
-                <span><i class="fa-solid fa-user-lock mr-2 text-blue-500"></i>Anonimización estricta</span>
+                <span><x-ui-icon name="shield-check" class="mr-2 inline h-4 w-4 text-emerald-500" />Cumplimiento HIPAA y GDPR</span>
+                <span><x-ui-icon name="lock-closed" class="mr-2 inline h-4 w-4 text-blue-500" />Archivos borrados al terminar el análisis</span>
             </div>
         </div>
 
@@ -104,7 +105,7 @@
             </div>
 
             <div class="absolute -top-4 right-4 sm:right-8 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-lg">
-                <span class="flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-blue-600"><i class="fa-solid fa-bolt"></i></span>
+                <span class="flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-blue-600"><x-ui-icon name="bolt" class="h-5 w-5" /></span>
                 <div>
                     <p class="text-sm font-bold text-slate-900">Resultado en segundos</p>
                     <p class="text-xs text-slate-500">Sin esperar semanas</p>
@@ -112,10 +113,10 @@
             </div>
 
             <div class="absolute -bottom-6 left-4 sm:left-8 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-lg">
-                <span class="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><i class="fa-solid fa-eye-slash"></i></span>
+                <span class="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><x-ui-icon name="trash" class="h-5 w-5" /></span>
                 <div>
-                    <p class="text-sm font-bold text-slate-900">Datos personales ocultos</p>
-                    <p class="text-xs text-slate-500">Nombre y cédula, al instante</p>
+                    <p class="text-sm font-bold text-slate-900">Archivos temporales</p>
+                    <p class="text-xs text-slate-500">Se borran al terminar el análisis</p>
                 </div>
             </div>
         </div>
@@ -133,7 +134,7 @@
                 @foreach ($exams as $exam)
                     <article class="flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-500 hover:shadow-md">
                         <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-xl {{ $exam['tone'] }}">
-                            <i class="fa-solid {{ $exam['icon'] }}"></i>
+                            <x-ui-icon :name="$exam['icon']" class="h-6 w-6" />
                         </span>
                         <div>
                             <h3 class="font-bold text-slate-900">{{ $exam['title'] }}</h3>
@@ -175,7 +176,7 @@
                 @foreach ($reasons as $reason)
                     <article class="rounded-2xl border border-slate-200 bg-white p-8 transition hover:shadow-lg">
                         <span class="flex h-12 w-12 items-center justify-center rounded-xl text-xl {{ $reason['tone'] }}">
-                            <i class="fa-solid {{ $reason['icon'] }}"></i>
+                            <x-ui-icon :name="$reason['icon']" class="h-6 w-6" />
                         </span>
                         <h3 class="mt-5 text-xl font-bold text-slate-900">{{ $reason['title'] }}</h3>
                         <p class="mt-2 text-sm leading-relaxed text-slate-600">{{ $reason['text'] }}</p>
@@ -200,8 +201,8 @@
                             :aria-expanded="open === {{ $n }}"
                             class="flex w-full items-center justify-between gap-4 py-5 text-left">
                         <span class="font-semibold text-slate-900">{{ $faq['q'] }}</span>
-                        <i class="fa-solid fa-chevron-down text-slate-400 transition"
-                           :class="open === {{ $n }} ? 'rotate-180' : ''"></i>
+                        <x-ui-icon name="chevron-down" class="h-5 w-5 text-slate-400 transition"
+                           x-bind:class="open === {{ $n }} ? 'rotate-180' : ''" />
                     </button>
                     <div x-show="open === {{ $n }}"
                          x-transition:enter="transition ease-out duration-200"
@@ -242,11 +243,11 @@
                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-8 py-4 font-bold text-slate-900 shadow-md transition hover:bg-slate-100">
                     <span class="inline-flex items-center gap-2" x-show="!loading">
                         Comenzar valoración con IA
-                        <i class="fa-solid fa-chevron-right text-sm"></i>
+                        <x-ui-icon name="chevron-right" class="w-4 h-4" />
                     </span>
                     <span class="inline-flex items-center gap-2" x-show="loading" x-cloak>
                         Cargando...
-                        <i class="fa-solid fa-spinner animate-spin"></i>
+                        <x-ui-icon name="spinner" class="w-4 h-4" />
                     </span>
                 </a>
             </div>

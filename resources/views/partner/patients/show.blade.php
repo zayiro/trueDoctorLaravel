@@ -104,6 +104,13 @@ $notesByAppointment = $histories->groupBy('appointment_id');
         @if($aiBrief)
             @include('partner.appointments.partials.ai-brief', ['brief' => $aiBrief])
         @endif
+        {{-- Informe con IA del paciente (solo si lo autorizó y lo compartió; PatientReportViewer valida cita y consentimientos) --}}
+        @php
+            $aiReport = \App\Services\PatientReport\PatientReportViewer::forDoctor($doctor, $patient);
+        @endphp
+        @if($aiReport)
+            @include('partner.patients.partials.ai-report', ['aiReport' => $aiReport])
+        @endif
         {{-- Cuerpo del Perfil --}}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
             {{-- Información Básica --}}

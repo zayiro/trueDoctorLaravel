@@ -15,6 +15,9 @@ class ConsentService
     public const TELEMEDICINE   = 'telemedicine';
     public const RECORDING_AI   = 'recording_ai';
     public const SENSITIVE_DATA = 'sensitive_data';
+    public const AI_REPORT      = 'ai_report';
+    public const SHARE_REPORT_DOCTORS = 'share_report_doctors';
+    public const AI_REPORT_FILES = 'ai_report_files';
 
     public const GRANTED_PATIENT = 'patient';
     public const GRANTED_DOCTOR  = 'doctor_attested';
@@ -25,6 +28,9 @@ class ConsentService
         self::TELEMEDICINE   => 'Atención por teleconsulta',
         self::RECORDING_AI   => 'Grabación de la consulta y transcripción con IA',
         self::SENSITIVE_DATA => 'Tratamiento de datos sensibles de salud',
+        self::AI_REPORT      => 'Informe clínico generado con inteligencia artificial',
+        self::SHARE_REPORT_DOCTORS => 'Compartir mi informe con IA con los médicos que me atienden',
+        self::AI_REPORT_FILES => 'Que la IA lea los archivos de mis Registros Clínicos que yo marque para mi informe',
     ];
 
     public const GRANTED_LABELS = [
@@ -111,6 +117,7 @@ class ConsentService
     {
         if ($consent->revoked_at === null) {
             $consent->forceFill(['revoked_at' => now()])->save();
+            \App\Services\PatientReport\PatientReportConsent::onRevoked($consent);
         }
 
         return $consent;

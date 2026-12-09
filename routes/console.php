@@ -111,6 +111,10 @@ Schedule::command('plans:expire')->timezone('America/Bogota')->dailyAt('06:10')-
 // Planes de suscripción (planpagos): limpia intentos de pago abandonados
 Schedule::command('plans:cleanup')->timezone('America/Bogota')->dailyAt('06:20')->withoutOverlapping(10)->onOneServer();
 
+// perfil clínico del paciente: recordatorios (apagados de fábrica; se encienden en /admin/patient-profile)
+Schedule::command('patients:profile-reminders --kind=periodic')->timezone('America/Bogota')->dailyAt('10:00')->withoutOverlapping(30)->onOneServer();
+Schedule::command('patients:profile-reminders --kind=pre-appointment')->timezone('America/Bogota')->hourlyAt(20)->between('07:00', '20:00')->withoutOverlapping(30)->onOneServer();
+
 // Verificación ReTHUS: marca vencidas y avisa a quienes vencen pronto (cada día, hora de Colombia).
 \Illuminate\Support\Facades\Schedule::command('rethus:check-expiry')->dailyAt('06:30')->timezone('America/Bogota');
 
@@ -122,3 +126,6 @@ Schedule::command('plans:cleanup')->timezone('America/Bogota')->dailyAt('06:20')
 
 // Escriba con IA: borra los audios temporales que quedaron huérfanos (más de 2 horas). Corre como apache: la carpeta es suya.
 Schedule::exec('sudo -n -u apache ' . PHP_BINARY . ' ' . base_path('artisan') . ' ai-scribe:purge-stale')->hourly()->withoutOverlapping()->onOneServer();
+
+// informe clínico con IA del paciente: genera o actualiza los de quienes lo aceptaron (sin consentimientos no hace nada)
+Schedule::command('patients:ai-reports')->timezone('America/Bogota')->dailyAt('05:40')->withoutOverlapping(30)->onOneServer();

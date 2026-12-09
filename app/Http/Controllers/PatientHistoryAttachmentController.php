@@ -192,6 +192,7 @@ class PatientHistoryAttachmentController extends Controller
             }
 
             // Eliminar el registro de la base de datos
+            app(\App\Services\PatientReport\PatientAttachmentExtraction::class)->beforeDelete((int) $attachment->patient_id, (int) $attachment->id);
             $attachment->delete();
 
             return redirect()->back()->with('success', 'El reporte médico ha sido eliminado correctamente de tu historial.');

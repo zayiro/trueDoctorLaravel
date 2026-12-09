@@ -69,6 +69,8 @@
                     <a href="https://opendoctor.online" target="_blank" class="btn">Buscar Médicos Especialistas</a>
                 </div>
 
+                @include('emails.welcome._patient-profile')
+
                 <!-- BENEFICIOS DE LA PLATAFORMA -->
                 <div class="benefits-box">
                     <h4>Herramientas activas en tu perfil:</h4>

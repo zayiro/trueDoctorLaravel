@@ -202,6 +202,41 @@ class PromoCode extends Model
         return $query;
     }
 
+    // ---- Código de bienvenida (única fuente: lo usan el observer de usuarios y el panel)
+    public const WELCOME_REWARD   = 100.00; // % de descuento
+    public const WELCOME_MAX_USES = 1;      // un solo uso
+
+    /** El código de bienvenida del usuario: lo devuelve si ya existe y, si no, lo crea (idempotente). */
+    public static function welcomeFor(User $user): self
+    {
+        $existing = static::where('user_id', $user->id)->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        do {
+            $code = \Illuminate\Support\Str::upper(\Illuminate\Support\Str::random(7));
+        } while (static::where('code', $code)->exists());
+
+        return static::create([
+            'user_id'    => $user->id,
+            'code'       => $code,
+            'applies_to' => [self::MODULE_EXAM, self::MODULE_SKIN_ANALYSIS],
+            'type'       => 'percent',
+            'reward'     => self::WELCOME_REWARD,
+            'max_uses'   => self::WELCOME_MAX_USES,
+            'uses'       => 0,
+            'expires_at' => null,
+            'is_active'  => true,
+        ]);
+    }
+
+    /** Usos que le quedan al código; null si es ilimitado. */
+    public function remainingUses(): ?int
+    {
+        return $this->max_uses === null ? null : max(0, (int) $this->max_uses - (int) $this->uses);
+    }
+
     public function appliesTo(string $module): bool
     {
         return in_array($module, $this->applies_to ?? [], true);

@@ -24,6 +24,7 @@ class PatientAccessLog
         'partner.patients.update-condition'                  => 'Actualizó las condiciones permanentes',
         'partner.patients.consultation-audio.upload'         => 'Subió el audio de la consulta (asistente de IA)',
         'partner.patients.consultation-audio.notify-pending' => 'Avisó de un audio pendiente',
+        'partner.patients.ai-report'                         => 'Consultó tu informe de salud con IA',
         'denegado'                                           => 'Intento bloqueado',
     ];
 
@@ -53,7 +54,7 @@ class PatientAccessLog
             }
             $action = $action ?: self::currentAction();
 
-            if ($action === 'partner.patients.show') {
+            if (in_array($action, ['partner.patients.show', 'partner.patients.ai-report'], true)) {
                 $recent = DB::table('patient_access_logs')
                     ->where('user_id', $user->id)->where('patient_id', $patientId)->where('action', $action)
                     ->where('created_at', '>=', now()->subMinutes(self::VIEW_WINDOW_MINUTES))

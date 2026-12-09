@@ -106,7 +106,7 @@
                         @elseif($promoOff)
                             Este código está desactivado por ahora.
                         @else
-                            Úsalo en tu próximo análisis de exámenes médicos. No tiene fecha de vencimiento.
+                            Úsalo en tu próximo análisis de exámenes médicos. No tiene fecha de vencimiento.@if((int) $promoCode->max_uses > 1) Te quedan {{ $promoCode->remainingUses() }} {{ $promoCode->remainingUses() === 1 ? 'uso' : 'usos' }}.@endif
                         @endif
                     </p>
                 </div>
@@ -162,6 +162,8 @@
 
         <div class="py-10 space-y-8">
             @if($isPatient)
+                @include('patient.profile._progress-card', ['patient' => $owner])
+                @include('patient.ai-report._card', ['patient' => $owner])
                 <!-- CABECERA PRINCIPAL DEL PORTAL DE PACIENTES -->
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-[2rem] border border-gray-100 shadow-lg">
                     <div>

@@ -64,6 +64,11 @@ class AiModelResolver
     {
         $fromPanel = self::allowedPanel("{$group}_ai_{$role}_model", self::EXAM_OPTIONS);
 
+        // Informe clínico del paciente: mientras el admin no elija otro, el MISMO modelo que el informe de laboratorio.
+        if ($fromPanel === null && $group === 'report') {
+            return self::examModel('lab', $role);
+        }
+
         if ($fromPanel !== null) {
             return $fromPanel;
         }
@@ -110,6 +115,12 @@ class AiModelResolver
         return ['order' => $order, 'models' => $models];
     }
 
+    /** Plan del informe clínico con IA del paciente (clave del panel: report_ai_primary_model / report_ai_fallback_model). */
+    public static function reportPlan(): array
+    {
+        return self::examPlan('report');
+    }
+
     /** Modelo efectivo del análisis de piel (informe y validación de la foto). */
     public static function skinModel(): string
     {
@@ -143,6 +154,15 @@ class AiModelResolver
             'model' => self::skinModel(),
             'source' => self::allowedPanel(self::SKIN_KEY, self::SKIN_OPTIONS) !== null ? 'panel' : 'defecto',
         ];
+
+        foreach (self::ROLE_LABELS as $role => $roleLabel) {
+            $rows[] = [
+                'key' => "report_ai_{$role}_model",
+                'place' => "Informe clínico del paciente ({$roleLabel})",
+                'model' => self::examModel('report', $role),
+                'source' => self::allowedPanel("report_ai_{$role}_model", self::EXAM_OPTIONS) !== null ? 'panel' : 'defecto',
+            ];
+        }
 
         return $rows;
     }

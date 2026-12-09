@@ -57,21 +57,9 @@ class DashboardController extends Controller
         if ($user->role === 'doctor' || $user->role === 'patient') {
             // Busca el código si es GLOBAL o si pertenece al USUARIO LOGUEADO
             $promoCode = PromoCode::where('user_id', $user->id)->first();            
-            if(!$promoCode) {
-                // promo-paciente: $promoCode ahora es el modelo (antes era el texto del código).
-
-                // Si no lo tiene, lo crea y lo retorna automáticamente
-                $promoCode = PromoCode::create([ 'user_id' => $user->id, 'code' => Str::upper(Str::random(7)), // Ej: DA8F3KL
-                    'applies_to' => [
-                        PromoCode::MODULE_EXAM,
-                        PromoCode::MODULE_SKIN_ANALYSIS,
-                    ],
-                    'type'       => 'percent',
-                    'reward'     => 100.00, // 100% de descuento de bienvenida
-                    'max_uses'   => 1,     // Un solo uso permitido
-                    'expires_at' => null,  // Nunca expira (nulable)
-                    'is_active'  => true,
-                ]);                
+            if (!$promoCode) {
+                // Una sola fuente del código de bienvenida (el observer de usuarios usa la misma)
+                $promoCode = PromoCode::welcomeFor($user);
             }
         }
 
@@ -557,7 +545,7 @@ class DashboardController extends Controller
                         ->whereNotNull('promo_code')->where('promo_code', '!=', '')
                         ->whereBetween('created_at', [$from, $to]));
                     $push('exam', DB::table('medical_analyses')
-                        ->where('payment_status', 'paid')
+                        ->whereIn('payment_status', ['paid', 'completed'])
                         ->whereNotNull('promo_code')->where('promo_code', '!=', '')
                         ->whereBetween('created_at', [$from, $to]));
                     $push('skin_analysis', DB::table('skin_analyses')
