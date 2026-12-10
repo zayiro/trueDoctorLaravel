@@ -19,6 +19,12 @@
         .ls-btn { display:inline-block; padding:10px 16px; border-radius:12px; background:#4f46e5; color:#fff; font-weight:700; font-size:.875rem; text-decoration:none; }
         .ls-btn:hover { background:#4338ca; color:#fff; }
         .ls-close { border:0; background:transparent; color:#6366f1; font-size:.8125rem; font-weight:600; cursor:pointer; text-decoration:underline; padding:8px; }
+        @media (max-width:640px) {
+            .ls-card { flex-direction:column; align-items:stretch; gap:10px; }
+            .ls-actions { flex-direction:column; align-items:stretch; gap:2px; }
+            .ls-btn { display:block; text-align:center; }
+            .ls-close { align-self:center; white-space:nowrap; }
+        }
     </style>
     <div class="ls-wrap" id="od-last-specialty" role="status">
         <div class="ls-card">

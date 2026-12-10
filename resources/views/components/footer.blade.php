@@ -59,6 +59,7 @@
                     <li><a href="{{ route('doctors.landing') }}">Doctores cerca de mí</a></li>
                     <li><a href="{{ \Illuminate\Support\Facades\Route::has('publications.index') ? route('publications.index') : url('/publications') }}">Publicaciones de médicos</a></li>
                     <li><a href="{{ route('ai-chat.landing') }}">Chat de Salud IA<span class="od-footer-new">Nuevo</span></a></li>
+                    <li><a href="{{ route('tour.show') }}">Recorrido por la plataforma</a></li>
                     <li><a href="{{ route('plans.index') }}">Planes</a></li>
                     @php($odEcoPdf = 'OpenDoctorOnline_Ecosistema-de-Salud-Digital-y-Médico-IA.pdf')
                     @if (is_file(public_path('images/' . $odEcoPdf)))

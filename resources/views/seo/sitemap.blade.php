@@ -88,6 +88,14 @@
         <priority>0.7</priority>
     </url>
 
+    {{-- Recorrido guiado público para médicos y clínicas --}}
+    <url>
+        <loc>https://opendoctor.online/tour</loc>
+        <lastmod>{{ now()->toIso8601String() }}</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+
     {{-- Mapa del sitio (página para personas) --}}
     <url>
         <loc>https://opendoctor.online/mapa-del-sitio</loc>
@@ -135,7 +143,7 @@
     {{-- Perfiles públicos de médicos --}}
     @foreach($doctors as $doctor)
     <url>
-        <loc>https://opendoctor.online/medical-partner/{{ $doctor->slug }}</loc>
+        <loc>{{ route('partner.profile.show', ['slug' => $doctor->slug]) }}</loc>
         <lastmod>{{ $doctor->updated_at->toIso8601String() }}</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
@@ -145,7 +153,7 @@
     {{-- Perfiles públicos de clínicas --}}
     @foreach($clinics as $clinic)
     <url>
-        <loc>https://opendoctor.online/medical-partner/{{ $clinic->slug }}</loc>
+        <loc>{{ route('partner.profile.show', ['slug' => $clinic->slug]) }}</loc>
         <lastmod>{{ $clinic->updated_at->toIso8601String() }}</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>

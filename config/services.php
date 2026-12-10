@@ -73,7 +73,6 @@ return [
         'private_key'      => env('WOMPI_PRIVATE_KEY'),
         'events_secret'    => env('WOMPI_EVENTS_SECRET'),
         'integrity_secret' => env('WOMPI_INTEGRITY_SECRET'),
-        'integrity_events' => env('WOMPI_INTEGRITY_EVENTS'),
         'checkout_url'     => env('WOMPI_CHECKOUT_URL'),
         'endpoint'         => env('WOMPI_ENDPOINT'),
     ],

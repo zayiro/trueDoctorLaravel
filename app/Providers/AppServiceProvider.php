@@ -90,7 +90,18 @@ class AppServiceProvider extends ServiceProvider
         // Búsqueda pública (home y /search). Vive aquí y no en routes/web.php porque con route:cache ese archivo no se ejecuta.
         RateLimiter::for('search', function (Request $request) {
             return Limit::perMinute(20)->by($request->ip())
-                ->response(fn () => response('Demasiadas búsquedas.', 429));
+                ->response(function (Request $request, array $headers) {
+                    // Mensaje amable (nunca texto crudo): JSON para el buscador por síntoma, página para el resto.
+                    if ($request->expectsJson() || $request->ajax()) {
+                        return response()->json([
+                            'success' => false,
+                            'mensaje' => 'Hiciste varias búsquedas seguidas. Espera unos segundos e inténtalo de nuevo.',
+                            'doctors' => [],
+                        ], 429, $headers);
+                    }
+
+                    return response()->view('errors.too-many-searches', [], 429, $headers);
+                });
         });
 
         // Búsqueda de usuarios

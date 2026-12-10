@@ -349,6 +349,16 @@ class PublicProfileController extends Controller
 
             session(['current_doctor_id' => $doctor->user_id]);
             session()->forget('current_clinic_user_id');
+
+            // Solo se ofrecen las sedes reservables (misma regla única que la ficha). Si ninguna lo es, la lista queda como está
+            // y la pantalla avisa «agenda en preparación» (ver $agendaPending más abajo).
+            $bookableIds = \App\Support\PublicProfileData::bookableAddressIds($doctor);
+            if ($bookableIds) {
+                $doctor->setRelation('addresses', $doctor->addresses->whereIn('id', $bookableIds)->values());
+                if ($addressId && !in_array((int) $addressId, $bookableIds, true)) {
+                    $addressId = null; // enlace viejo a una sede que ya no se puede reservar
+                }
+            }
         }
         // =========================================================================
         // 🔒 ALGORITMO HÍBRIDO AVANZADO: PREPARACIÓN DEL HORIZONTE PREDICTIVO
@@ -448,7 +458,7 @@ class PublicProfileController extends Controller
         ], $decodedLang);
                         
         // Reserva sin agenda: si el médico no tiene ninguna sede propia reservable (misma regla y texto que la ficha), la pantalla muestra «agenda en preparación».
-        $agendaPending = !$fromClinicId && empty(\App\Support\PublicProfileData::bookableAddressIds($doctor));
+        $agendaPending = !$fromClinicId && empty($bookableIds);
 
         // 🔒 DESPACHO INTEGRAL CON RETORNO SEGURO A PRODUCCIÓN
         return view('public.public-profile', [

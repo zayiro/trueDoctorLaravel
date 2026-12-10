@@ -60,8 +60,7 @@ class SearchController extends Controller
     public function generateSitemap()
     {
         $doctors = Doctor::select(['id', 'slug', 'updated_at'])
-            ->where('active', true)
-            ->where('validation_status', 'approved')
+            ->publiclyVisible()
             ->orderBy('updated_at', 'desc')
             ->get();
 

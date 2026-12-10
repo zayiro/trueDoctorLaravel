@@ -78,21 +78,6 @@ Route::middleware([
 });
 
 // En AppServiceProvider::boot() o RouteServiceProvider
-RateLimiter::for('search', function (Request $request) {
-    return Limit::perMinute(20)->by($request->ip())
-                ->response(function (Request $request, array $headers) {
-                    // Mensaje amable (nunca texto crudo): JSON para el buscador por síntoma, página para el resto.
-                    if ($request->expectsJson() || $request->ajax()) {
-                        return response()->json([
-                            'success' => false,
-                            'mensaje' => 'Hiciste varias búsquedas seguidas. Espera unos segundos e inténtalo de nuevo.',
-                            'doctors' => [],
-                        ], 429, $headers);
-                    }
-
-                    return response()->view('errors.too-many-searches', [], 429, $headers);
-                });
-});
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
@@ -656,6 +641,7 @@ Route::get('/sintomas/{slug}', [SymptomDirectoryController::class, 'show'])->nam
 Route::redirect('/medical-directory', '/search', 301)->name('medical.directory');
 
 Route::redirect('/examenes', '/medical-analysis', 301); // módulo anterior retirado
+Route::redirect('/skin-analysiss', '/skin-analysis', 301); // error de tipeo en enlaces externos (Search Console / backlinks)
 
 // Ruta POST para procesar los múltiples archivos PDF
 Route::post('/medical-analysis/process-documents', [MedicalAnalysisController::class, 'processDocuments'])
@@ -882,3 +868,6 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 // Recordatorios del perfil clínico: baja y reactivación desde el enlace firmado del correo (públicas, sin iniciar sesión).
 Route::get('/patient/profile/reminders/{patient}/unsubscribe', [\App\Http\Controllers\PatientProfileReminderPreferenceController::class, 'unsubscribe'])->middleware('throttle:30,1')->whereNumber('patient')->name('patient.profile.unsubscribe');
 Route::get('/patient/profile/reminders/{patient}/resubscribe', [\App\Http\Controllers\PatientProfileReminderPreferenceController::class, 'resubscribe'])->middleware('throttle:30,1')->whereNumber('patient')->name('patient.profile.resubscribe');
+
+// tour-landing: recorrido guiado público para médicos y clínicas
+Route::get('/tour', [\App\Http\Controllers\TourController::class, 'show'])->name('tour.show');

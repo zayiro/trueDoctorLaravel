@@ -153,7 +153,7 @@
                     @if ($user->role === 'doctor')
                     <a href="{{ route('partner.profile.show', ['slug' => $owner->slug]) }}" target="_blank" class="px-4 py-2 bg-indigo-600 text-white rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-indigo-700 transition-colors">Ver perfil publico</a>
                     @elseif ($user->role === 'clinic')
-                    <a href="{{ route('partner.clinic.public.decision', ['slug' => $owner->slug]) }}" target="_blank" class="px-4 py-2 bg-indigo-600 text-white rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-indigo-700 transition-colors">Ver perfil publico clinico</a>
+                    <a href="{{ route('partner.profile.show', ['slug' => $owner->slug]) }}" target="_blank" class="px-4 py-2 bg-indigo-600 text-white rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-indigo-700 transition-colors">Ver perfil publico clinico</a>
                     @endif
                 @endif
             </div>

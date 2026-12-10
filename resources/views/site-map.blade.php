@@ -19,6 +19,7 @@
         ]],
         ['t' => 'Para médicos y clínicas', 'links' => [
             ['Planes y tarifas', $u('plans.index', '/plans/show')],
+            ['Recorrido por la plataforma', $u('tour.show', '/tour')],
             ['Crear cuenta: elige tu perfil', $u('register.options', '/register-options')],
             ['Registro de médicos', $u('partner.register', '/register-partner')],
             ['Registro de centros médicos', $u('clinic.register', '/register-clinic')],

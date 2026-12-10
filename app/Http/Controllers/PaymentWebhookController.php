@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
 /**
- * POST /webhooks/payments/{provider}
+ * POST /webhooks/wompi (el proveedor llega como valor por defecto de la ruta)
  *
  * Responde 401 solo si la firma es inválida. Cualquier otro fallo propaga el error (500) para que
  * el proveedor reintente el evento.
@@ -42,6 +42,13 @@ class PaymentWebhookController extends Controller
 
             return response()->json(['error' => 'Invalid signature'], 401);
         }
+
+        // Evento con firma válida: queda constancia (sin datos personales) para poder comprobar que la pasarela sí llega.
+        Log::info('payments.webhook.received', [
+            'provider'  => $provider,
+            'reference' => $transaction?->reference,
+            'status'    => $transaction?->status->value,
+        ]);
 
         if ($transaction !== null) {
             $payments->handleTransaction($transaction);

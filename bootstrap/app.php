@@ -42,7 +42,8 @@ return Application::configure(basePath: dirname(__DIR__))
             BlockSqlInjection::class,
             \App\Http\Middleware\ProtectSignup::class,
         ]);
-        $middleware->trustProxies(at: '*');
+        // Sin balanceador ni CDN delante (el dominio apunta directo al servidor): no se confía en X-Forwarded-*.
+        // Si algún día se pone uno, listar aquí SOLO sus rangos: $middleware->trustProxies(at: ['rango-del-balanceador']).
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

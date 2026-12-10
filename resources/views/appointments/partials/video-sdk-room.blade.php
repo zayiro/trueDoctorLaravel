@@ -37,6 +37,27 @@
         });
     }
 
+    // Engancha los eventos apenas el toolkit tenga su configuración (la crea joinSession); reintenta unos instantes
+    function bindWhenReady(k, tries) {
+        tries = tries || 0;
+        try { bindOnce(k); }
+        catch (e) {
+            bound = false;
+            if (tries < 100) setTimeout(function () { bindWhenReady(k, tries + 1); }, 50);
+        }
+    }
+
+    // Textos de la sala en español: el toolkit solo trae inglés y chino, así que cargamos nuestro paquete es-ES.
+    // Si algo falla, no pasa nada: la sala sigue en inglés. No toca el flujo de entrada a la sala.
+    function applyLanguage(k, tries) {
+        tries = tries || 0;
+        try {
+            k.i18n.setLanguage('es-ES', {{ \Illuminate\Support\Js::from(asset('vendor/zoom-uitoolkit/lang/es-ES.json') . '?v=1') }});
+        } catch (e) {
+            if (tries < 100) setTimeout(function () { applyLanguage(k, tries + 1); }, 50);
+        }
+    }
+
     window.OpenDoctorVideoRoom = {
         ready: function () { return !!kit(); },
         active: function () { return active; },
@@ -47,16 +68,15 @@
             if (!k) return Promise.reject(new Error('UIToolkit no está definido'));
             container = el;
             hooks = h || {};
-            bindOnce(k);
-
-            return k.joinSession(el, {
+            // El UI Toolkit solo acepta onSessionJoined/onSessionClosed DESPUÉS de llamar a joinSession
+            var joining = k.joinSession(el, {
                 videoSDKJWT: cfg.token,
                 sessionName: cfg.sessionName,
                 userName: cfg.userName,
                 leaveOnPageUnload: true,
                 featuresOptions: {
-                    // Vista previa para probar cámara y micrófono antes de entrar; el nombre no se puede cambiar (identidad del paciente/médico)
-                    preview:     { enable: true, isAllowModifyName: false },
+                    // Sin vista previa: entra directo (la vista previa exigía pulsar «Join Session» a tiempo y el botón quedaba cortado). Cámara y micrófono se cambian dentro de la sala (Ajustes)
+                    preview:     { enable: false },
                     video:       { enable: true },
                     audio:       { enable: true },
                     share:       { enable: true },
@@ -73,6 +93,9 @@
                     caption:     { enable: false }
                 }
             });
+            bindWhenReady(k);
+            applyLanguage(k);
+            return joining;
         },
 
         // El anfitrión termina la sesión para todos; un participante solo sale.

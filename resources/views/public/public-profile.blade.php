@@ -1,4 +1,5 @@
 <x-guest-layout
+    :meta_canonical="route('partner.profile.show', ['slug' => $partner->slug])"
     meta_title="Agenda médica de {{ $profileType === 'clinic' ? $partner->name : ucfirst($partner->user->name) }} | OpenDoctor"
     meta_description="Reserva tu cita médica en línea con {{ $profileType === 'clinic' ? $partner->name : ucfirst($partner->user->name) }}. Citas médicas presenciales y telemedicina disponibles."
     keywords="citas médicas en línea, citas médicas, {{ $profileType === 'clinic' ? $partner->name : ucfirst($partner->user->name) }}, telemedicina, consulta médica, agenda médica"

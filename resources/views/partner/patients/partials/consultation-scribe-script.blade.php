@@ -112,6 +112,7 @@
     document.addEventListener('alpine:init', () => {
         Alpine.data('consultationScribe', ({ patientId, appointmentId, uploadUrl, statusUrlBase, notifyPendingUrl, recordingId, consentUrl, consents }) => ({
             state: 'idle',
+            startingRecording: false,   // anti doble clic: una sola grabadora a la vez
             mediaRecorder: null,
             chunks: [],
             mimeType: '',
@@ -183,6 +184,18 @@
             },
 
             async startRecording() {
+                // Mientras Chrome espera el permiso del micrófono el botón seguía activo: cada clic arrancaba otra grabadora
+                // y sus pedazos se mezclaban en un audio corrupto. Solo una a la vez.
+                if (this.startingRecording || this.state === 'recording' || (this.mediaRecorder && this.mediaRecorder.state === 'recording')) return;
+                this.startingRecording = true;
+                try {
+                    await this.startRecordingNow();
+                } finally {
+                    this.startingRecording = false;
+                }
+            },
+
+            async startRecordingNow() {
                 // scribe-consentimiento: sin la confirmación del médico no se graba
                 if (!this.hasConsent) { this.errorMessage = ''; this.consentChecked = false; this.state = 'consent'; return; }
                 if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices) {
@@ -222,7 +235,7 @@
             },
 
             async confirmConsent() {
-                if (!this.consentChecked || this.consentSaving) return;
+                if (!this.consentChecked || this.consentSaving || this.startingRecording) return;
                 this.consentSaving = true;
                 this.errorMessage = '';
                 try {
