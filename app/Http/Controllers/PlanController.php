@@ -48,7 +48,13 @@ class PlanController extends Controller
             ->orderBy('price', 'asc')
              ->get();
              
-        return view('plans.index', compact('plans'));
+        // El precio del Gold sale de la tabla plans (nunca escrito a mano en la vista)
+        $gold = $plans->firstWhere('plan', 'gold');
+        $metaDescription = 'Encuentra el plan ideal para tu práctica médica o clínica. Desde nuestro Plan Esencial gratuito'
+            . ($gold ? ' hasta el Plan Gold por $' . number_format((float) $gold->price, 0, ',', '.') . '/año' : '')
+            . ' con citas médicas ilimitadas, agenda en tiempo real e historias clínicas con IA.';
+
+        return view('plans.index', compact('plans', 'metaDescription'));
     }
     
 }

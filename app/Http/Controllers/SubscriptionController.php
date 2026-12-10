@@ -2,33 +2,30 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Models\Plan;
-use App\Models\Subscription;
-use App\Services\Wompi\WompiService;
-use Illuminate\Http\Request;
+use App\Services\Payments\PlanCheckout;
+use App\Services\Plans\PlanIntent;
+use App\Services\Plans\PlanRules;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Http;
 
+/**
+ * Pantallas previas al pago de un plan (resumen, confirmación de plan gratis) y el inicio del cobro.
+ * El cobro, la confirmación y el resultado viven en la capa de pagos (PlanCheckout, PaymentService,
+ * ConfirmPlanOnPaymentApproved y PlanPaymentResultController); aquí no se llama a Wompi directamente. // planes-legacy
+ */
 class SubscriptionController extends Controller
 {
-    public function __construct(protected WompiService $wompi) {}
-  
     /**
      * Muestra la página del plan con botón de pagar.
      */
     public function show(Plan $plan)
     {
         if (Auth::guest()) {
-            // Guardamos el ID del plan para recuperarlo después del registro
-            session(['selected_plan_id' => $plan->id]);
-            
-            return redirect()->route('register.options')
-                ->with('info', 'Primero crea tu cuenta para activar el ' . $plan->name);
+            return $this->guestToRegister($plan); // desde la pantalla del plan
         }
 
         // Reglas de plan (planreglas): subir siempre; bajar solo cuando termina el tiempo pagado; sin pagar dos veces el mismo plan vigente.
-        $rules = app(\App\Services\Plans\PlanRules::class);
+        $rules = app(PlanRules::class);
         $decision = $rules->evaluate(Auth::user(), $plan);
         if (!$decision['ok']) {
             return redirect($rules->homeFor(Auth::user()))->with('error', $decision['message']);
@@ -55,13 +52,11 @@ class SubscriptionController extends Controller
     public function checkout(Plan $plan)
     {
         if (Auth::guest()) {
-            session(['selected_plan_id' => $plan->id]);
-
-            return redirect()->route('register.options')->with('info', 'Primero crea tu cuenta para activar el ' . $plan->name);
+            return $this->guestToRegister($plan); // desde el botón de pago
         }
 
         // Mismas reglas que al mostrar el plan: el servidor decide, no la pantalla.
-        $rules = app(\App\Services\Plans\PlanRules::class);
+        $rules = app(PlanRules::class);
         $decision = $rules->evaluate(Auth::user(), $plan);
         if (!$decision['ok']) {
             return redirect($rules->homeFor(Auth::user()))->with('error', $decision['message']);
@@ -72,10 +67,13 @@ class SubscriptionController extends Controller
 
         // planpagos: el cobro queda en `payments` (tipo suscripción) y la pasarela devuelve al médico a /payments/return/{referencia}.
         try {
-            $checkout = app(\App\Services\Payments\PlanCheckout::class);
+            $checkout = app(PlanCheckout::class);
             $payment  = $checkout->start(Auth::user(), $plan);
 
-            return redirect()->away($checkout->checkoutUrl($payment));
+            $url = $checkout->checkoutUrl($payment);
+            app(PlanIntent::class)->forget(); // el plan elegido ya está en pago
+
+            return redirect()->away($url);
         } catch (\Throwable $e) {
             \Log::error('plans.checkout_failed', ['user_id' => Auth::id(), 'plan_id' => $plan->id, 'error' => $e->getMessage()]);
 
@@ -84,129 +82,26 @@ class SubscriptionController extends Controller
     }
 
     /**
-     * Wompi redirige aquí al terminar el pago.
-     * GET /plans/payment/result?id=wompi_transaction_id
+     * Tras registrarse e iniciar sesión (Fortify vuelve aquí por la URL pendiente), la persona que había elegido
+     * un plan de pago ve su resumen. Las mismas reglas de siempre (PlanRules) deciden si puede comprarlo.
      */
-    public function result(Request $request)
+    public function resume(PlanIntent $intent)
     {
-        $transactionId = $request->query('id');
+        $plan = $intent->peek();
 
-        if (!$transactionId) {
-            return redirect()->route('plans.index')->with('error', 'No se recibió información del pago.');
+        if (!$plan) {
+            return redirect()->route('plans.index')->with('info', 'No tienes un plan pendiente por pagar. Elige el que prefieras.');
         }
 
-        // Consultar la transacción en Wompi
-        $response = Http::withToken(config('services.wompi.private_key'))
-            ->get("https://production.wompi.co/v1/transactions/{$transactionId}");
-
-        \Log::info('Wompi result response', [
-            'status'  => $response->status(),
-            'body'    => $response->json(),
-        ]);
-
-        if (!$response->successful()) {
-            return redirect()->route('plans.index')->with('error', 'No se pudo verificar el pago.');
-        }
-
-        $transaction = $response->json('data');
-        $reference   = $transaction['reference'];
-        $status      = strtolower($transaction['status']); // APPROVED, DECLINED, etc.
-
-        $subscription = Subscription::where('wompi_reference', $reference)
-            ->where('doctor_id', Auth::id())
-            ->firstOrFail();
-
-        $this->applyTransactionResult($subscription, $transaction);
-
-        return view('plans.payment.result', compact('status'));
+        return $this->show($plan);
     }
 
-    /**
-     * Webhook de Wompi — confirma pagos de forma asíncrona.
-     * POST /webhooks/wompi
-     */
-    public function webhook(Request $request)
+    /** Invitado que elige un plan de pago: se guarda el plan y se le lleva a crear su cuenta (la del rol del plan). */
+    private function guestToRegister(Plan $plan)
     {
-        $payload   = $request->all();
-        $signature = $request->header('X-Event-Checksum', '');
+        app(PlanIntent::class)->remember($plan);
+        session(['url.intended' => route('plans.resume')]); // Fortify lo usa al iniciar sesión
 
-        if (!$this->wompi->validateWebhookSignature($payload, $signature)) {
-            return response()->json(['error' => 'Invalid signature'], 401);
-        }
-
-        $transaction = $payload['data']['transaction'] ?? null;
-
-        if (!$transaction) {
-            return response()->json(['ok' => true]);
-        }
-
-        $subscription = Subscription::where('wompi_reference', $transaction['reference'])->first();
-
-        if ($subscription) {
-            $this->applyTransactionResult($subscription, $transaction);
-        }
-
-        return response()->json(['ok' => true]);
-    }
-
-    /**
-     * Aplica el resultado de la transacción al modelo.
-     */
-    private function applyTransactionResult(Subscription $subscription, array $transaction): void
-    {
-        $status = strtolower((string) ($transaction['status'] ?? '')); // approved, declined, voided, error
-
-        // Idempotencia: un pago ya aprobado no se vuelve a aplicar (la página de resultado y el webhook
-        // llegan los dos, y Wompi puede reenviar). Antes cada llegada reiniciaba el periodo de 30 días.
-        if ($subscription->status === 'approved') {
-            return;
-        }
-
-        if ($status !== 'approved') {
-            $subscription->update([
-                'wompi_transaction_id' => $transaction['id'] ?? $subscription->wompi_transaction_id,
-                'status'               => $status,
-            ]);
-
-            return;
-        }
-
-        // El monto confirmado por Wompi debe ser el de la suscripción. Si no coincide NO se activa nada:
-        // la suscripción queda como estaba (pending), se guarda el id de la transacción y se deja el aviso en el log.
-        if ((int) ($transaction['amount_in_cents'] ?? 0) !== (int) $subscription->amount_in_cents) {
-            \Log::warning('Suscripción: monto de Wompi distinto al esperado; no se activó el plan', [
-                'subscription_id' => $subscription->id,
-                'esperado'        => $subscription->amount_in_cents,
-                'recibido'        => $transaction['amount_in_cents'] ?? null,
-                'transaction_id'  => $transaction['id'] ?? null,
-            ]);
-            $subscription->update([
-                'wompi_transaction_id' => $transaction['id'] ?? $subscription->wompi_transaction_id,
-            ]);
-
-            return;
-        }
-
-        $rules = app(\App\Services\Plans\PlanRules::class);
-
-        \Illuminate\Support\Facades\DB::transaction(function () use ($subscription, $transaction, $rules) {
-            $locked = Subscription::lockForUpdate()->find($subscription->id);
-            if (!$locked || $locked->status === 'approved') {
-                return;
-            }
-
-            // Si renueva el mismo plan vigente, los 30 días nuevos se suman al vencimiento actual.
-            [$starts, $ends] = $rules->periodFor($locked);
-
-            $locked->update([
-                'wompi_transaction_id' => $transaction['id'] ?? $locked->wompi_transaction_id,
-                'status'               => 'approved',
-                'paid_at'              => now(),
-                'starts_at'            => $starts,
-                'ends_at'              => $ends,
-            ]);
-
-            $rules->activateAndSettle($locked);
-        });
+        return redirect()->route($plan->applicable_role === 'clinic' ? 'clinic.register' : 'partner.register');
     }
 }

@@ -265,6 +265,9 @@ class SearchController extends Controller
             return $address->type === 'physical' || $address->type !== 'virtual';
         });
 
+        // Agenda reservable por médico (misma regla que la ficha y la reserva), en UNA consulta para todos los resultados.
+        $bookableByDoctor = \App\Support\PublicProfileData::bookableAddressesByDoctor($addresses->pluck('doctor_id')->filter()->unique()->values()->all());
+
         // 2. PROCESAMIENTO HÍBRIDO OPTIMIZADO
         $groupedResults = collect();
         $referenceIso = \App\Support\CountryDisplay::viewerIso($request); // latam-fase3b: país de referencia de quien busca
@@ -360,12 +363,16 @@ class SearchController extends Controller
                     'foreign_country'   => \App\Support\CountryDisplay::foreignFor($doctor, $referenceIso), // latam-fase3b
                     'address_id'        => $request->city_id ? $address->id : null,
                     'subtitle'          => $address->type === 'virtual' ? 'Atención Online' : "{$address->name} • {$address->address}",
+                    'agenda_pending'    => empty($bookableByDoctor[$doctor->id] ?? []),
                     'next_turn'         => $backupTurn 
                         ? ($backupTurn->isToday() ? 'Hoy ' : '') . ucfirst($backupTurn->isoFormat('dddd D [de] MMMM — h:mm A')) 
                         : 'Sin turnos próximos disponibles'
                 ]);
             }
         }
+
+        // Los médicos con agenda en preparación van después de los que sí se pueden reservar; el orden relativo se conserva (sortBy es estable).
+        $groupedResults = $groupedResults->sortBy(fn ($r) => !empty($r['agenda_pending']) ? 1 : 0);
 
         // Badge "cerca de ti": solo si el visitante dio su ubicación (sesión). Va fuera del caché de turnos.
         $groupedResults = $this->withNearbyBadge($groupedResults, $request);

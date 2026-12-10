@@ -141,10 +141,10 @@ class AddressController extends Controller
         $this->denyIfInstitutionalContext();
         $owner = $this->getOwner();
 
-        if (!$owner->canAddMoreAddresses()) {
-            $limite = $owner->plan->max_addresses ?? 2;
+        $quota = $owner->addressQuota();
+        if (!$quota['can_add']) {
             return redirect()->route('partner.addresses.index')
-                ->with('error', "Tu plan {$owner->plan->name} solo permite {$limite} sedes.");
+                ->with('error', app(\App\Services\Plans\AddressQuota::class)->deniedMessage($quota));
         }
 
         $cities = City::all();
@@ -163,10 +163,10 @@ class AddressController extends Controller
         $owner = $this->getOwner();
         $user = Auth::user();
 
-        if (!$owner->canAddMoreAddresses()) {
-            $limite = $owner->plan->max_addresses ?? 2;
+        $quota = $owner->addressQuota();
+        if (!$quota['can_add']) {
             return redirect()->route('partner.addresses.index')
-                ->with('error', "Tu plan {$owner->plan->name} solo permite {$limite} sedes.");
+                ->with('error', app(\App\Services\Plans\AddressQuota::class)->deniedMessage($quota));
         }
 
         $validated = $request->validate([

@@ -61,7 +61,25 @@ class UserManagementController extends Controller
             ];
         }
 
-        return view('administrator.users.index', compact('users', 'rates'));
+        // Plan actual de cada médico/clínica y, si está en plan gratuito, el plan que se le puede regalar (PlanCourtesy)
+        $courtesy = app(\App\Services\Plans\PlanCourtesy::class);
+        $planNames = [];
+        $courtesyOffers = [];
+        foreach ($users->getCollection() as $u) {
+            if (!in_array($u->role, ['doctor', 'clinic'], true)) {
+                continue;
+            }
+            $planNames[$u->id] = $courtesy->currentPlanName($u);
+            $check = $courtesy->check($u);
+            if ($check['ok']) {
+                $courtesyOffers[$u->id] = $check['plan'];
+            }
+        }
+
+        // Cuentas cuyo plan actual es una cortesía (para ofrecer «Quitar cortesía»)
+        $courtesyActive = app(\App\Services\Plans\PlanCourtesyRevoker::class)->activeAmong($users->getCollection());
+
+        return view('administrator.users.index', compact('users', 'rates', 'planNames', 'courtesyOffers', 'courtesyActive'));
     }
 
     /**

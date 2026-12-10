@@ -61,11 +61,11 @@ class ClinicAddressController extends Controller
     {
         $clinic = $this->getClinicContext();
 
-        // 🔒 CORRECCIÓN: Usar $clinic->plan (relación HasOneThrough) en lugar de $clinic->settings->plan
-        $plan = $clinic->plan;
-        
-        if (!$plan) {
-            return back()->with('error', 'La clínica no tiene un plan de suscripción asignado. Contacta al administrador.');
+        // Tope de sedes: AddressQuota es la única fuente (el plan lo da PlanRules)
+        $quota = $clinic->addressQuota();
+
+        if (!$quota['plan']) {
+            return back()->with('error', app(\App\Services\Plans\AddressQuota::class)->deniedMessage($quota));
         }
 
         // 1. Validación limpia: Removemos la columna 'type' del request
@@ -76,17 +76,9 @@ class ClinicAddressController extends Controller
             'city_id' => 'required|exists:cities,id',
         ]);
 
-        // 2. Control Multi-tenant de límites de infraestructura
-        $currentAddressesCount = Address::where('clinic_id', $clinic->id)
-            ->whereNull('doctor_id')
-            ->where('type', 'physical')
-            ->whereNull('deleted_at')
-            ->count();
-
-        if ($currentAddressesCount >= ($plan->max_addresses ?? 0)) {
-            return back()->with('error', ((int) $plan->max_addresses) === 0
-                    ? "Las sedes físicas están incluidas en los planes de pago. Mejora tu plan para crearlas (tu {$plan->name} incluye solo la sede virtual)."
-                    : "Has alcanzado el límite máximo de sedes permitidas en tu plan {$plan->name} ({$plan->max_addresses}).");
+        // 2. Control Multi-tenant de límites de infraestructura (misma regla que «Mis sedes»)
+        if (!$quota['can_add']) {
+            return back()->with('error', app(\App\Services\Plans\AddressQuota::class)->deniedMessage($quota));
         }
 
         try {

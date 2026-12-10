@@ -123,6 +123,9 @@ final class SmsManager
             }
         }
 
+        // Ningún proveedor pudo enviar: aviso a los administradores (SmsOutageNotifier limita la frecuencia)
+        app(SmsOutageNotifier::class)->notify(array_values(array_filter([$this->primaryName(), $this->fallbackName()])));
+
         return null;
     }
 

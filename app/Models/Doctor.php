@@ -165,12 +165,13 @@ class Doctor extends Model
     }
     public function canAddMoreAddresses(): bool
     {
-        $plan = $this->plan;
-        if (!$plan) return true; // Resiliencia para el Staff
+        return $this->addressQuota()['can_add'];
+    }
 
-        $limit = $plan->max_addresses ?? 0;
-        $currentCount = $this->addresses()->whereNull('clinic_id')->count();
-        return $currentCount < $limit;
+    /** Tope y uso de sedes físicas del plan. Única fuente: App\Services\Plans\AddressQuota. */
+    public function addressQuota(): array
+    {
+        return app(\App\Services\Plans\AddressQuota::class)->forDoctor($this);
     }
 
     public function services()

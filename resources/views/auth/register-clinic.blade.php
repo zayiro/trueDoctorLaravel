@@ -50,6 +50,9 @@
                         </div>
                     @endif
 
+                    {{-- planes-registro: si venía de elegir un plan de pago, se le recuerda --}}
+                    @include('plans.partials.signup-banner', ['role' => 'clinic'])
+
                     @if (session('error'))
                         <div role="alert" class="mb-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800">
                             {{ session('error') }}

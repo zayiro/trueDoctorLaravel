@@ -15,11 +15,9 @@ use App\Models\DoctorPayout;
 use App\Models\PromoCode;
 use App\Models\PatientHistory;
 
-use App\Services\Wompi\WompiService;
 use App\Services\Twilio\WhatsAppTemplateService;
 use App\Services\Payments\AppointmentCheckout;
 use App\Services\Appointments\AppointmentFinalizer;
-use App\Payments\PaymentService;
 use App\Models\Payment;
 use App\Jobs\SendSmsReminder;
 use App\Mail\AppointmentConfirmed;
@@ -57,15 +55,10 @@ class AppointmentController extends Controller
 
     
     protected $whatsapp;
-    protected WompiService $wompi;
 
-    public function __construct(
-        WhatsAppTemplateService $whatsapp, 
-        WompiService $wompi
-    ) {
-        
+    public function __construct(WhatsAppTemplateService $whatsapp)
+    {
         $this->whatsapp = $whatsapp;
-        $this->wompi = $wompi;
     }
 
     protected function getOwner()
@@ -769,27 +762,6 @@ class AppointmentController extends Controller
         ]);
     }
 
-    /** Ruta heredada de retorno de Wompi: se resuelve por la capa de pagos y se manda a la página pública de resultado. */
-    public function paymentResult(Request $request, PaymentService $payments)
-    {
-        $transactionId = $request->query('id');
-        if (!$transactionId) {
-            return redirect()->route('home')->with('error', 'No se recibió información del pago.');
-        }
-
-        try {
-            $payment = $payments->syncByTransactionId((string) $transactionId);
-        } catch (Throwable $e) {
-            Log::warning('appointments.payment_result_sync_failed', ['error' => $e->getMessage()]);
-            $payment = null;
-        }
-
-        if (!$payment) {
-            return redirect()->route('home')->with('error', 'No se pudo verificar el pago.');
-        }
-
-        return redirect()->route('payments.return', $payment->reference);
-    }
 
     /** Calcula el desglose con el código. No guarda nada: el código se vuelve a validar al pagar. */
     public function validatePromoCode(Request $request, AppointmentCheckout $checkout)

@@ -17,7 +17,7 @@ use RuntimeException;
  * Wompi (Colombia).
  *
  * Recibe la configuración como arreglo (config('services.wompi')) para poder probarlo sin Laravel.
- * Claves esperadas: public_key, private_key, integrity_secret, events_secret, checkout_url, redirect_url, endpoint.
+ * Claves esperadas: public_key, private_key, integrity_secret, events_secret, checkout_url, endpoint.
  */
 final class WompiGateway implements PaymentGateway
 {
@@ -43,7 +43,7 @@ final class WompiGateway implements PaymentGateway
             'currency'            => $currency,
             'amount-in-cents'     => $amount,
             'reference'           => $payment->reference,
-            'redirect-url'        => $redirectUrl ?? ($this->config['redirect_url'] ?? ''),
+            'redirect-url'        => $redirectUrl ?? '',
             'signature:integrity' => $signature, // nombre que documenta Wompi para el checkout web
             'signature-integrity' => $signature, // nombre histórico del sitio (Wompi ignora el que no use)
         ]);

@@ -60,15 +60,20 @@ $badge = [
                 </thead>
                 @forelse ($payments as $p)
                     <tbody x-data="{ open: false }" class="border-t">
+                        @php $courtesy = \App\Services\Plans\PlanCourtesy::fromPayload($p->payload); @endphp
                         <tr>
                             <td class="px-4 py-3">
                                 <p class="font-semibold text-gray-900">{{ $p->user_name }}</p>
                                 <p class="text-xs text-gray-500">{{ $p->email }}</p>
                             </td>
-                            <td class="px-4 py-3 text-gray-700">{{ $p->plan }}</td>
+                            <td class="px-4 py-3 text-gray-700">{{ $p->plan }}@if ($courtesy) <span class="ml-1 inline-flex px-2 py-0.5 text-[10px] font-semibold rounded border bg-emerald-50 text-emerald-700 border-emerald-200">Cortesía</span>@endif</td>
                             <td class="px-4 py-3 text-gray-900 font-semibold">${{ number_format($p->total_in_cents / 100, 0, ',', '.') }}</td>
                             <td class="px-4 py-3 text-xs text-gray-500">
                                 <p class="font-mono">{{ $p->reference }}</p>
+                                @if ($courtesy)
+                                    <p class="text-gray-600">Motivo: {{ $courtesy['reason'] ?? '—' }}</p>
+                                    @if ($p->status === 'approved')<p class="text-gray-400">Sin dinero que devolver. Se retira desde Usuarios → Quitar cortesía.</p>@endif
+                                @endif
                                 @if ($p->approved_at)<p>{{ \Illuminate\Support\Carbon::parse($p->approved_at)->timezone('America/Bogota')->format('d/m/Y H:i') }}</p>@endif
                             </td>
                             <td class="px-4 py-3">
@@ -76,12 +81,12 @@ $badge = [
                                 <span class="inline-flex px-2.5 py-1 text-xs font-semibold rounded-lg border {{ $cls }}">{{ $txt }}</span>
                             </td>
                             <td class="px-4 py-3 text-right">
-                                @if ($p->status === 'approved')
+                                @if ($p->status === 'approved' && !$courtesy)
                                     <button type="button" @click="open = !open" class="text-sm font-semibold text-red-600 hover:underline">Registrar reembolso</button>
                                 @endif
                             </td>
                         </tr>
-                        @if ($p->status === 'approved')
+                        @if ($p->status === 'approved' && !$courtesy)
                             <tr x-show="open" x-cloak class="bg-gray-50">
                                 <td colspan="6" class="px-4 py-4">
                                     <form method="POST" action="{{ route('administrator.plan-refunds.refund', $p->id) }}" class="grid gap-3 md:grid-cols-2">

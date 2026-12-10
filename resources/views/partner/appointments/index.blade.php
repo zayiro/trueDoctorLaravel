@@ -30,6 +30,8 @@ $breadcrumbs = [
             </div>
         @endif
         
+        <x-physical-office-nudge />
+
         <!-- HEADER INTELIGENTE MULTIPERFIL -->
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8 bg-white p-6 rounded-[2rem] border border-gray-100 shadow-sm">            
             <div>

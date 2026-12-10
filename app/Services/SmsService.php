@@ -23,7 +23,7 @@ class SmsService
         $provider = app(SmsManager::class)->send($to, $message);
 
         if ($provider === null) {
-            Log::error("Error enviando SMS a {$to}: ningún proveedor lo pudo enviar");
+            Log::error('Error enviando SMS a ***' . substr($to, -4) . ': ningún proveedor lo pudo enviar');
 
             return null;
         }

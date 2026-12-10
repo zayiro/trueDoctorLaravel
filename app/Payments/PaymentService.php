@@ -111,12 +111,13 @@ final class PaymentService
         int $discountInCents,
         ?int $promoCodeId = null,
         ?Model $payee = null,
+        ?array $payload = null, // cortesia-gold
     ): Payment {
         if ($baseInCents - $discountInCents + $commissionInCents !== 0) {
             throw new InvalidArgumentException('Solo se puede registrar sin cobro una compra con total 0.');
         }
 
-        return DB::transaction(function () use ($payable, $payer, $kind, $baseInCents, $commissionInCents, $discountInCents, $promoCodeId, $payee) {
+        return DB::transaction(function () use ($payable, $payer, $kind, $baseInCents, $commissionInCents, $discountInCents, $promoCodeId, $payee, $payload) {
             $payment = Payment::create([
                 'reference'            => 'PAY-' . strtoupper((string) Str::ulid()),
                 'provider'             => 'internal',
@@ -134,6 +135,7 @@ final class PaymentService
                 'total_in_cents'       => 0,
                 'currency'             => $this->currencyFor($payable), // latam-fase2a
                 'promo_code_id'        => $promoCodeId,
+                'payload'              => $payload, // cortesia-gold
                 'approved_at'          => now(),
             ]);
 

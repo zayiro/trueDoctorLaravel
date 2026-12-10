@@ -34,7 +34,7 @@ Variables: $clinic, $pc (App\Support\PublicClinicData::build).
 
         @if ($pc['preview'])
             <div class="pf-banner" role="note">
-                <strong>Vista previa.</strong> Esta ficha todavía no es pública: solo la ves tú. Se publica cuando la clínica está activa y tiene al menos {{ \App\Models\Clinic::MIN_LISTABLE_DOCTORS }} médicos aprobados y activos.
+                <strong>Vista previa.</strong> Esta ficha todavía no es pública: solo la ves tú. Se publica cuando la clínica está activa y tiene al menos {{ \App\Models\Clinic::minListableDoctors() }} médicos aprobados y activos.
             </div>
         @endif
 

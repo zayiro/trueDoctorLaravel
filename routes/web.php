@@ -40,7 +40,6 @@ use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\SkinAnalysisController;
 use App\Http\Controllers\PaymentLinkController;
 use App\Http\Controllers\PaymentReturnController;
-use App\Http\Controllers\WompiWebhookBridgeController;
 
 use App\Http\Controllers\ClinicAddressController;
 use App\Http\Controllers\ClinicScheduleController;
@@ -140,6 +139,10 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     // 2. Switch de activación/suspensión urgente
     Route::patch('/users/{user}/toggle', [UserManagementController::class, 'toggleStatus'])
         ->name('administrator.users.toggle');
+    Route::get('/users/{user}/courtesy', [\App\Http\Controllers\Admin\UserCourtesyController::class, 'create'])->name('administrator.users.courtesy.create');
+    Route::post('/users/{user}/courtesy', [\App\Http\Controllers\Admin\UserCourtesyController::class, 'store'])->name('administrator.users.courtesy.store');
+    Route::get('/users/{user}/courtesy/revoke', [\App\Http\Controllers\Admin\UserCourtesyController::class, 'revokeCreate'])->name('administrator.users.courtesy.revoke');
+    Route::post('/users/{user}/courtesy/revoke', [\App\Http\Controllers\Admin\UserCourtesyController::class, 'revokeStore'])->name('administrator.users.courtesy.revoke.store');
     
     // 3. Disparador manual de recuperación de contraseña
     Route::post('/users/{user}/reset-password', [UserManagementController::class, 'sendResetLink'])
@@ -597,7 +600,6 @@ Route::get('/clinic/{slug}/{specialty_slug?}', [PublicClinicController::class, '
 // Endpoint unificado y ultra-seguro para el cálculo de slots en el calendario (Web y Reagendamiento)
 Route::get('/slots', [PartnerAppointmentController::class, 'getSlots'])->name('slots.index');
 
-Route::get('/appointments/payment/result', [AppointmentController::class, 'paymentResult'])->name('appointments.payment.result');
 
 Route::post('/appointments/step-two', [AppointmentController::class, 'storeStepTwo'])->name('appointments.step-two');
 Route::get('/appointments/patient', [AppointmentController::class, 'patient'])->name('appointments.patient');
@@ -613,13 +615,17 @@ Route::post('/appointments/promo/validate', [AppointmentController::class, 'vali
 Route::get('/api/addresses/{address}/services', [PartnerAppointmentController::class, 'getServices'])->name('api.addresses.services');
 
 // Vista de la tabla de precios
+// planes-registro: la persona que eligió un plan de pago sin tener cuenta continúa aquí tras iniciar sesión
+Route::get('/plans/continue', [\App\Http\Controllers\SubscriptionController::class, 'resume'])
+    ->middleware('auth')
+    ->name('plans.resume');
+
 Route::get('/plans/show', [PlanController::class, 'showPlans'])->name('plans.index');
 
 // Acción de seleccionar/suscribirse a un plan
 Route::post('/plans/{plan}/subscribe', [SubscriptionController::class, 'show'])->name('plans.subscribe');
 Route::post('/plans/{plan}/checkout', [SubscriptionController::class, 'checkout'])->name('plans.checkout');
-Route::post('/webhooks/wompi', WompiWebhookBridgeController::class)->name('webhooks.wompi');
-Route::get('/plans/payment/result', [SubscriptionController::class, 'result'])->name('plans.payment.result');
+Route::post('/webhooks/wompi', \App\Http\Controllers\PaymentWebhookController::class)->defaults('provider', 'wompi')->name('webhooks.wompi');
 
 // routes/api.php o routes/web.php
 Route::get('/departments/{department}/cities', function ($deptId) {
@@ -679,8 +685,6 @@ Route::post('/medical-analysis/promo-codes/validate', [MedicalAnalysisController
 Route::get('/medical-analysis/payment/{token}', [MedicalAnalysisController::class, 'paymentGateway'])
     ->name('medical-analysis.payment-gateway');
 
-Route::get('/medical-analysis/payment/result/{token}', [MedicalAnalysisController::class, 'processPaymentResult'])
-    ->name('medical-analysis.payment-result');   
     
 //skin-analysis
 // Pantalla de inicio informativa
@@ -713,9 +717,6 @@ Route::post('/skin-analysis/process-documents', [SkinAnalysisController::class, 
 Route::get('/skin-analysis/payment/{token}', [SkinAnalysisController::class, 'paymentGateway'])
     ->name('skin-analysis.payment');
 
-// URL de retorno (Verificación de la transacción APPROVED / REJECTED) y disparo del Job
-Route::get('/skin-analysis/payment/result/{token}', [SkinAnalysisController::class, 'processPaymentResult'])
-        ->name('skin-analysis.payment-result');
 
 // Vista de resultados (Muestra la pantalla de carga con Polling o el JSON médico de Claude finalizado)
 Route::get('/skin-analysis/result/{token}', [SkinAnalysisController::class, 'showResult'])

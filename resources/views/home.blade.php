@@ -296,7 +296,7 @@
             <div class="absolute bottom-[5%] right-[-5%] w-[450px] h-[450px] bg-indigo-200/20 rounded-full blur-[110px]"></div>
         </div>
 
-        <div class="relative max-w-7xl mx-auto pt-10 px-4 z-10">
+        <div class="relative max-w-7xl mx-auto pt-10 px-4 mb-12 z-10">
             <!-- Contenedor Principal Estilizado en Gris Suave (Consistencia Visual) -->
             <div class="bg-slate-50 backdrop-blur-xl rounded-3xl p-6 sm:p-10 md:p-14 border border-slate-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.02)]">
                 

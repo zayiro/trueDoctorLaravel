@@ -15,8 +15,17 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Clinic extends Model 
 {
-    /** Mínimo de médicos aprobados y activos para que la clínica sea visible al público. */
-    public const MIN_LISTABLE_DOCTORS = 3;
+    /** Ajuste (tabla settings) con el mínimo de médicos aprobados y activos para que la clínica sea visible al público. */
+    public const SETTING_MIN_LISTABLE_DOCTORS = 'clinic_min_listable_doctors';
+
+    /** Valor por defecto si el ajuste no existe (único lugar donde está escrito; la pantalla de Configuración también lo usa). */
+    public const DEFAULT_MIN_LISTABLE_DOCTORS = 3;
+
+    /** Mínimo de médicos aprobados y activos para que la clínica sea visible al público (único lugar donde se lee el ajuste). */
+    public static function minListableDoctors(): int
+    {
+        return max(1, (int) (Setting::get(self::SETTING_MIN_LISTABLE_DOCTORS, self::DEFAULT_MIN_LISTABLE_DOCTORS) ?? self::DEFAULT_MIN_LISTABLE_DOCTORS));
+    }
 
     protected $fillable = [
         'slug', 'user_id', 'nit', 'reps_code',
@@ -62,7 +71,7 @@ class Clinic extends Model
         ]);
     }
     /**
-     * Clínicas visibles al público: aprobadas, activas y con al menos MIN_LISTABLE_DOCTORS médicos
+     * Clínicas visibles al público: aprobadas, activas y con al menos minListableDoctors() médicos
      * vinculados (clinic_doctor.status = approved), aprobados y activos.
      */
     public function scopeListable(Builder $query): Builder
@@ -74,7 +83,7 @@ class Clinic extends Model
                 $doctors->where('clinic_doctor.status', 'approved')
                     ->where('doctors.validation_status', 'approved')
                     ->where('doctors.active', true);
-            }, '>=', self::MIN_LISTABLE_DOCTORS);
+            }, '>=', self::minListableDoctors());
     }
 
     public function isListable(): bool
@@ -170,10 +179,13 @@ class Clinic extends Model
 
     public function canAddMoreAddresses(): bool
     {
-        $plan = $this->plan;
-        if (!$plan) return false;
+        return $this->addressQuota()['can_add'];
+    }
 
-        return $this->addresses()->where('type', 'physical')->count() < $plan->max_addresses;
+    /** Tope y uso de sedes físicas del plan. Única fuente: App\Services\Plans\AddressQuota. */
+    public function addressQuota(): array
+    {
+        return app(\App\Services\Plans\AddressQuota::class)->forClinic($this);
     }
 
     public function canAddMoreServices(): bool

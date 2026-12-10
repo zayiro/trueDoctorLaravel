@@ -75,6 +75,7 @@ class SettingController extends Controller
             'gateway' => self::GATEWAY,
             'company' => self::COMPANY,
             'smsProviders' => app(\App\Sms\SmsManager::class)->options(),
+            'operations' => $this->operations(),
         ]);
     }
 
@@ -170,7 +171,41 @@ class SettingController extends Controller
             ];
         }
 
+        // Reglas operativas: mismo esquema, mismos topes que se muestran en la pantalla.
+        foreach ($this->operations() as $field => $op) {
+            $schema[$field] = [
+                'group' => $op['group'],
+                'rules' => ['required', 'integer', "min:{$op['min']}", "max:{$op['max']}"],
+            ];
+        }
+
         return $schema;
+    }
+
+    /**
+     * Reglas operativas editables (clave => grupo, etiqueta, mínimo, máximo, ayuda, valor actual).
+     * El valor por defecto vive en el código que usa cada ajuste (Clinic, SmsOutageNotifier), no aquí.
+     */
+    private function operations(): array
+    {
+        return [
+            \App\Models\Clinic::SETTING_MIN_LISTABLE_DOCTORS => [
+                'group' => 'clinics',
+                'label' => 'Médicos mínimos para que una clínica sea pública',
+                'min' => 1,
+                'max' => 20,
+                'help' => 'Médicos aprobados y activos que debe tener la clínica para salir en la búsqueda y tener ficha pública.',
+                'current' => \App\Models\Clinic::minListableDoctors(),
+            ],
+            \App\Sms\SmsOutageNotifier::SETTING_HOURS => [
+                'group' => 'sms',
+                'label' => 'Horas entre avisos de caída de SMS',
+                'min' => 1,
+                'max' => 72,
+                'help' => 'Si ningún proveedor puede enviar SMS, los administradores reciben un correo y no se repite antes de estas horas.',
+                'current' => \App\Sms\SmsOutageNotifier::hours(),
+            ],
+        ];
     }
 
     /** El laboratorio no se decima: solo los estudios de imagen. */

@@ -816,6 +816,7 @@ class DashboardController extends Controller
         //  Fuente única: pagos aprobados (payments) del periodo, agrupados por tipo.
         //  Ticket cobrado = total pagado / número de pagos. «Sin código» excluye pagos con código promocional.
         //  Valor de lista = total pagado + descuento (lo que habría costado sin código).
+        //  Las cortesías de plan (PlanCourtesy, total 0 regaladas por OpenDoctor) no son ventas: se excluyen para no bajar el ticket promedio.
         // =====================================================================
         $ticketStats = null;
         if ($isAdminUser) {
@@ -830,6 +831,7 @@ class DashboardController extends Controller
                 $tkOf = function ($from, $to) use ($tkNames) {
                     $rows = DB::table('payments')
                         ->where('status', 'approved')
+                        ->whereRaw(\App\Services\Plans\PlanCourtesy::NOT_COURTESY_SQL)
                         ->whereBetween('approved_at', [$from, $to])
                         ->selectRaw('kind, count(*) as n, sum(total_in_cents) / 100 as t, sum(total_in_cents + discount_in_cents) / 100 as lista, sum(case when promo_code_id is null then 1 else 0 end) as n_np, sum(case when promo_code_id is null then total_in_cents else 0 end) / 100 as t_np')
                         ->groupBy('kind')

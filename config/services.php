@@ -74,7 +74,6 @@ return [
         'events_secret'    => env('WOMPI_EVENTS_SECRET'),
         'integrity_secret' => env('WOMPI_INTEGRITY_SECRET'),
         'integrity_events' => env('WOMPI_INTEGRITY_EVENTS'),
-        'redirect_url'     => env('WOMPI_REDIRECT_URL'),
         'checkout_url'     => env('WOMPI_CHECKOUT_URL'),
         'endpoint'         => env('WOMPI_ENDPOINT'),
     ],

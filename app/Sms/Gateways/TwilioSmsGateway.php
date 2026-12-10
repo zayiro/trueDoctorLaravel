@@ -35,7 +35,7 @@ final class TwilioSmsGateway implements SmsGateway
 
             return true;
         } catch (Throwable $e) {
-            Log::error("Error enviando SMS a {$to}: " . $e->getMessage());
+            Log::error('Error enviando SMS a ***' . substr($to, -4) . ': ' . preg_replace('/\+?\d{7,}/', '<num>', $e->getMessage()));
 
             return false;
         }

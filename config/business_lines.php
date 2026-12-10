@@ -76,7 +76,7 @@ return [
             ['key' => 'landing', 'label' => 'Visitas a la página de análisis de piel', 'page' => ['exact' => '/skin-analysis']],
             ['key' => 'upload', 'label' => 'Pantalla de carga de la foto', 'page' => ['exact' => '/skin-analysis/upload']],
             ['key' => 'preview', 'label' => 'Vista previa de la foto', 'page' => ['prefix' => '/skin-analysis/preview/']],
-            ['key' => 'payment', 'label' => 'Pantalla de pago', 'page' => ['prefix' => '/skin-analysis/payment/', 'exclude' => '/skin-analysis/payment/result/']],
+            ['key' => 'payment', 'label' => 'Pantalla de pago', 'page' => ['prefix' => '/skin-analysis/payment/']],
             ['key' => 'result', 'label' => 'Informes vistos', 'page' => ['prefix' => '/skin-analysis/result/']],
         ],
         'side' => [],

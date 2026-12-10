@@ -256,7 +256,11 @@
 
                         <!-- Detalles de la Sede y Dirección Organizada por Canal -->
                         <div class="mt-4 pt-3 border-t border-slate-100 space-y-4">
-                            <div class="text-[10px] font-black uppercase text-slate-400 tracking-widest">
+                            <div class="text-sm font-black uppercase text-slate-400 tracking-widest">
+                                @if (!empty($result['agenda_pending']))
+                                    <strong>Agenda en preparación</strong>
+                                    <p style="text-transform:none;letter-spacing:normal;font-weight:500">{{ \App\Support\PublicProfileData::AGENDA_PENDING_TEXT }}</p>
+                                @else
                                 <strong>Citas Disponibles</strong> 
                                 @if($hasPhysical && $hasVirtual)
                                     <p>En Consultorio o Por Teleconsulta</p>
@@ -265,12 +269,14 @@
                                 @elseif($hasVirtual)
                                     <p>Solo por Teleconsulta(virtuales)</p>
                                 @endif
+                                @endif
                             </div>
 
                             @php
                                 // Extraemos todas las sedes asociadas al modelo Eloquent de forma segura
                                 $allAddresses = $result['model']->addresses ?? collect();
-                                $virtualAddresses = $allAddresses->where('type', 'virtual');
+                                // Sin agenda reservable no se anuncia la videoconsulta como habilitada.
+                                $virtualAddresses = !empty($result['agenda_pending']) ? collect() : $allAddresses->where('type', 'virtual');
                                 $physicalAddresses = $allAddresses->where('type', 'physical');
                             @endphp
 
@@ -373,7 +379,7 @@
                         @endif
 
                         <!-- 🔥 EL GANCHO DE INMEDIATEZ EN TIEMPO REAL -->
-                        @if($result['next_turn'])
+                        @if($result['next_turn'] && empty($result['agenda_pending']))
                             <div class="mt-3 inline-flex items-center gap-2 px-3 py-1.5 {{ str_contains($result['next_turn'], 'Sin turnos') ? 'bg-slate-50 border-slate-200 text-slate-500' : 'bg-emerald-50 border-emerald-100/70 text-emerald-800' }} text-sm font-black rounded-xl shadow-sm">
                                 <span class="w-2 h-2 rounded-full {{ str_contains($result['next_turn'], 'Sin turnos') ? 'bg-slate-400' : 'bg-emerald-500 animate-pulse' }} inline-block"></span>
                                 @if(str_contains($result['next_turn'], 'Sin turnos'))
@@ -395,12 +401,12 @@
                                             'specialty_slug' => request('specialty'), 
                                             'city'           => request('city_name')
                                         ]) 
-                                        : route('partner.public.profile', [
+                                        : (!empty($result['agenda_pending']) ? route('partner.profile.show', ['slug' => $result['slug']]) : route('partner.public.profile', [
                                             'slug'       => $result['slug'], 
                                             'clinic_id'  => null, 
                                             'address_id' => $result['address_id'], 
                                             'specialty'  => request('specialty')
-                                        ]) }}"                                 
+                                        ])) }}"                                 
                                 @click="
                                     redirecting = true;
                                     if (typeof gtag === 'function') {
@@ -433,11 +439,13 @@
                                 </svg>
 
                                 <!-- Textos reactivos controlados por el tipo de registro -->
-                                <span class="mt-1" x-text="redirecting ? 'Abriendo agenda...' : '{{ $result['type'] === 'clinic' ? 'Ver Especialistas' : 'Agendar Cita' }}'">
-                                    {{ $result['type'] === 'clinic' ? 'Ver Especialistas' : 'Agendar Cita' }}
+                                <span class="mt-1" x-text="redirecting ? '{{ !empty($result['agenda_pending']) ? 'Abriendo perfil...' : 'Abriendo agenda...' }}' : '{{ $result['type'] === 'clinic' ? 'Ver Especialistas' : (!empty($result['agenda_pending']) ? 'Ver Perfil' : 'Agendar Cita') }}'">
+                                    {{ $result['type'] === 'clinic' ? 'Ver Especialistas' : (!empty($result['agenda_pending']) ? 'Ver Perfil' : 'Agendar Cita') }}
                                 </span>
                             </a>
+                            @if (empty($result['agenda_pending']))
                             <p class="text-[9px] text-center text-slate-400 font-bold uppercase tracking-wider">Reserva directa garantizada</p>
+                            @endif
                         </div>
                     </div>
                 </article>

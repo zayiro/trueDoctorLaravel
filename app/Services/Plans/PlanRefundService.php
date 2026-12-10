@@ -35,17 +35,18 @@ final class PlanRefundService
      * @param  array<string,mixed> $meta
      * @return array{changed:bool, user:?User, plan_name:?string, amount_in_cents:int, kept_until:?\Carbon\CarbonInterface, to_plan:?Plan, addresses_off:int, doctors_off:int}
      */
-    public function withdraw(Subscription $sub, string $reason, ?int $paymentId = null, array $meta = []): array
+    public function withdraw(Subscription $sub, string $reason, ?int $paymentId = null, array $meta = [], string $eventType = 'refunded'): array
     {
         $out = ['changed' => false, 'user' => null, 'plan_name' => null, 'amount_in_cents' => 0, 'kept_until' => null, 'to_plan' => null, 'addresses_off' => 0, 'doctors_off' => 0];
 
-        DB::transaction(function () use ($sub, $reason, $paymentId, $meta, &$out) {
+        DB::transaction(function () use ($sub, $reason, $paymentId, $meta, $eventType, &$out) {
             $s = Subscription::whereKey($sub->id)->lockForUpdate()->first();
             if (!$s || $s->status !== 'approved') {
                 return; // ya procesada o nunca estuvo aprobada
             }
 
             $s->update(['status' => 'voided']);
+            $downReason = $eventType === 'refunded' ? 'reembolso del pago' : 'cortesía finalizada'; // texto del evento de bajada al plan gratuito
 
             $user = User::find($s->doctor_id);
             $doctor = $user ? $this->rules->doctorOf($user) : null;
@@ -67,14 +68,14 @@ final class PlanRefundService
                 if ($doctor) {
                     $free = Plan::where('active', 1)->where('applicable_role', 'doctor')->where('price', '<=', 0)->orderBy('id')->first();
                     if ($free) {
-                        $sum = $this->rules->downgradeToFree($doctor, $free, 'reembolso del pago', 'downgraded');
+                        $sum = $this->rules->downgradeToFree($doctor, $free, $downReason, 'downgraded');
                         $out['addresses_off'] = (int) ($sum['addresses_off'] ?? 0);
                         $toPlan = $free;
                     }
                 } elseif ($clinicId) {
                     $free = Plan::where('slug', 'clinic_free')->first();
                     if ($free) {
-                        $sum = $this->rules->downgradeClinicToFree($clinicId, (int) $s->doctor_id, $free, 'reembolso del pago', 'downgraded');
+                        $sum = $this->rules->downgradeClinicToFree($clinicId, (int) $s->doctor_id, $free, $downReason, 'downgraded');
                         $out['addresses_off'] = (int) ($sum['addresses_off'] ?? 0);
                         $out['doctors_off'] = (int) ($sum['doctors_off'] ?? 0);
                         $toPlan = $free;
@@ -82,7 +83,7 @@ final class PlanRefundService
                 }
             }
 
-            PlanEvent::record('refunded', (int) $s->doctor_id, [
+            PlanEvent::record($eventType, (int) $s->doctor_id, [
                 'from_plan_id'    => $current?->id,
                 'to_plan_id'      => $toPlan?->id,
                 'subscription_id' => (int) $s->id,
@@ -114,6 +115,9 @@ final class PlanRefundService
 
             if ($p->kind !== PaymentKind::Subscription) {
                 throw new \DomainException('Este pago no es de un plan.');
+            }
+            if (PlanCourtesy::fromPayment($p)) {
+                throw new \DomainException('Este pago es una cortesía sin costo: no hay dinero que devolver. Se retira desde Usuarios → Quitar cortesía.');
             }
             if (!$p->status->canTransitionTo(PaymentTransactionStatus::Refunded)) {
                 throw new \DomainException('Este pago ya no se puede reembolsar (estado: ' . $p->status->label() . ').');

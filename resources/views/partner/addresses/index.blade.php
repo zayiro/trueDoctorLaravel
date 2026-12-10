@@ -35,6 +35,8 @@ $breadcrumbs = [
         </div>
     @endif
 
+    <x-physical-office-nudge />
+
     <!-- 🔒 GESTIÓN CONDICIONAL SEGÚN EL ENTORNO ACTIVO DEL MÉDICO -->
     @if(auth()->user()->role === 'doctor' && ($currentContext['type'] ?? 'particular') === 'clinic')
         <!-- Banner Informativo: Espacio Institucional Activo -->
@@ -58,7 +60,7 @@ $breadcrumbs = [
                 </div>
             @else
                 <div class="text-sm text-amber-600 font-medium italic mb-4 p-4 bg-amber-50 rounded-xl border border-amber-100">
-                    Has alcanzado el límite de <strong>{{ $owner->plan->max_addresses ?? 2 }}</strong> sedes de tu plan {{ $owner->plan->name ?? 'Esencial' }}.
+                    Has alcanzado el límite de <strong>{{ $owner->addressQuota()['limit'] }}</strong> sedes de tu plan {{ $owner->plan->name ?? 'Esencial' }}.
                     <a href="{{ route('partner.profile.edit') }}" class="underline font-bold ml-1 hover:text-amber-800">Mejora tu plan aquí</a>.
                 </div>
             @endif
@@ -73,7 +75,7 @@ $breadcrumbs = [
         <div class="mb-5 bg-slate-50 p-4 rounded-xl border border-slate-100 inline-block">
             <p class="text-sm text-slate-600">
                 <strong>Uso del plan actual:</strong> 
-                <span class="font-bold text-slate-900">{{ $owner->addresses->count() }}</span> de <span class="font-bold text-slate-900">{{ $owner->plan->max_addresses ?? 2 }}</span> sedes creadas.
+                <span class="font-bold text-slate-900">{{ $owner->addressQuota()['used'] }}</span> de <span class="font-bold text-slate-900">{{ $owner->addressQuota()['limit'] }}</span> sedes creadas.
             </p>
         </div>
     @endif

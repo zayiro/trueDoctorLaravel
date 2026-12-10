@@ -1,6 +1,6 @@
 <x-guest-layout
     meta_title="Planes y Tarifas desde $0 | Citas Médicas en Línea | OpenDoctor Online" 
-    meta_description="Encuentra el plan ideal para tu práctica médica o clínica. Desde nuestro Plan Esencial gratuito hasta el Plan Gold por $950.000/año con citas médicas ilimitadas, agenda en tiempo real e historias clínicas con IA."
+    :meta_description="$metaDescription"
     keywords="planes médicos, tarifas consultorios, software médico, agenda médica, citas médicas en línea, telemedicina, historias clínicas digitales"
 >
     @php
@@ -65,7 +65,8 @@
                         <div class="text-center mb-10">
                             <h2 class="text-2xl font-bold text-gray-900 mb-3">Planes para Doctores</h2>
                             <p class="text-lg text-gray-600">Válido para los <strong class="text-emerald-500">primeros 50 doctores</strong></p>
-                            <p class="text-lg text-gray-600">Con OpenDoctorOnline tu práctica clínica se volverá mucho más sencilla.</p>
+                            <p class="text-lg text-gray-600">Con <span class="text-lg font-black text-slate-900 tracking-tight">
+                    Open<span class="text-indigo-600">Doctor</span><span class="text-emerald-700">Online</span></span> tu práctica clínica se volverá mucho más sencilla.</p>
                         </div>
 
                         <div class="pl-grid {{ $docPlans->count() >= 3 ? 'pl-grid-3' : 'pl-grid-2' }}">

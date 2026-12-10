@@ -447,6 +447,9 @@ class PublicProfileController extends Controller
             'flag' => $langFlags[$code] ?? 'un', // 'un' = bandera ONU como fallback
         ], $decodedLang);
                         
+        // Reserva sin agenda: si el médico no tiene ninguna sede propia reservable (misma regla y texto que la ficha), la pantalla muestra «agenda en preparación».
+        $agendaPending = !$fromClinicId && empty(\App\Support\PublicProfileData::bookableAddressIds($doctor));
+
         // 🔒 DESPACHO INTEGRAL CON RETORNO SEGURO A PRODUCCIÓN
         return view('public.public-profile', [
             'partner'            => $doctor,
@@ -458,6 +461,8 @@ class PublicProfileController extends Controller
             'metaRobots'         => 'index, follow',
             'preSelectedAddress' => $preSelectedAddress,
             'fromClinicId'       => $fromClinicId,
+            'agendaPending'       => $agendaPending,
+            'agendaPendingText'   => \App\Support\PublicProfileData::AGENDA_PENDING_TEXT,
             'nextAvailableDate'  => $nextAvailableDate,
             'enabledDates'       => $enabledDates,
             'enabledDatesByAddress' => $enabledDatesByAddress,

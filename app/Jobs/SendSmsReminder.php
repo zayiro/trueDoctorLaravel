@@ -32,44 +32,12 @@ class SendSmsReminder implements ShouldQueue
         $this->context = $context;
     }
 
-    /**
-     * Ejecutar el job
-     */
-    public function handle__(SmsService $smsService)
-    {
-        // Normalizar número de teléfono
-        $normalizedPhone = $smsService->normalizePhoneNumber($this->phoneNumber);
-
-        if (!$normalizedPhone) {
-            Log::warning("Número de teléfono inválido: {$this->phoneNumber} {$this->context}");
-            $this->fail(new \Exception("Invalid phone number: {$this->phoneNumber}"));
-            return;
-        }
-
-        // Enviar con reintentos y capturar respuesta
-        try {
-            $response = $smsService->sendWithRetry($normalizedPhone, $this->message, 3);
-
-            if (!$response) {
-                throw new \Exception("Failed to send SMS after 3 attempts");
-            }
-        } catch (\Exception $e) {
-            Log::error("Fallo enviando recordatorio SMS {$this->context}", [
-                'reference' => $this->context,
-                'phone'     => $normalizedPhone,
-                'error'     => $e->getMessage(),
-                'trace'     => $e->getTraceAsString(),
-            ]);
-            $this->fail($e);
-        }
-    }
-
     public function handle(SmsService $smsService)
     {        
         $normalizedPhone = $smsService->normalizePhoneNumber($this->phoneNumber);
 
         if (!$normalizedPhone) {
-            Log::warning("Número inválido: {$this->phoneNumber}");
+            Log::warning('Número inválido', ['to' => '***' . substr($this->phoneNumber, -4), 'context' => $this->context]);
             $this->fail(new \Exception("Invalid phone number"));
             return;
         }

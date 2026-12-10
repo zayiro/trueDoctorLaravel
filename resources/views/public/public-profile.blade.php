@@ -686,6 +686,11 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 18v3m0 0h.008v.008H12V21zm0-6h.008v.008H12V15zm0-6h.008v.008H12V9zm0-6h.008v.008H12V3zM3.22 8.22a.75.75 0 011.06 0L12 15.69l7.72-7.47a.75.75 0 111.06 1.06l-8.25 8a.75.75 0 01-1.06 0l-8.25-8a.75.75 0 010-1.06z"></path>
                                 </svg>
                             </div>
+                            @if (!empty($agendaPending))
+                                <h4 class="text-slate-800 font-extrabold text-sm uppercase tracking-wider dark:text-white">Agenda en preparación</h4>
+                                <p class="text-slate-500 text-xs mt-1 max-w-sm mx-auto leading-relaxed dark:text-gray-400">{{ $agendaPendingText }}</p>
+                                <a href="{{ route('partner.profile.show', ['slug' => $partner->slug]) }}#contacto" class="mt-4 inline-flex items-center justify-center px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">Escribir al médico</a>
+                            @else
                             <h4 class="text-slate-800 font-extrabold text-sm uppercase tracking-wider dark:text-white">Catálogo No Disponible</h4>
                             <p class="text-slate-500 text-xs mt-1 max-w-sm mx-auto leading-relaxed dark:text-gray-400">
                                 @if(isset($fromClinicId) && $fromClinicId) 
@@ -695,6 +700,7 @@
                                 @endif 
                                     aún no ha cargado los servicios de salud ni las tarifas correspondientes para esta sede. Por favor, selecciona otra ubicación de la lista de arriba.
                             </p>
+                            @endif
                         </div>
                     </section>
 

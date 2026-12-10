@@ -167,8 +167,15 @@ Los bloques de reseñas, galería y contacto viven en public/profile/_reviews, _
                                     </ul>
                                 @endif
 
+                                @unless ($loc['canBook'])
+                                    <p class="pf-note" style="margin-top:12px">{{ $pp['agendaPendingText'] }}</p>
+                                @endunless
                                 <div class="pf-cta" style="margin-top:12px">
-                                    <a class="pf-btn pf-btn--sm" href="{{ $loc['url'] }}">Ver agenda y reservar</a>
+                                    @if ($loc['canBook'])
+                                        <a class="pf-btn pf-btn--sm" href="{{ $loc['url'] }}">Ver agenda y reservar</a>
+                                    @else
+                                        <a class="pf-btn pf-btn--sm" href="#contacto">Escribir al médico</a>
+                                    @endif
                                     @if ($loc['mapUrl'])
                                         <a class="pf-btn pf-btn--sm pf-btn--o" href="{{ $loc['mapUrl'] }}" target="_blank" rel="noopener noreferrer">Cómo llegar</a>
                                     @endif

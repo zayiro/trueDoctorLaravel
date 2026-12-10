@@ -71,7 +71,17 @@ $breadcrumbs = [
                                 
                                 <!-- Información del Usuario -->
                                 <td class="p-4">
-                                    <div class="font-semibold text-slate-900">{{ $item->name }}</div>
+                                    @php $profileOwner = $item->role === 'doctor' ? $item->doctor : ($item->role === 'clinic' ? $item->clinic : null); @endphp
+                                    <div class="font-semibold text-slate-900">
+                                        @if ($profileOwner && $profileOwner->slug)
+                                            <a data-profile-link href="{{ route('partner.profile.show', ['slug' => $profileOwner->slug]) }}" target="_blank" rel="noopener" title="Ver perfil público" class="inline-flex items-center gap-1 hover:text-blue-600 hover:underline">
+                                                {{ $item->name }}
+                                                <svg data-profile-icon class="w-4 h-4" style="color:#2563eb" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H18m0 0v4.5M18 6l-7.5 7.5M10.5 6H7.5A1.5 1.5 0 006 7.5v9A1.5 1.5 0 007.5 18h9a1.5 1.5 0 001.5-1.5v-3"/></svg>
+                                            </a>
+                                        @else
+                                            {{ $item->name }}
+                                        @endif
+                                    </div>
                                     <div class="text-xs text-slate-400 mt-0.5">{{ $item->email }}</div>
                                     <div class="text-[10px] text-slate-400 mt-1">ID Cuenta: #{{ $item->id }}</div>
                                 </td>
@@ -108,8 +118,11 @@ $breadcrumbs = [
                                                 <span>Usuario</span>
                                         @endswitch
 
-                                    </span>
-                                </td>
+                                    </span>
+                                    @if(isset($planNames[$item->id]) || isset($courtesyOffers[$item->id]))
+                                        <div class="text-[10px] text-slate-400 mt-1">Plan: {{ $planNames[$item->id] ?? 'sin plan' }}@if(isset($courtesyActive[$item->id])) · cortesía @endif</div>
+                                    @endif
+                                </td>
                                 <!-- Estado Operativo -->
                                 <td class="p-4">
                                     @php
@@ -142,6 +155,16 @@ $breadcrumbs = [
                                         <!-- Acceso directo a la comisión especial (solo médicos y clínicas) -->
                                         @if(in_array($item->role, ['doctor', 'clinic'], true))
                                             <a href="{{ route('administrator.commissions.index', ['type' => $item->role, 'q' => $item->email]) }}" class="py-1.5 px-3 text-xs font-semibold rounded-lg bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition" title="Porcentaje de comisión de este usuario{{ isset($rates[$item->id]) ? ' — virtual '.$rates[$item->id]['virtual'].'%, presencial '.$rates[$item->id]['presential'].'%'.($rates[$item->id]['special'] ? ' (especial)' : '') : '' }}"><span class="block leading-tight">% Comisión</span>@if(isset($rates[$item->id]))<span class="block text-[10px] font-medium leading-tight {{ $rates[$item->id]['special'] ? 'text-indigo-600' : 'text-slate-400' }}">V {{ $rates[$item->id]['virtual'] }}% · P {{ $rates[$item->id]['presential'] }}%{{ $rates[$item->id]['special'] ? ' ★' : '' }}</span>@endif</a>
+                                        @endif
+
+                                        <!-- Subir de plan sin costo (cortesía): solo médicos/clínicas en plan gratuito -->
+                                        @if(isset($courtesyOffers[$item->id]))
+                                            <a href="{{ route('administrator.users.courtesy.create', $item) }}" class="py-1.5 px-3 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition" title="Regalar el {{ $courtesyOffers[$item->id]->name }} por {{ $courtesyOffers[$item->id]->durationLabel() }}">Subir a {{ $courtesyOffers[$item->id]->name }}</a>
+                                        @endif
+
+                                        <!-- Quitar una cortesía vigente (vuelve al plan gratuito) -->
+                                        @if(isset($courtesyActive[$item->id]) && !isset($courtesyOffers[$item->id]))
+                                            <a href="{{ route('administrator.users.courtesy.revoke', $item) }}" class="py-1.5 px-3 text-xs font-semibold rounded-lg bg-white text-red-600 border border-red-200 hover:bg-red-50 transition" title="Retirar el plan regalado">Quitar cortesía</a>
                                         @endif
 
                                         <!-- Switch de Estado (Activar/Desactivar) -->

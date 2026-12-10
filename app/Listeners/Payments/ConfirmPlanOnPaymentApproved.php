@@ -88,16 +88,28 @@ class ConfirmPlanOnPaymentApproved
             $type = (float) $plan->price > (float) $beforePlan->price ? 'upgraded' : 'changed';
         }
 
+        // Cortesía de OpenDoctor (pago sin cobro con datos de quién la dio): queda como tal en el historial.
+        $courtesy = \App\Services\Plans\PlanCourtesy::fromPayment($payment);
+        if ($courtesy) {
+            $type = 'courtesy';
+        }
+
         PlanEvent::record($type, (int) $sub->doctor_id, [
             'from_plan_id'    => $beforePlan?->id,
             'to_plan_id'      => (int) $sub->plan_id,
             'subscription_id' => (int) $sub->id,
             'payment_id'      => (int) $payment->id,
-            'reason'          => 'pago aprobado',
-            'meta'            => ['reference' => $payment->reference, 'total_in_cents' => (int) $payment->total_in_cents, 'discount_in_cents' => (int) $payment->discount_in_cents, 'ends_at' => $sub->ends_at?->toDateTimeString(), 'replaced' => $applied['replaced']],
+            'reason'          => $courtesy ? 'cortesía: ' . ($courtesy['reason'] ?? 'OpenDoctor') : 'pago aprobado',
+            'meta'            => ['reference' => $payment->reference, 'total_in_cents' => (int) $payment->total_in_cents, 'discount_in_cents' => (int) $payment->discount_in_cents, 'ends_at' => $sub->ends_at?->toDateTimeString(), 'replaced' => $applied['replaced']] + ($courtesy ? ['courtesy' => $courtesy] : []),
         ]);
 
         if (!$user || !$user->email || !$plan) {
+            return;
+        }
+
+        if ($courtesy) {
+            app(\App\Services\Plans\PlanCourtesy::class)->notify($user, $plan, $sub); // sin recibo de $0: correo propio
+
             return;
         }
 

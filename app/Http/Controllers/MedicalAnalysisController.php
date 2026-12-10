@@ -14,7 +14,6 @@ use App\Services\Payments\AnalysisCheckout;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -316,69 +315,6 @@ class MedicalAnalysisController extends Controller
             ->withHeaders($this->privatePageHeaders());
     }
 
-    /**
-     * ✅ PASO 5 (anterior): Procesar resultado del pago (Callback de Wompi)
-     *
-     * Los pagos nuevos regresan a payments.return. Esta ruta se conserva para los pagos que se
-     * iniciaron antes del cambio y todavía pueden volver aquí.
-     *
-     * Valida la transacción con Wompi (estado, referencia y monto).
-     * Si APROBADO → marca pagado de forma atómica, dispara la IA y avisa al cliente.
-     * Si RECHAZADO → permite reintentar el pago.
-     */
-    public function processPaymentResult(Request $request, $token)
-    {
-        $analysis = MedicalAnalysis::where('access_token', $token)->firstOrFail();
-        $transactionId = $request->query('id');
-
-        if (!$transactionId) {
-            return redirect()->route('home')->with('error', 'Falta el identificador del pago.');
-        }
-
-        $paymentStatus = 'ERROR';
-
-        try {
-            $response = Http::timeout(15)
-                ->withToken(config('services.wompi.public_key'))
-                ->get(config('services.wompi.endpoint') . "/transactions/{$transactionId}");
-
-            if ($response->successful()) {
-                $transaction = $response->json('data') ?? [];
-                $paymentStatus = $transaction['status'] ?? 'ERROR';
-
-                if ($paymentStatus === 'APPROVED') {
-                    if ($this->transactionMatches($transaction, $analysis)) {
-                        $this->markAsPaid(
-                            $analysis,
-                            (string) $transactionId,
-                            (string) ($transaction['reference'] ?? '')
-                        );
-                    } else {
-                        // Aprobada, pero de otra orden u otro monto: no se acredita.
-                        Log::warning('Pago aprobado que no coincide con la orden', [
-                            'analysis_id' => $analysis->id,
-                            'transaction_id' => $transactionId,
-                        ]);
-                        $paymentStatus = 'ERROR';
-                    }
-                } elseif ($paymentStatus === 'PENDING') {
-                    $this->setPaymentStatus($analysis, 'pending');
-                } else {
-                    $this->setPaymentStatus($analysis, 'failed');
-                }
-            }
-        } catch (\Throwable $e) {
-            Log::error('Error en Callback de Wompi: ' . $e->getMessage());
-            $paymentStatus = 'ERROR';
-            $this->setPaymentStatus($analysis, 'error');
-        }
-
-        return view('medical-analysis.payment-result', [
-            'analysis' => $analysis->fresh(),
-            'paymentStatus' => $paymentStatus,
-        ])
-        ->withHeaders($this->privatePageHeaders());
-    }
 
     /**
      * ✅ PASO 6: Ver informe completo (después de pagar y procesar con IA)
@@ -661,69 +597,8 @@ class MedicalAnalysisController extends Controller
         ];
     }
 
-    /**
-     * Evita acreditar una transacción aprobada de otra orden o de otro monto.
-     */
-    private function transactionMatches(array $transaction, MedicalAnalysis $analysis): bool
-    {
-        $reference = (string) ($transaction['reference'] ?? '');
 
-        if ($reference === '' || !str_starts_with($reference, $analysis->id . '-')) {
-            return false;
-        }
 
-        $expectedCents = (int) round((float) $analysis->price * 100);
-
-        return (int) ($transaction['amount_in_cents'] ?? -1) === $expectedCents;
-    }
-
-    /**
-     * Marca el pago como completado de forma atómica (si dos requests llegan a la vez,
-     * solo el primero avanza), consume el código promocional y dispara el análisis.
-     */
-    private function markAsPaid(MedicalAnalysis $analysis, string $transactionId, string $reference = ''): void
-    {
-        $data = [
-            'payment_status' => 'completed',
-            'status' => 'processing',
-            'wompi_transaction_id' => $transactionId,
-        ];
-
-        // Referencia que Wompi aprobó (la validó transactionMatches)
-        if ($reference !== '') {
-            $data['payment_id'] = $reference;
-        }
-
-        $updated = MedicalAnalysis::whereKey($analysis->id)
-            ->where('payment_status', '!=', 'completed')
-            ->update($data);
-
-        if (!$updated) {
-            return;
-        }
-
-        if ($analysis->promo_code) {
-            $promo = PromoCode::where('code', strtoupper($analysis->promo_code))->first();
-
-            // El pago ya se aprobó: si el cupo se agotó justo ahora, no se anula nada.
-            if ($promo) {
-                $this->consumePromo($promo);
-            }
-        }
-
-        $analysis->refresh();
-
-        ProcessMedicalAnalysisAI::dispatch($analysis);
-        // El correo se envía al terminar la IA (ver analyzeWithAI)
-    }
-
-    /** Cambia el estado de pago salvo que el pago ya esté completado. */
-    private function setPaymentStatus(MedicalAnalysis $analysis, string $status): void
-    {
-        MedicalAnalysis::whereKey($analysis->id)
-            ->where('payment_status', '!=', 'completed')
-            ->update(['payment_status' => $status]);
-    }
     
     /** Un fallo del correo nunca debe afectar al pago ni al análisis. */
     private function notifyCustomer(MedicalAnalysis $analysis): void

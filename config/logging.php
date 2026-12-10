@@ -71,8 +71,7 @@ return [
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => env('LOG_DAILY_DAYS', 14),
             'replace_placeholders' => true,
-            'permission' => 0666,
-            'umask' => 0002,
+            'permission' => 0664, // lectura/escritura para dueño y grupo apache; nadie más
         ],
 
         'slack' => [

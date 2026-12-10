@@ -97,8 +97,12 @@ class PublicProfileData
 
         // Sedes y horarios
         $locations = [];
+        $bookableIds = self::bookableAddressIds($doctor);
         foreach ($addresses as $addr) {
-            $locations[] = self::locationRow($addr, $schedules->get($addr->id, collect()), $bookBase . '?address_id=' . $addr->id, null);
+            $rowSchedules = $schedules->get($addr->id, collect());
+            // Reservable: regla única en bookableAddressIds() (la misma que usa la pantalla de reserva).
+            $canBookHere  = in_array((int) $addr->id, $bookableIds, true);
+            $locations[]  = self::locationRow($addr, $rowSchedules, $bookBase . '?address_id=' . $addr->id, null, $canBookHere);
         }
         foreach ($clinicAddresses as $addr) {
             $url = $bookBase . '?address_id=' . $addr->id . '&from_clinic=' . $addr->clinic_id;
@@ -188,6 +192,7 @@ class PublicProfileData
             'hasPhysical'   => $hasPhysical,
             'acceptsOnline' => $acceptsOnline,
             'offers'        => array_map(fn ($o) => $o + ['priceText' => $o['price'] > 0 ? self::money($o['price'], $settings->currency ?? null) : 'Consultar'], $offers),
+            'agendaPendingText' => self::AGENDA_PENDING_TEXT,
             'locations'     => $locations,
             'educations'    => $educations,
             'insurances'    => $insurances,
@@ -226,7 +231,7 @@ class PublicProfileData
         return $n . ' ' . ($n === 1 ? $one : $many);
     }
 
-    private static function locationRow($addr, Collection $schedules, string $url, ?string $clinicName): array
+    private static function locationRow($addr, Collection $schedules, string $url, ?string $clinicName, bool $canBook = true): array
     {
         $lat = $addr->latitude;
         $lng = $addr->longitude;
@@ -242,7 +247,54 @@ class PublicProfileData
                 : null,
             'schedule'   => self::scheduleLines($schedules),
             'url'        => $url,
+            'canBook'        => $canBook, // sede reservable (regla en build)
         ];
+    }
+
+    /** Aviso para el paciente cuando el médico aún no tiene agenda reservable. Único texto: lo usan la ficha y la pantalla de reserva. */
+    public const AGENDA_PENDING_TEXT = 'Aún está configurando su agenda. Escríbele y te avisa cuando tenga horarios disponibles.';
+
+    /**
+     * Ids de las sedes propias de un médico donde el paciente SÍ puede reservar: sede activa, con al menos un servicio
+     * activo y con horarios activos. Única regla de «sede reservable»: la ficha (build) y la reserva la consumen.
+     *
+     * @return int[]
+     */
+    public static function bookableAddressIds(Doctor $doctor): array
+    {
+        return self::bookableAddressesByDoctor([(int) $doctor->id])[(int) $doctor->id] ?? [];
+    }
+
+    /**
+     * La misma regla para varios médicos con UNA consulta (el buscador la usa para no consultar médico por médico).
+     *
+     * @param  int[] $doctorIds
+     * @return array<int, int[]> doctor_id => ids de sus sedes reservables (sin entrada si no tiene ninguna)
+     */
+    public static function bookableAddressesByDoctor(array $doctorIds): array
+    {
+        $doctorIds = array_values(array_unique(array_map('intval', $doctorIds)));
+        if (!$doctorIds) {
+            return [];
+        }
+
+        $rows = \Illuminate\Support\Facades\DB::table('addresses as a')
+            ->join('address_service as asv', 'asv.address_id', '=', 'a.id')
+            ->join('services as s', 's.id', '=', 'asv.service_id')
+            ->join('schedules as sc', function ($j) {
+                $j->on('sc.address_id', '=', 'a.id')->on('sc.doctor_id', '=', 'a.doctor_id');
+            })
+            ->whereIn('a.doctor_id', $doctorIds)->whereNull('a.clinic_id')
+            ->where('a.status', true)->whereNull('a.deleted_at')
+            ->where('s.active', true)->where('sc.is_active', 1)
+            ->select('a.doctor_id', 'a.id')->distinct()->get();
+
+        $out = [];
+        foreach ($rows as $r) {
+            $out[(int) $r->doctor_id][] = (int) $r->id;
+        }
+
+        return $out;
     }
 
     /**

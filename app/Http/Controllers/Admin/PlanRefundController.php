@@ -27,7 +27,7 @@ class PlanRefundController extends Controller
             ->where('p.kind', 'subscription')
             ->whereIn('p.status', $statuses)
             ->orderByDesc('p.id')
-            ->select('p.id', 'p.reference', 'p.status', 'p.total_in_cents', 'p.approved_at', 'p.provider_transaction_id',
+            ->select('p.id', 'p.reference', 'p.status', 'p.total_in_cents', 'p.approved_at', 'p.provider_transaction_id', 'p.payload',
                 's.id as sub_id', 's.status as sub_status', 's.ends_at', 'pl.name as plan', 'u.name as user_name', 'u.email', 'u.role')
             ->paginate(15)
             ->withQueryString();

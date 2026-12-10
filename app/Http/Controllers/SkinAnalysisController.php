@@ -10,7 +10,6 @@ use App\Models\Setting;
 use App\Models\SkinAnalysis;
 use App\Models\Specialty;
 use App\Services\Payments\AnalysisCheckout;
-use App\Services\Wompi\WompiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,9 +60,6 @@ Responde ÚNICAMENTE con un JSON válido, sin markdown ni texto adicional:
 {"is_viable": true|false, "category": "no_es_piel|calidad|", "reason": "Si no es viable, explica en una frase amable en español qué mejorar. Si es viable, cadena vacía."}
 PROMPT;
 
-    public function __construct(protected WompiService $wompiService)
-    {
-    }
 
     // =====================================================================
     // 1. Carga y validación de la foto
@@ -485,60 +481,6 @@ PROMPT;
         ]);
     }
 
-    /**
-     * GET /skin-analysis/payment/result/{token}  (anterior)
-     * Los pagos nuevos regresan a payments.return; esta ruta se conserva para los pagos que se iniciaron
-     * antes del cambio. Wompi devuelve aquí al paciente con ?id=<transacción>.
-     */
-    public function processPaymentResult(string $token): RedirectResponse
-    {
-        $analysis = $this->findPayableAnalysis($token);
-
-        $transactionId = request('id') ?? request('transaction_id');
-        if (!$transactionId) {
-            return redirect()->route('skin-analysis.payment', ['token' => $token])
-                ->with('error', 'No se recibió un ID de transacción válido de Wompi.');
-        }
-
-        try {
-            $response = $this->wompiService->validateTransaction($transactionId);
-        } catch (\Throwable $e) {
-            Log::error('Skin payment: error validando transacción', [
-                'analysis_id' => $analysis->id,
-                'transaction_id' => $transactionId,
-                'message' => $e->getMessage(),
-            ]);
-
-            return redirect()->route('skin-analysis.payment', ['token' => $token])
-                ->with('error', 'No pudimos verificar el pago. Intenta nuevamente en unos minutos.');
-        }
-
-        $status = $response['status'] ?? null;
-
-        if ($status === 'APPROVED') {
-            if ($this->transactionMatchesAnalysis($response, $analysis)) {
-                $this->approveAnalysis($analysis, $transactionId);
-
-                return redirect()->route('skin-analysis.result', ['token' => $token]);
-            }
-
-            // Aprobada pero de otra orden u otro monto: no se acredita.
-            Log::warning('Skin payment: transacción aprobada que no coincide con la orden', [
-                'analysis_id' => $analysis->id,
-                'transaction_id' => $transactionId,
-            ]);
-        }
-
-        if ($status === 'PENDING') {
-            return redirect()->route('skin-analysis.payment', ['token' => $token])
-                ->with('error', 'Tu pago aún está pendiente de confirmación. Si ya pagaste, espera unos minutos y recarga.');
-        }
-
-        $analysis->update(['status' => SkinAnalysis::STATUS_PAYMENT_FAILED]);
-
-        return redirect()->route('skin-analysis.payment', ['token' => $token])
-            ->with('error', 'El pago fue rechazado. Intenta nuevamente.');
-    }
 
     // =====================================================================
     // 4. Resultado
@@ -758,22 +700,6 @@ PROMPT;
         }
     }
 
-    /**
-     * Evita que se use una transacción aprobada de otra orden o de otro monto.
-     */
-    private function transactionMatchesAnalysis(array $response, SkinAnalysis $analysis): bool
-    {
-        if (isset($response['reference']) && $response['reference'] !== $this->paymentReference($analysis)) {
-            return false;
-        }
-
-        if (isset($response['amount_in_cents'])
-            && (int) $response['amount_in_cents'] !== $this->payableAmount($analysis) * 100) {
-            return false;
-        }
-
-        return true;
-    }
 
     private function findPayableAnalysis(string $token): SkinAnalysis
     {

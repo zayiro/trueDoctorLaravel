@@ -310,6 +310,33 @@ $inputBase = 'w-full px-4 py-2 bg-slate-900 border border-white/10 rounded-lg te
                     @endforeach
                 </div>
             </div>
+            <!-- REGLAS OPERATIVAS -->
+            <div class="bg-slate-950 border border-white/10 rounded-2xl p-6 space-y-4">
+                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-emerald-400"></i>
+                    Reglas operativas
+                </h2>
+                <p class="text-slate-400 text-sm">Límites del sistema que se cambian aquí, sin tocar el servidor. Aplican de inmediato.</p>
+
+                <div class="grid md:grid-cols-2 gap-4">
+                    @foreach ($operations as $field => $op)
+                        <div class="space-y-2">
+                            <label for="{{ $field }}" class="text-sm font-bold text-white">{{ $op['label'] }}</label>
+                            <input type="number"
+                                   id="{{ $field }}"
+                                   name="{{ $field }}"
+                                   value="{{ old($field, $op['current']) }}"
+                                   class="{{ $inputBase }} focus:ring-emerald-500"
+                                   step="1"
+                                   min="{{ $op['min'] }}"
+                                   max="{{ $op['max'] }}"
+                                   required>
+                            <p class="text-xs text-slate-400">{{ $op['help'] }} (entre {{ $op['min'] }} y {{ $op['max'] }})</p>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
             <!-- 6️⃣ PROVEEDOR DE SMS -->
             @php
                 $smsMgr = app(\App\Sms\SmsManager::class);
