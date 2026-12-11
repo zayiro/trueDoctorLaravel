@@ -148,6 +148,11 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::put('/admin/ai-chat', [\App\Http\Controllers\Admin\AiChatSettingController::class, 'update'])->name('administrator.ai-chat.update');
     Route::get('/admin/ai-brief', [\App\Http\Controllers\Admin\AiBriefSettingController::class, 'index'])->name('administrator.ai-brief.index');
     Route::put('/admin/ai-brief', [\App\Http\Controllers\Admin\AiBriefSettingController::class, 'update'])->name('administrator.ai-brief.update');
+    Route::get('/admin/appointment-sms', [\App\Http\Controllers\Admin\AppointmentSmsSettingController::class, 'index'])->name('administrator.appointment-sms.index');
+    Route::put('/admin/appointment-sms', [\App\Http\Controllers\Admin\AppointmentSmsSettingController::class, 'update'])->name('administrator.appointment-sms.update');
+    Route::get('/admin/booking-settings', [\App\Http\Controllers\Admin\BookingSettingController::class, 'index'])->name('administrator.booking-settings.index');
+    Route::put('/admin/booking-settings', [\App\Http\Controllers\Admin\BookingSettingController::class, 'update'])->name('administrator.booking-settings.update');
+    Route::get('/admin/appointments-review', [\App\Http\Controllers\Admin\AppointmentReviewController::class, 'index'])->name('administrator.appointments-review.index');
     Route::get('/admin/patient-profile', [\App\Http\Controllers\Admin\PatientProfileSettingController::class, 'index'])->name('administrator.patient-profile.index');
     Route::put('/admin/patient-profile', [\App\Http\Controllers\Admin\PatientProfileSettingController::class, 'update'])->name('administrator.patient-profile.update');
     Route::get('/admin/contact', [UserManagementController::class, 'contactMessages'])->name('administrator.contact.index');

@@ -21,7 +21,6 @@
         <wireui:scripts />
 
         {{-- FontAwesome --}}
-        <script src="https://kit.fontawesome.com/5b159020fe.js" crossorigin="anonymous"></script>
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])

@@ -47,7 +47,7 @@ class PaymentFailedMail extends Mailable
     /** Hasta cuándo queda guardada la reserva (con el día si no es hoy). Citas anteriores: 2 h desde la última actualización. */
     private function expiresText(): string
     {
-        $tz = config('booking.timezone', 'America/Bogota');
+        $tz = \App\Support\Tz::business();
 
         $limit = ($this->appointment->payment_expires_at ?? $this->appointment->updated_at->copy()->addHours(2))
             ->copy()

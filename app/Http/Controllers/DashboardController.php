@@ -777,12 +777,7 @@ class DashboardController extends Controller
                 }
                 usort($chanList, fn ($a, $b) => $b['n'] <=> $a['n']);
 
-                $maxResch = null;
-                try {
-                    $maxResch = (new \ReflectionClassConstant(\App\Services\Appointments\AppointmentRescheduler::class, 'MAX_PATIENT_RESCHEDULES'))->getValue();
-                } catch (\Throwable $e) {
-                    $maxResch = null;
-                }
+                $maxResch = \App\Services\Appointments\AppointmentRescheduler::maxPatientReschedules();
                 $reschOf = function ($from, $to) use ($maxResch) {
                     $base = fn () => DB::table('appointments')->whereNull('deleted_at')->where('status', '!=', 'expired')->whereBetween('created_at', [$from, $to]);
                     $row = $base()->selectRaw('count(*) as n, coalesce(sum(case when reschedule_count > 0 then 1 else 0 end), 0) as r, coalesce(sum(reschedule_count), 0) as total')->first();

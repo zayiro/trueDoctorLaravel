@@ -8,7 +8,7 @@ $breadcrumbs = [
         'name' => 'Reembolsos'
     ],
 ];
-$byLabels = ['patient' => 'el paciente', 'doctor' => 'la clínica o el médico', 'system' => 'el sistema'];
+$byLabels = ['patient' => 'el paciente', 'doctor' => 'la clínica o el médico', 'clinic' => 'la clínica', 'admin' => 'el administrador de OpenDoctor', 'system' => 'el sistema'];
 @endphp
 
 <x-admin-layout :breadcrumbs="$breadcrumbs">

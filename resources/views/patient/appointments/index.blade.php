@@ -107,8 +107,9 @@ $hasStatusFilter = filled(request('status'));
                         }
 
                         $settings = $appointment->doctor->settings;
-                        $allowPatientCancellation = $settings->allow_patient_cancellation ?? true;
-                        $cancellationNoticeHours = $settings->cancellation_notice_hours ?? 24;
+                        $cancellationPolicy = \App\Services\Appointments\BookingSettings::cancellationPolicy($appointment);
+                        $allowPatientCancellation = $cancellationPolicy['allowed'];
+                        $cancellationNoticeHours = $cancellationPolicy['notice_hours'];
                         $remainingHours = now($apptTz)->diffInHours($start, false);
 
                         $canCancelVisually = $allowPatientCancellation && !$start->isPast() && ($remainingHours >= $cancellationNoticeHours) && !in_array($appointment->status->value, ['cancelled', 'completed']);

@@ -68,7 +68,7 @@ $inputBase = 'w-full px-4 py-2 bg-slate-900 border border-white/10 rounded-lg te
             <!-- 1️⃣ PRECIOS DE EXÁMENES -->
             <div class="bg-slate-950 border border-white/10 rounded-2xl p-6 space-y-4">
                 <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-tags text-green-400"></i>
+                    <x-ui-icon name="tags" class="h-5 w-5 text-green-400" />
                     Precios de Exámenes por Tipo
                 </h2>
                 <p class="text-slate-400 text-sm">Configurar precio fijo para cada tipo de examen médico</p>
@@ -106,7 +106,7 @@ $inputBase = 'w-full px-4 py-2 bg-slate-900 border border-white/10 rounded-lg te
             <!-- 1️⃣ bis PRECIO ANÁLISIS DE PIEL -->
             <div class="bg-slate-950 border border-white/10 rounded-2xl p-6 space-y-4">
                 <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-face-smile text-pink-400"></i>
+                    <x-ui-icon name="smile" class="h-5 w-5 text-pink-400" />
                     Precio del Análisis de Piel
                 </h2>
                 <p class="text-slate-400 text-sm">Precio base que ve el usuario antes de aplicar códigos de promoción</p>
@@ -141,7 +141,7 @@ $inputBase = 'w-full px-4 py-2 bg-slate-900 border border-white/10 rounded-lg te
             <!-- 2️⃣ MODELOS DE IA POR TIPO -->
             <div class="bg-slate-950 border border-white/10 rounded-2xl p-6 space-y-4">
                 <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-microchip text-pink-400"></i>
+                    <x-ui-icon name="cpu-chip" class="h-5 w-5 text-pink-400" />
                     Modelos de IA por Tipo de Examen
                 </h2>
                 <p class="text-slate-400 text-sm">Selecciona qué modelo de IA usar primero para cada tipo</p>
@@ -179,7 +179,7 @@ $inputBase = 'w-full px-4 py-2 bg-slate-900 border border-white/10 rounded-lg te
             <!-- 2️⃣b MODELO DE IA PARA ANÁLISIS DE PIEL -->
             <div class="bg-slate-950 border border-white/10 rounded-2xl p-6 space-y-4">
                 <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-microchip text-pink-400"></i>
+                    <x-ui-icon name="cpu-chip" class="h-5 w-5 text-pink-400" />
                     Modelo de IA para Análisis de Piel
                 </h2>
                 <p class="text-slate-400 text-sm">Modelo que redacta el informe y que valida la calidad de la foto.</p>
@@ -200,7 +200,7 @@ $inputBase = 'w-full px-4 py-2 bg-slate-900 border border-white/10 rounded-lg te
             <!-- 3️⃣ FACTORES DE DECIMACIÓN -->
             <div class="bg-slate-950 border border-white/10 rounded-2xl p-6 space-y-4">
                 <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-layer-group text-purple-400"></i>
+                    <x-ui-icon name="layers" class="h-5 w-5 text-purple-400" />
                     Factores de Decimación Automática
                 </h2>
                 <p class="text-slate-400 text-sm">Procesa cada N-ésima imagen (1 = todas, 10 = cada 10ª)</p>
@@ -241,7 +241,7 @@ $inputBase = 'w-full px-4 py-2 bg-slate-900 border border-white/10 rounded-lg te
             <!-- 4️⃣ GENERAL SAAS -->
             <div class="bg-slate-950 border border-white/10 rounded-2xl p-6 space-y-4">
                 <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-gear text-blue-400"></i>
+                    <x-ui-icon name="cog" class="h-5 w-5 text-blue-400" />
                     General SaaS
                 </h2>
                 <p class="text-slate-400 text-sm">Configuración operativa del sistema</p>
@@ -261,7 +261,7 @@ $inputBase = 'w-full px-4 py-2 bg-slate-900 border border-white/10 rounded-lg te
             <!-- 5️⃣ COMISIONES -->
             <div class="bg-slate-950 border border-white/10 rounded-2xl p-6 space-y-4">
                 <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-percent text-orange-400"></i>
+                    <x-ui-icon name="percent" class="h-5 w-5 text-orange-400" />
                     Comisiones de la Plataforma
                 </h2>
                 <p class="text-slate-400 text-sm">Porcentajes cobrados sobre el valor de cada cita</p>
@@ -287,7 +287,7 @@ $inputBase = 'w-full px-4 py-2 bg-slate-900 border border-white/10 rounded-lg te
             <!-- 5️⃣b COMISIÓN DE LA PASARELA (WOMPI) -->
             <div class="bg-slate-950 border border-white/10 rounded-2xl p-6 space-y-4">
                 <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-credit-card text-cyan-400"></i>
+                    <x-ui-icon name="credit-card" class="h-5 w-5 text-cyan-400" />
                     Comisión de la pasarela (Wompi)
                 </h2>
                 <p class="text-slate-400 text-sm">Tarifa real de Wompi: un porcentaje más un valor fijo, con IVA sobre esa comisión. Se usa en todos los módulos: citas, exámenes, piel y Chat de Salud IA.</p>
@@ -313,7 +313,7 @@ $inputBase = 'w-full px-4 py-2 bg-slate-900 border border-white/10 rounded-lg te
             <!-- REGLAS OPERATIVAS -->
             <div class="bg-slate-950 border border-white/10 rounded-2xl p-6 space-y-4">
                 <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-sliders text-emerald-400"></i>
+                    <x-ui-icon name="sliders" class="h-5 w-5 text-emerald-400" />
                     Reglas operativas
                 </h2>
                 <p class="text-slate-400 text-sm">Límites del sistema que se cambian aquí, sin tocar el servidor. Aplican de inmediato.</p>
@@ -346,7 +346,7 @@ $inputBase = 'w-full px-4 py-2 bg-slate-900 border border-white/10 rounded-lg te
             @endphp
             <div class="bg-slate-950 border border-white/10 rounded-2xl p-6 space-y-4">
                 <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-message text-green-400"></i>
+                    <x-ui-icon name="chat" class="h-5 w-5 text-green-400" />
                     Proveedor de SMS
                 </h2>
                 <p class="text-slate-400 text-sm">Con qué proveedor se envían los SMS de recordatorios y avisos de plan. Las llaves de cada proveedor van en el archivo .env; aquí solo eliges cuál usar.</p>
@@ -383,7 +383,7 @@ $inputBase = 'w-full px-4 py-2 bg-slate-900 border border-white/10 rounded-lg te
             <div class="flex gap-3 sticky bottom-4">
                 <button type="submit"
                         class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-bold py-3.5 px-3 rounded-xl transition-all shadow-lg shadow-blue-500/10 flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-floppy-disk"></i>
+                    <x-ui-icon name="save" class="h-5 w-5" />
                     Guardar Cambios
                 </button>
             </div>

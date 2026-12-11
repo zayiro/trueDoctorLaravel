@@ -4,10 +4,8 @@ $breadcrumbs = [
     ['name' => 'Grillas de Horarios Institucionales']
 ];
 
-// Mapeo e indexación nativa ISO (1=Lunes, 7=Domingo) para el staff de la clínica
-$daysMap = [
-    1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 => 'Viernes', 6 => 'Sábado', 7 => 'Domingo'
-];
+// Los nombres de los días viven en una sola fuente: App\Support\Weekdays (1=Lunes, 7=Domingo)
+$daysMap = \App\Support\Weekdays::names();
 
 $daysColorMeta = [
     1 => 'bg-blue-50 text-blue-800 border-blue-100',
@@ -25,6 +23,7 @@ $daysColorMeta = [
     <div class="max-w-7xl mx-auto py-8 px-4" x-data="{ loading: false, showReplicate: false, selectedDoctorId: '' }">
         
         <!-- ALERTAS DEL ECOSISTEMA GLOBAL DE PRODUCCIÓN -->
+        <x-schedule-conflicts />
         @if (session('success'))
             <div id="alert-success" class="flex items-center p-4 mb-6 text-green-800 rounded-2xl bg-green-50 border border-green-100 shadow-sm" role="alert">
                 <x-heroicon-s-check-circle class="flex-shrink-0 w-5 h-5 text-green-500" />

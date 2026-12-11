@@ -4,14 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Models\Schedule;
 use App\Models\Address;
-use App\Models\Doctor;
 use App\Models\Unavailability; // Inyectado para el mapeo analítico de ausencias
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
+use App\Services\Scheduling\ScheduleBlockException;
+use App\Services\Scheduling\ScheduleBlocks;
+use App\Support\Weekdays;
 
 class ClinicScheduleController extends Controller
 {
+    public function __construct(private readonly ScheduleBlocks $blocks)
+    {
+    }
+
     /**
      * Helper metodológico para capturar el contexto comercial de la clínica de forma segura.
      */
@@ -51,7 +56,7 @@ class ClinicScheduleController extends Controller
                 'availableDoctors' => collect(),
                 'addresses' => collect(),
                 'isReadOnly' => false,
-                'daysMap' => [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 => 'Viernes', 6 => 'Sábado', 7 => 'Domingo']
+                'daysMap' => Weekdays::names()
             ])->with('error', 'Por favor, registre primero una sede física para su clínica.');
         }
 
@@ -63,6 +68,7 @@ class ClinicScheduleController extends Controller
 
         // 3. Consultar los horarios semanales vigentes de la sede seleccionada
         $schedules = Schedule::where('address_id', $address->id)
+            ->where('is_active', true)
             ->with(['doctor.user', 'address'])
             ->orderBy('day')
             ->orderBy('start_time')
@@ -78,7 +84,7 @@ class ClinicScheduleController extends Controller
 
         // Mapeo e indexación grupal para que coincida milimétricamente con las directivas de tu Blade (1=Lun, 7=Dom)
         $schedulesByDay = $schedules->groupBy('day');
-        $daysMap = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 => 'Viernes', 6 => 'Sábado', 7 => 'Domingo'];
+        $daysMap = Weekdays::names();
 
         // BANDERAS REQUISITO: Al ser el rol corporativo de la clínica administrando, la escritura está habilitada
         $isReadOnly = false;
@@ -95,9 +101,11 @@ class ClinicScheduleController extends Controller
             'daysMap'
         ));
     }
+
     /**
-     * Registrar un nuevo bloque de atención horaria semanal para un especialista.
-     * 🛡️ BLINDAJE SAAS: Soporta clonación masiva y valida choques globales e inhabilidades.
+     * Registrar un bloque de atención horaria semanal para un especialista, con clonación a otros días.
+     * Los cruces con otros bloques del especialista y la escritura son de ScheduleBlocks
+     * (la misma regla que usa el consultorio particular).
      */
     public function store(Request $request)
     {
@@ -122,104 +130,30 @@ class ClinicScheduleController extends Controller
             return back()->with('error', 'El especialista seleccionado no forma parte activa de tu staff médico aprobado.');
         }
 
-        // Armamos el listado completo de días a procesar (El principal + los clonados)
-        $targetDays = [$validated['day']];
-        if ($request->has('replicate_days')) {
-            // Combinamos los arrays y eliminamos duplicados por si marcaron el mismo día de origen
-            $targetDays = array_unique(array_merge($targetDays, $validated['replicate_days']));
-        }
+        // Día principal + los clonados, sin repetir
+        $days = collect([$validated['day']])
+            ->merge($validated['replicate_days'] ?? [])
+            ->map(fn ($day) => (int) $day)
+            ->unique();
 
-        $startTime = $validated['start_time'];
-        $endTime = $validated['end_time'];
+        $times = [];
+        foreach ($days as $day) {
+            $times[$day] = [$validated['start_time'], $validated['end_time']];
+        }
 
         try {
-            // 2. Ejecutar el guardado masivo dentro de una transacción segura
-            DB::transaction(function () use ($targetDays, $validated, $address, $startTime, $endTime, $clinic) {
-                
-                $daysMap = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 => 'Viernes', 6 => 'Sábado', 7 => 'Domingo'];
-
-                foreach ($targetDays as $dayId) {                    
-                    // Buscamos colisiones horarias del doctor, pero eximiendo los cruces Híbridos (Físico vs Virtual)
-                    $hasGlobalOverlap = Schedule::where('doctor_id', $validated['doctor_id'])
-                        ->where('day', $dayId)
-                        ->where(function ($query) use ($startTime, $endTime) {
-                            $query->whereBetween('start_time', [$startTime, $endTime])
-                                  ->orWhereBetween('end_time', [$startTime, $endTime])
-                                  ->orWhere(function ($q) use ($startTime, $endTime) {
-                                      $q->where('start_time', '<=', $startTime)
-                                        ->where('end_time', '>=', $endTime);
-                                  });
-                        })
-                        ->whereHas('address', function ($query) use ($address) {
-                            // REGLA DE ORO MULTI-TENANT SAAS:
-                            // Solo disparamos la colisión si AMBAS sedes (la nueva y la existente) son 'physical'.
-                            // Si cualquiera de las dos es 'virtual', se autoriza la coexistencia horaria en producción.
-                            if ($address->type === 'physical') {
-                                $query->where('type', 'physical');
-                            } else {
-                                // Si la sede de destino es virtual, solo choca si ya hay otro turno virtual a esa hora
-                                $query->where('type', 'virtual');
-                            }
-                        })
-                        ->with('address')
-                        ->first();
-
-                    if ($hasGlobalOverlap) {
-                        $lugarChoque = $hasGlobalOverlap->address->clinic_id === $clinic->id 
-                            ? "en tu sede '{$hasGlobalOverlap->address->name}'" 
-                            : "en su agenda externa / privada independiente";
-                            
-                        throw new \Exception("Conflicto de agenda el día {$daysMap[$dayId]}: El especialista ya cuenta con un bloque configurado de {$hasGlobalOverlap->start_time->format('H:i')} a {$hasGlobalOverlap->end_time->format('H:i')} {$lugarChoque}.");
-                    }
-
-                    // B. ⚠️ DETECCIÓN DE INHABILIDADES VIGENTES
-                    $hasUnavailability = DB::table('unavailabilities')
-                        ->where('doctor_id', $validated['doctor_id'])
-                        ->where(function ($query) use ($address) {
-                            $query->whereNull('address_id')->orWhere('address_id', $address->id);
-                        })
-                        ->where('end_date', '>=', now()->toDateString())
-                        ->where(function ($query) use ($startTime, $endTime) {
-                            $query->where(function ($q) use ($startTime, $endTime) {
-                                $q->whereBetween('start_time', [$startTime, $endTime])
-                                  ->orWhereBetween('end_time', [$startTime, $endTime])
-                                  ->orWhere(function ($subQ) use ($startTime, $endTime) {
-                                      $subQ->where('start_time', '<=', $startTime)->where('end_time', '>=', $endTime);
-                                  });
-                            })
-                            ->orWhere(function ($q) {
-                                $q->whereNull('start_time')->whereNull('end_time');
-                            });
-                        })
-                        ->first();
-
-                    if ($hasUnavailability) {
-                        $motivo = $hasUnavailability->reason ? " ('{$hasUnavailability->reason}')" : "";
-                        throw new \Exception("No se pudo asignar el día {$daysMap[$dayId]}. El especialista tiene registrada una inhabilidad activa para ese rango horario{$motivo}.");
-                    }
-
-                    // C. Inserción limpia si pasó todos los filtros de la red
-                    Schedule::create([
-                        'doctor_id'  => $validated['doctor_id'],
-                        'address_id' => $validated['address_id'],
-                        'day'        => $dayId,
-                        'start_time' => $startTime,
-                        'end_time'   => $endTime,
-                    ]);
-                }
-            });
-
-            // Redirección con parámetros limpios para mantener la sede activa en pantalla tras el envío
-            return redirect()->route('partner.clinic.schedules.index', ['address_id' => $validated['address_id']])
-                ->with('success', 'La jornada horaria y sus respectivas replicaciones masivas han sido sincronizadas con éxito.');
-
-        } catch (\Exception $e) {
+            $this->blocks->create($address, (int) $validated['doctor_id'], $times);
+        } catch (ScheduleBlockException $e) {
             return back()->with('error', $e->getMessage())->withInput();
         }
+
+        // Redirección con parámetros limpios para mantener la sede activa en pantalla tras el envío
+        return redirect()->route('partner.clinic.schedules.index', ['address_id' => $validated['address_id']])
+            ->with('success', 'La jornada horaria y sus respectivas replicaciones masivas han sido sincronizadas con éxito.');
     }
 
     /**
-     * Dar de baja un bloque horario semanal del especialista.
+     * Quitar un bloque horario semanal del especialista (se apaga; no se puede si tiene citas agendadas).
      */
     public function destroy(Schedule $schedule)
     {
@@ -227,16 +161,23 @@ class ClinicScheduleController extends Controller
 
         // Validar propiedad de la sede del horario antes de impactar la base de datos
         $isOwner = Address::where('id', $schedule->address_id)->where('clinic_id', $clinic->id)->exists();
-        if (!$isOwner) { 
-            abort(403, 'Operación denegada.'); 
+        if (!$isOwner) {
+            abort(403, 'Operación denegada.');
         }
 
         $addressId = $schedule->address_id;
 
-        // Se elimina la fila base de la disponibilidad
-        $schedule->delete();
+        try {
+            $this->blocks->disable($schedule);
+        } catch (ScheduleBlockException $e) {
+            return redirect()->route('partner.clinic.schedules.index', ['address_id' => $addressId])
+                ->with([
+                    'schedule_conflicts' => $e->summary(),
+                    'error'              => $e->getMessage(),
+                ]);
+        }
 
         return redirect()->route('partner.clinic.schedules.index', ['address_id' => $addressId])
             ->with('success', 'El horario de atención ha sido removido. El motor de búsquedas ha liberado el espacio en la web.');
     }
-} // Cierre definitivo del controlador ClinicScheduleController
+}

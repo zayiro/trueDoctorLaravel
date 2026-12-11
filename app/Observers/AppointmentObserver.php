@@ -6,8 +6,6 @@ namespace App\Observers;
 
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
-use App\Models\ClinicSetting;
-use App\Models\DoctorSetting;
 use App\Jobs\SyncZoomMeetingJob;
 use App\Jobs\CancelZoomMeetingJob;
 use App\Events\AppointmentRescheduled;
@@ -97,6 +95,15 @@ class AppointmentObserver
     public function updated(Appointment $appointment): void
     {
         $this->queueAiBrief($appointment, true);
+
+        // agenda-sms: si una cita confirmada cambia de fecha u hora, sus SMS se reprograman (una sola clase: AppointmentSmsReminders).
+        try {
+            if ($appointment->wasChanged(['date', 'start_time']) && $appointment->status === AppointmentStatus::CONFIRMED) {
+                DB::afterCommit(fn () => app(\App\Services\Appointments\AppointmentSmsReminders::class)->onRescheduled($appointment));
+            }
+        } catch (Throwable $e) {
+            Log::warning('AppointmentObserver: no se pudieron reprogramar los SMS', ['appointment_id' => $appointment->id, 'error' => $e->getMessage()]);
+        }
         try {
             // FLUJO: NOTIFICACIÓN DE REAGENDAMIENTO
             if ($appointment->email_sent == false && $appointment->isDirty(['date', 'start_time'])) {
@@ -164,10 +171,6 @@ class AppointmentObserver
      */
     private function getSettings(Appointment $appointment)
     {
-        if ($appointment->clinic_id) {
-            return ClinicSetting::where('clinic_id', $appointment->clinic_id)->first();
-        }
-        
-        return DoctorSetting::where('doctor_id', $appointment->doctor_id)->first();
+        return \App\Services\Appointments\BookingSettings::ownerSettings($appointment);
     }
 }

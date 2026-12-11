@@ -18,7 +18,7 @@ use App\Services\Appointments\AppointmentRescheduler;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Log;
 use App\Services\AppointmentStateManager;
-use App\Notifications\AppointmentCancelledNotification;
+use App\Services\Appointments\AppointmentCancellationService;
 use Throwable;
 
 class PartnerAppointmentController extends Controller
@@ -281,24 +281,6 @@ class PartnerAppointmentController extends Controller
         $this->authorizeAppointmentAction($appointment);
     }
 
-    /**
-     * Notificación en base de datos para el paciente cuando el profesional cancela.
-     * Los correos los envía el listener SendCancellationEmail (AppointmentCancelled, que dispara el gestor de estados).
-     * Un fallo aquí NO debe romper la cancelación (la cita ya quedó cancelada).
-     */
-    private function notifyPatientOfCancellation(Appointment $appointment): void
-    {
-        try {
-            $patientUser = $appointment->patient?->user;
-
-            if ($patientUser) {
-                $patientUser->notify(new AppointmentCancelledNotification($appointment, 'doctor'));
-            }
-        } catch (Throwable $e) {
-            Log::warning("No se pudo notificar la cancelación al paciente (cita {$appointment->id}): " . $e->getMessage());
-        }
-    }
-
     public function complete(Appointment $appointment)
     {
         $this->authorizeManage($appointment);
@@ -326,25 +308,17 @@ class PartnerAppointmentController extends Controller
 
         $request->validate(['cancellation_reason' => 'nullable|string|max:255']);
 
-        $reason = $request->filled('cancellation_reason')
-            ? 'Cancelado por el profesional. Motivo: ' . trim($request->cancellation_reason)
-            : 'Cancelado por el profesional desde la agenda médica.';
+        // Cancelar pasa SIEMPRE por la puerta única: valida, audita, avisa al paciente (campana y correo), abre el reembolso y
+        // libera la sala. El actor sale del rol de quien cancela (médico, clínica o administrador).
+        $result = app(AppointmentCancellationService::class)->cancel(
+            $appointment,
+            AppointmentCancellationService::actorForUser(Auth::user()),
+            $request->filled('cancellation_reason') ? trim((string) $request->cancellation_reason) : null
+        );
 
-        try {
-            // La reunión de Zoom la elimina AppointmentObserver (CancelZoomMeetingJob) al detectar el cambio de estado;
-            // los correos, el listener SendCancellationEmail (AppointmentCancelled).
-            app(AppointmentStateManager::class)->transitionTo(
-                $appointment,
-                'cancelled',
-                $reason,
-                ['notes' => ($appointment->notes ? $appointment->notes . "\n" : '') . "[Auditoría: {$reason}]"],
-                'doctor'
-            );
-        } catch (\InvalidArgumentException $e) {
-            return back()->with('error', $e->getMessage());
+        if (!$result->ok) {
+            return back()->with('error', $result->message);
         }
-
-        $this->notifyPatientOfCancellation($appointment);
 
         return back()->with('success', 'La cita ha sido marcada como cancelada.');
     }
@@ -428,6 +402,16 @@ class PartnerAppointmentController extends Controller
             'status' => 'required|in:confirmed,pending,completed,cancelled'
         ]);
 
+        if ($validated['status'] === 'cancelled') {
+            $result = app(AppointmentCancellationService::class)->cancel($appointment, AppointmentCancellationService::actorForUser(Auth::user()));
+
+            if (!$result->ok) {
+                return back()->with('error', $result->message);
+            }
+
+            return back()->with('success', 'El estado de la consulta ha sido actualizado correctamente.');
+        }
+
         try {
             app(AppointmentStateManager::class)->transitionTo(
                 $appointment,
@@ -438,10 +422,6 @@ class PartnerAppointmentController extends Controller
             );
         } catch (\InvalidArgumentException $e) {
             return back()->with('error', $e->getMessage());
-        }
-
-        if ($validated['status'] === 'cancelled') {
-            $this->notifyPatientOfCancellation($appointment);
         }
 
         return back()->with('success', 'El estado de la consulta ha sido actualizado correctamente.');

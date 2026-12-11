@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Appointments;
 
 use App\Models\Appointment;
-use App\Models\ClinicSetting;
 use App\Models\Doctor;
-use App\Models\DoctorSetting;
 use App\Models\User;
 use App\Notifications\AppointmentRescheduledNotification;
 use App\Services\AppointmentEventSourcing;
@@ -37,8 +35,6 @@ use Throwable;
  */
 final class AppointmentRescheduler
 {
-    public const MAX_PATIENT_RESCHEDULES = 2;
-
     public const ACTOR_PATIENT = 'patient';
     public const ACTOR_DOCTOR = 'doctor';
     public const ACTOR_CLINIC = 'clinic';
@@ -46,6 +42,12 @@ final class AppointmentRescheduler
 
     public function __construct(private readonly AvailabilityResolver $resolver)
     {
+    }
+
+    /** Reprogramaciones que se le permiten al paciente por cita (Administración → Ajustes de agenda). */
+    public static function maxPatientReschedules(): int
+    {
+        return BookingSettings::int('max_patient_reschedules');
     }
 
     /**
@@ -114,7 +116,7 @@ final class AppointmentRescheduler
                     }
 
                     $count = (int) ($fresh->reschedule_count ?? 0);
-                    if ($isPatient && $count >= self::MAX_PATIENT_RESCHEDULES) {
+                    if ($isPatient && $count >= self::maxPatientReschedules()) {
                         throw new DomainException($this->limitMessage());
                     }
 
@@ -176,7 +178,7 @@ final class AppointmentRescheduler
             return null;
         }
 
-        if ((int) ($appointment->reschedule_count ?? 0) >= self::MAX_PATIENT_RESCHEDULES) {
+        if ((int) ($appointment->reschedule_count ?? 0) >= self::maxPatientReschedules()) {
             return $this->limitMessage();
         }
 
@@ -188,7 +190,7 @@ final class AppointmentRescheduler
             return 'Este profesional o centro médico no permite reprogramar citas en línea.';
         }
 
-        $noticeHours = (int) ($settings->cancellation_notice_hours ?? 2);
+        $noticeHours = (int) ($settings->cancellation_notice_hours ?? BookingSettings::int('default_cancellation_notice_hours'));
         $current = Carbon::parse(
             Carbon::parse($appointment->date)->format('Y-m-d') . ' ' . $appointment->start_time,
             \App\Support\Tz::of($appointment) // latam-fase3a: la hora actual de la cita, en su zona
@@ -218,9 +220,7 @@ final class AppointmentRescheduler
 
     private function settingsFor(Appointment $appointment): mixed
     {
-        return $appointment->clinic_id
-            ? ClinicSetting::where('clinic_id', $appointment->clinic_id)->first()
-            : DoctorSetting::where('doctor_id', $appointment->doctor_id)->first();
+        return BookingSettings::ownerSettings($appointment);
     }
 
     private function query(Appointment $appointment, bool $staff): AvailabilityQuery

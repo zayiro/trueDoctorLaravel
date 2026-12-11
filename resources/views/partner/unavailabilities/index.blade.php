@@ -58,7 +58,7 @@ $breadcrumbs = [
                 <!-- Selector de Sedes ( addresses ) -->
                 <div>
                     <label for="address_id" class="block text-[10px] font-black text-slate-400 uppercase ml-1 mb-1 tracking-wider">Consultorio o Sede de Atención</label>
-                    <select name="address_id" id="address_id" required class="w-full border-0 focus:ring-2 {{ (auth()->user()->role === 'doctor' && ($currentContext['type'] ?? 'particular') === 'clinic') ? 'focus:ring-emerald-500' : 'focus:ring-indigo-500' }} font-bold text-slate-700 bg-slate-50 rounded-2xl py-3 px-4 text-sm">
+                    <select name="address_id" id="address_id" @if(!(Auth::user()->role === 'doctor' && ($currentContext['type'] ?? 'particular') === 'particular')) required @endif class="w-full border-0 focus:ring-2 {{ (auth()->user()->role === 'doctor' && ($currentContext['type'] ?? 'particular') === 'clinic') ? 'focus:ring-emerald-500' : 'focus:ring-indigo-500' }} font-bold text-slate-700 bg-slate-50 rounded-2xl py-3 px-4 text-sm">
                         <!-- 🔒 BLOQUEO GLOBAL ABSOLUTO EXCLUSIVO DE ENTORNO INDEPENDIENTE -->
                         @if(Auth::user()->role === 'doctor' && ($currentContext['type'] ?? 'particular') === 'particular')
                             <option value="">Todas mis sedes (Bloqueo Global Absoluto)</option>
@@ -159,7 +159,6 @@ $breadcrumbs = [
                                 <td class="py-3.5 px-4 text-slate-500">{{ $unavailability->address->name ?? 'Todas las sedes (Global)' }}</td>
                                 <td class="py-3.5 px-4">
                                     {{ $unavailability->start_date->format('d M Y') }} — {{ $unavailability->end_date->format('d M Y') }}
-                                end_date->format('d M Y') }}
                                 </td>
                                 <td class="py-3.5 px-4">
                                     @if($unavailability->start_time && $unavailability->end_time)

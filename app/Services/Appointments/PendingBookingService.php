@@ -34,7 +34,7 @@ final class PendingBookingService
             return null;
         }
 
-        $holdMinutes = (int) config('booking.pending_hold_minutes', 120);
+        $holdMinutes = BookingSettings::int('pending_hold_minutes');
         $now = now();
 
         return Appointment::query()

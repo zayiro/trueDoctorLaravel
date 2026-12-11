@@ -37,11 +37,6 @@ use Throwable;
 class PatientController extends Controller
 {
     /**
-     * Límite máximo de reprogramaciones permitidas por cita.
-     */
-    protected int $maxReschedules = AppointmentRescheduler::MAX_PATIENT_RESCHEDULES;
-
-    /**
      * 🔒 Helper para validar que el paciente pertenece al usuario autenticado.
      */
     private function ensurePatientOwnership(Patient $patient): void
@@ -357,7 +352,7 @@ class PatientController extends Controller
             ->orderBy('start_time', 'desc')
             ->paginate(10);
 
-        $maxReschedules = $this->maxReschedules;
+        $maxReschedules = AppointmentRescheduler::maxPatientReschedules();
         
         // Certificados emitidos para las citas del historial (si algo falla, la página sigue igual, sin certificados).
         try {

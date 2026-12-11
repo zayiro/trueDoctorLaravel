@@ -54,7 +54,7 @@ $breadcrumbs = [
             @if($owner->canAddMoreAddresses())
                 <div class="flex justify-between items-center mb-6">            
                     <a class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium transition flex items-center gap-2" href="{{ route('partner.addresses.create') }}">
-                        <i class="fa-regular fa-map-location"></i>
+                        <x-ui-icon name="map-pin" class="h-4 w-4" />
                         Nueva sede
                     </a>        
                 </div>

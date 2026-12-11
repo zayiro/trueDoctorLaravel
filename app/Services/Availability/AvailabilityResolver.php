@@ -66,7 +66,7 @@ final class AvailabilityResolver
     private function computeNextSlot(AvailabilityQuery $query): ?Slot
     {
         $now = $this->now();
-        $windowDays = (int) config('booking.next_slot_window_days', 30);
+        $windowDays = \App\Services\Appointments\BookingSettings::int('next_slot_window_days');
         $data = $this->loader->load($query, $now->setTime(0, 0), $now->setTime(0, 0)->modify("+{$windowDays} days"));
 
         return $this->calculator->nextSlot($data, $now, $windowDays);

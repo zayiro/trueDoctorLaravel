@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Events\DoctorUnavailabilityCreated;
+use App\Http\Requests\StoreUnavailabilityRequest;
 use App\Models\Unavailability;
-use App\Models\Appointment;
 use App\Models\Address;
-use App\Services\Scheduling\SlotOverlapChecker;
+use App\Services\Scheduling\UnavailabilityRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class UnavailabilityController extends Controller
 {
@@ -106,12 +108,14 @@ class UnavailabilityController extends Controller
         }
 
         $selectedDoctorId = $request->input('doctor_id');
+        $currentContext = $context ?? ['type' => 'particular', 'id' => null];
 
         return view('partner.unavailabilities.index', compact(
             'unavailabilities',
             'addresses',
             'clinicDoctors',
-            'selectedDoctorId'
+            'selectedDoctorId',
+            'currentContext'
         ));
     }
 
@@ -158,101 +162,66 @@ class UnavailabilityController extends Controller
         }
     }
 
+
     /**
-     * Almacena el bloqueo validando las fechas, horas exactas y choques contra la tabla appointments.
-     * 
-     *  CORRECCIONES:
-     * - Usa DB::transaction() en lugar de beginTransaction/commit manual
-     * - Usa SlotOverlapChecker para detección de conflictos
-     * - Valida start_date <= end_date
-     * - Valida consistencia entre start_time y end_time
-     * - Valida ausencias existentes superpuestas
+     * Guarda una ausencia (vacaciones, congreso, bloqueo de horas).
+     *
+     * El formato lo valida StoreUnavailabilityRequest. Qué citas afecta y cuándo dos ausencias se pisan
+     * lo define UnavailabilityRules (una sola definición). Si hay citas afectadas se pide confirmar
+     * (force_save) y, al guardar, el evento avisa a los pacientes.
      */
-    public function store(Request $request)
+    public function store(StoreUnavailabilityRequest $request)
     {
         $user = Auth::user();
 
         try {
             return DB::transaction(function () use ($request, $user) {
                 $doctorId = $this->resolveDoctorId($request, $user);
-                $this->checkAddressOwnership($request->address_id, $user);
+                $addressId = $request->filled('address_id') ? (int) $request->input('address_id') : null;
+                $this->checkAddressOwnership($addressId, $user);
 
-                // 🔒 VALIDACIÓN: start_date <= end_date
-                if ($request->start_date > $request->end_date) {
-                    return back()->with('error', 'La fecha de inicio no puede ser posterior a la fecha de fin.')
-                        ->withInput();
-                }
+                $startDate = (string) $request->input('start_date');
+                $endDate = (string) $request->input('end_date');
+                $startTime = $request->filled('start_time') ? (string) $request->input('start_time') : null;
+                $endTime = $request->filled('end_time') ? (string) $request->input('end_time') : null;
 
-                // 🔒 VALIDACIÓN: Consistencia entre start_time y end_time
-                $hasStartTime = $request->filled('start_time');
-                $hasEndTime = $request->filled('end_time');
-                
-                if ($hasStartTime !== $hasEndTime) {
-                    return back()->with('error', 'Debes especificar tanto la hora de inicio como la hora de fin, o dejar ambas vacías para un bloqueo de día completo.')
-                        ->withInput();
-                }
-
-                // 🔒 VALIDACIÓN: start_time < end_time si ambas están presentes
-                if ($hasStartTime && $request->start_time >= $request->end_time) {
-                    return back()->with('error', 'La hora de inicio debe ser anterior a la hora de fin.')
-                        ->withInput();
-                }
-
-                // 🔍 MÁQUINA DE DETECCIÓN DE CONFLICTOS CON CITAS (usando SlotOverlapChecker)
-                $conflicts = $this->detectAppointmentConflicts(
-                    $doctorId,
-                    $request->start_date,
-                    $request->end_date,
-                    $request->start_time,
-                    $request->end_time,
-                    $request->address_id
-                );
-
-                // Si hay conflictos y no se fuerza el guardado, retornar con advertencia
-                if ($conflicts->count() > 0 && !$request->has('force_save')) {
-                    return back()->with([
-                        'conflict_appointments' => $conflicts,
-                        'old_data' => $request->all()
-                    ])->withInput();
-                }
-
-                // 🔍 VALIDACIÓN: Ausencias existentes superpuestas
-                $hasOverlappingUnavailability = $this->detectUnavailabilityConflicts(
-                    $doctorId,
-                    $request->start_date,
-                    $request->end_date,
-                    $request->start_time,
-                    $request->end_time,
-                    $request->address_id
-                );
-
-                if ($hasOverlappingUnavailability) {
+                // Primero lo imposible (ausencia repetida), después lo que se puede confirmar (citas afectadas).
+                if (UnavailabilityRules::overlapsExisting($doctorId, $startDate, $endDate, $startTime, $endTime, $addressId)) {
                     return back()->with('error', 'Ya existe un bloqueo de agenda en este rango de fechas/horas para este doctor.')
                         ->withInput();
                 }
 
-                // 🔥 CREAR LA INASISTENCIA
+                $affected = UnavailabilityRules::affectedAppointments($doctorId, $startDate, $endDate, $startTime, $endTime, $addressId);
+
+                if ($affected->isNotEmpty() && !$request->boolean('force_save')) {
+                    return back()->with('conflict_appointments', $affected)->withInput();
+                }
+
                 $unavailability = Unavailability::create([
                     'doctor_id'  => $doctorId,
-                    'address_id' => $request->address_id,
-                    'start_date' => $request->start_date,
-                    'end_date'   => $request->end_date,
-                    'start_time' => $request->start_time,
-                    'end_time'   => $request->end_time,
-                    'reason'     => $request->reason,
+                    'address_id' => $addressId,
+                    'start_date' => $startDate,
+                    'end_date'   => $endDate,
+                    'start_time' => $startTime,
+                    'end_time'   => $endTime,
+                    'reason'     => $request->input('reason'),
                 ]);
 
                 Log::info('Inasistencia creada exitosamente', [
                     'unavailability_id' => $unavailability->id,
                     'doctor_id' => $doctorId,
-                    'affected_appointments_count' => $conflicts->count(),
+                    'affected_appointments_count' => $affected->count(),
                 ]);
 
-                // 🔥 DISPARAR EVENTO CON CITAS AFECTADAS
-                event(new \App\Events\DoctorUnavailabilityCreated($unavailability, $conflicts));
+                // El aviso a los pacientes sale cuando la ausencia ya quedó guardada de verdad.
+                DB::afterCommit(fn () => event(new DoctorUnavailabilityCreated($unavailability, $affected)));
 
-                return back()->with('success', 'Ausencia e indisponibilidad guardada correctamente. Se han notificado los pacientes afectados.');
+                return back()->with('success', $affected->isEmpty()
+                    ? 'Ausencia guardada correctamente.'
+                    : "Ausencia guardada correctamente. Se avisará a {$affected->count()} paciente(s) afectado(s) para que reagenden.");
             });
+        } catch (HttpExceptionInterface | ValidationException $e) {
+            throw $e; // 403 / 404 / validación: se muestran tal cual, no como «error al guardar».
         } catch (\Exception $e) {
             Log::error('Error al crear inasistencia', [
                 'doctor_id' => $doctorId ?? null,
@@ -262,115 +231,6 @@ class UnavailabilityController extends Controller
             return back()->with('error', 'Error al guardar la inasistencia. Por favor, intenta nuevamente.')
                 ->withInput();
         }
-    }
-
-    /**
-     * Detecta conflictos con citas existentes usando SlotOverlapChecker.
-     */
-    private function detectAppointmentConflicts(
-        int $doctorId,
-        string $startDate,
-        string $endDate,
-        ?string $startTime,
-        ?string $endTime,
-        ?int $addressId
-    ): \Illuminate\Support\Collection {
-        $appointmentsQuery = Appointment::where('doctor_id', $doctorId)
-            ->whereBetween('date', [$startDate, $endDate])
-            ->whereIn('status', ['confirmed', 'pending']);
-
-        if ($addressId) {
-            $appointmentsQuery->where('address_id', $addressId);
-        }
-
-        $conflicts = collect();
-
-        // Iterar por cada día del rango y verificar solapamientos
-        $currentDate = \Carbon\Carbon::parse($startDate);
-        $endDateTime = \Carbon\Carbon::parse($endDate);
-
-        while ($currentDate->lte($endDateTime)) {
-            $dateStr = $currentDate->toDateString();
-            
-            $dayAppointments = $appointmentsQuery->where('date', $dateStr)->get();
-
-            foreach ($dayAppointments as $appointment) {
-                $appointmentStart = $appointment->start_time;
-                $appointmentEnd = $appointment->end_time;
-
-                // Si la ausencia es de día completo, siempre hay conflicto
-                if (!$startTime || !$endTime) {
-                    $conflicts->push($appointment);
-                    continue;
-                }
-
-                // Usar SlotOverlapChecker para detectar solapamiento
-                if (SlotOverlapChecker::intervalsOverlap(
-                    $startTime,
-                    $endTime,
-                    $appointmentStart,
-                    $appointmentEnd
-                )) {
-                    $conflicts->push($appointment);
-                }
-            }
-
-            $currentDate->addDay();
-        }
-
-        return $conflicts->unique('id');
-    }
-
-    /**
-     * Detecta conflictos con ausencias existentes.
-     */
-    private function detectUnavailabilityConflicts(
-        int $doctorId,
-        string $startDate,
-        string $endDate,
-        ?string $startTime,
-        ?string $endTime,
-        ?int $addressId
-    ): bool {
-        $query = Unavailability::where('doctor_id', $doctorId)
-            ->where(function ($q) use ($startDate, $endDate) {
-                $q->where(function ($q2) use ($startDate, $endDate) {
-                    $q2->where('start_date', '<=', $endDate)
-                       ->where('end_date', '>=', $startDate);
-                });
-            });
-
-        if ($addressId) {
-            $query->where('address_id', $addressId);
-        } else {
-            $query->whereNull('address_id');
-        }
-
-        $existingUnavailabilities = $query->get();
-
-        foreach ($existingUnavailabilities as $unav) {
-            // Si ambas son de día completo, hay conflicto
-            if ((!$unav->start_time && !$unav->end_time) && (!$startTime || !$endTime)) {
-                return true;
-            }
-
-            // Si una es de día completo y la otra no, hay conflicto si las fechas se solapan
-            if ((!$unav->start_time && !$unav->end_time) || (!$startTime || !$endTime)) {
-                return true;
-            }
-
-            // Ambas tienen horas, verificar solapamiento
-            if (SlotOverlapChecker::intervalsOverlap(
-                $startTime,
-                $endTime,
-                $unav->start_time,
-                $unav->end_time
-            )) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**

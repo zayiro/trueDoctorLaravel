@@ -149,7 +149,7 @@ final class AvailabilityLoader
     private function appointments(AvailabilityQuery $query, array $doctorIds, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         // created_at se guarda en la zona de la aplicación: se compara con now() de Laravel, no con el reloj del negocio.
-        $holdCutoff = now()->subMinutes((int) config('booking.pending_hold_minutes', 120))->toDateTimeString();
+        $holdCutoff = now()->subMinutes(\App\Services\Appointments\BookingSettings::int('pending_hold_minutes'))->toDateTimeString();
         $now = now()->toDateTimeString();
 
         return DB::table('appointments')

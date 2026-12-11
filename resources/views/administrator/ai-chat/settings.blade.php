@@ -99,7 +99,7 @@ $statusLabels = [
             <!-- 1️⃣ VENTAS -->
             <div class="bg-slate-950 border border-white/10 rounded-2xl p-6 space-y-4">
                 <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-power-off text-emerald-400"></i>
+                    <x-ui-icon name="power" class="h-5 w-5 text-emerald-400" />
                     Ventas del chat
                 </h2>
                 <p class="text-slate-400 text-sm">Si las pausas, nadie puede comprar sesiones nuevas. Las ya pagadas siguen funcionando.</p>
@@ -118,7 +118,7 @@ $statusLabels = [
             <div class="bg-slate-950 border border-white/10 rounded-2xl p-6 space-y-4"
                  x-data="priceCalc({{ (int) old('ai_chat_price_20', $values['ai_chat_price_20']) }}, {{ (int) old('ai_chat_price_30', $values['ai_chat_price_30']) }}, {{ (float) old('ai_chat_wompi_percent', $values['ai_chat_wompi_percent']) }}, {{ (int) old('ai_chat_wompi_fixed_fee', $values['ai_chat_wompi_fixed_fee']) }}, {{ (int) old('ai_chat_wompi_iva_percent', $values['ai_chat_wompi_iva_percent']) }})">
                 <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-tag text-cyan-400"></i>
+                    <x-ui-icon name="tag" class="h-5 w-5 text-cyan-400" />
                     Precio de las sesiones
                 </h2>
                 <p class="text-slate-400 text-sm">Precio base en COP: lo que le queda a OpenDoctor. El cliente paga además la comisión de la pasarela.</p>
@@ -152,7 +152,7 @@ $statusLabels = [
             <!-- 3️⃣ MODELOS DE IA -->
             <div class="bg-slate-950 border border-white/10 rounded-2xl p-6 space-y-4">
                 <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-microchip text-purple-400"></i>
+                    <x-ui-icon name="cpu-chip" class="h-5 w-5 text-purple-400" />
                     Modelos de IA del chat
                 </h2>
                 <p class="text-slate-400 text-sm">Las claves de API se quedan en el servidor; aquí solo eliges el modelo.</p>
@@ -176,7 +176,7 @@ $statusLabels = [
             <!-- 4️⃣ LÍMITES -->
             <div class="bg-slate-950 border border-white/10 rounded-2xl p-6 space-y-4">
                 <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-gauge-high text-amber-400"></i>
+                    <x-ui-icon name="gauge" class="h-5 w-5 text-amber-400" />
                     Límites de la conversación
                 </h2>
 
@@ -197,7 +197,7 @@ $statusLabels = [
             <!-- 5️⃣ VIGENCIA Y PRIVACIDAD -->
             <div class="bg-slate-950 border border-white/10 rounded-2xl p-6 space-y-4">
                 <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-shield-halved text-green-400"></i>
+                    <x-ui-icon name="shield-check" class="h-5 w-5 text-green-400" />
                     Vigencia y privacidad
                 </h2>
 
@@ -214,18 +214,13 @@ $statusLabels = [
                     @endforeach
                 </div>
 
-                <div class="bg-green-500/10 border border-green-500/30 rounded-lg p-3">
-                    <p class="text-slate-300 text-xs">
-                        <strong>ℹ️</strong> Módulo en construcción: por ahora esta pantalla solo guarda la configuración; el chat todavía no es visible al público.
-                    </p>
-                </div>
             </div>
 
             <!-- BOTÓN GUARDAR -->
             <div class="flex gap-3 sticky bottom-4">
                 <button type="submit"
                         class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-bold py-3.5 px-3 rounded-xl transition-all shadow-lg shadow-blue-500/10 flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-floppy-disk"></i>
+                    <x-ui-icon name="save" class="h-5 w-5" />
                     Guardar Cambios
                 </button>
             </div>

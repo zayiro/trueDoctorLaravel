@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Log;
 use App\Services\AppointmentStateManager;
-use App\Notifications\AppointmentCancelledNotification;
+use App\Services\Appointments\AppointmentCancellationService;
 use Throwable;
 
 class ClinicAppointmentController extends Controller
@@ -120,29 +120,11 @@ class ClinicAppointmentController extends Controller
             ->where('id', $id)
             ->firstOrFail();
 
-        $reason = 'Cancelado por la clínica. Motivo: ' . trim($validated['cancellation_notes']);
+        // Puerta única de cancelación: actor «clinic» (queda en el motivo), aviso al paciente (campana y correo) y reembolso.
+        $result = app(AppointmentCancellationService::class)->cancel($appointment, 'clinic', trim($validated['cancellation_notes']));
 
-        try {
-            app(AppointmentStateManager::class)->transitionTo(
-                $appointment,
-                'cancelled',
-                $reason,
-                ['notes' => ($appointment->notes ? $appointment->notes . "\n" : '') . "[Auditoría: {$reason}]"],
-                'doctor'
-            );
-        } catch (\InvalidArgumentException $e) {
-            return back()->with('error', $e->getMessage());
-        }
-
-        // Notificación en base de datos para el paciente; un fallo aquí no debe deshacer la cancelación.
-        try {
-            $patientUser = $appointment->patient?->user;
-
-            if ($patientUser) {
-                $patientUser->notify(new AppointmentCancelledNotification($appointment, 'doctor'));
-            }
-        } catch (Throwable $e) {
-            Log::warning("No se pudo notificar la cancelación al paciente (cita {$appointment->id}): " . $e->getMessage());
+        if (!$result->ok) {
+            return back()->with('error', $result->message);
         }
 
         return back()->with('success', 'La cita ha sido cancelada y se notificó al paciente.');

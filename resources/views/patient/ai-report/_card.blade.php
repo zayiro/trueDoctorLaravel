@@ -8,7 +8,7 @@
     <div id="patient-ai-report-card" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:2rem;padding:24px;box-shadow:0 10px 15px -3px rgba(0,0,0,.08);">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;">
             <div style="flex:1;min-width:240px;">
-                <span style="display:block;font-size:10px;font-weight:900;color:#059669;text-transform:uppercase;letter-spacing:.2em;margin-bottom:4px;">Informe con IA</span>
+                <span style="display:block;font-size:10px;font-weight:900;color:#059669;text-transform:uppercase;letter-spacing:.2em;margin-bottom:4px;">Visión general creada por IA</span>
                 <h3 style="margin:0;font-size:20px;font-weight:900;color:#1e293b;">Mi informe de salud</h3>
                 <p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:#64748b;">
                     @if ($arReport['state'] === 'not_accepted')

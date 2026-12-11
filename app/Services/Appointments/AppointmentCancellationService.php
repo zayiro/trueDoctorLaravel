@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Appointments;
 
 use App\Models\Appointment;
-use App\Models\Doctor;
 use App\Models\User;
 use App\Notifications\AppointmentCancelledNotification;
 use App\Services\AppointmentEventSourcing;
@@ -16,72 +15,96 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * Única fuente de verdad para cancelar una cita.
+ * ÚNICA puerta para cancelar una cita. Todos los caminos (paciente, médico, clínica, administrador, API,
+ * cambio de estado manual y «cancelar» de la vista previa de la reserva) terminan aquí.
  *
- * - policyFor(): la política (¿se permite? ¿con cuántas horas de aviso?) que antes estaba duplicada.
+ * - policyFor() / patientWindowError(): la política y el plazo del paciente (¿se permite? ¿con cuántas horas de aviso?).
+ *   Solo aplican al paciente: el médico, la clínica y el administrador cancelan sin plazo.
  * - cancel(): cancela por AppointmentStateManager (valida la transición, audita y dispara AppointmentCancelled,
- *   cuyo listener abre el reembolso y retira el desembolso pendiente). El Zoom lo elimina AppointmentObserver.
+ *   cuyo listener abre el reembolso, elimina la sala y envía los correos). El Zoom lo elimina AppointmentObserver.
+ *   Aquí también se avisa a la otra parte dentro de la plataforma (campana): al paciente si cancela el equipo médico,
+ *   y al médico y a la clínica si cancela el paciente.
  * - abandonBooking(): botón "Cancelar" de la vista previa de la reserva. Nunca borra: una reserva sin pagar se
  *   libera (igual que el vencimiento por falta de pago), una cita pagada se rechaza y una confirmada sin pago
  *   pasa por la cancelación normal.
+ *
+ * Actores: patient | doctor | clinic | admin | system.
  */
 class AppointmentCancellationService
 {
+    public const ACTORS = ['patient', 'doctor', 'clinic', 'admin', 'system'];
+
     public function __construct(private readonly AppointmentStateManager $states)
     {
+    }
+
+    /** El actor que corresponde al rol de un usuario (cualquier rol desconocido actúa como profesional). */
+    public static function actorForUser(?object $user): string
+    {
+        return match ($user->role ?? null) {
+            'patient' => 'patient',
+            'clinic'  => 'clinic',
+            'admin'   => 'admin',
+            default   => 'doctor',
+        };
     }
 
     /** @return array{allowed: bool, notice_hours: int} */
     public function policyFor(Appointment $appointment): array
     {
-        if ($appointment->clinic_id && $appointment->clinic) {
-            $settings = $appointment->clinic->settings;
-
-            return [
-                'allowed'      => (bool) ($settings->allow_patient_cancellation ?? true),
-                'notice_hours' => (int) ($settings->cancellation_notice_hours ?? 2),
-            ];
-        }
-
-        $settings = $appointment->doctor?->settings;
-
-        return [
-            'allowed'      => (bool) ($settings->allow_patient_cancellation ?? true),
-            'notice_hours' => (int) ($settings->cancellation_notice_hours ?? 24),
-        ];
+        return BookingSettings::cancellationPolicy($appointment);
     }
 
     /**
-     * @param string $actor  'patient' (respeta política y plazo), 'doctor' o 'system' (sin plazo)
-     * @param string $origin 'web' o 'api'
+     * Mensaje de error si el PACIENTE no puede cancelar ahora (cita ya empezada, política que no lo permite o
+     * menos horas de aviso de las exigidas); null si puede. El plazo se mide en la zona horaria de la cita.
+     * Es la única definición de esa ventana: la usan cancel() y la API.
+     */
+    public function patientWindowError(Appointment $appointment): ?string
+    {
+        $appointment->loadMissing(['doctor.settings', 'clinic.settings']);
+
+        $tz    = \App\Support\Tz::of($appointment);
+        $now   = Carbon::now($tz);
+        $start = Carbon::parse($appointment->date->format('Y-m-d') . ' ' . $appointment->start_time, $tz);
+
+        if ($now->greaterThanOrEqualTo($start)) {
+            return 'No es posible cancelar una consulta médica que ya se encuentra en desarrollo o que pertenece al pasado.';
+        }
+
+        $policy = $this->policyFor($appointment);
+
+        if (!$policy['allowed']) {
+            return 'Las políticas vigentes no permiten la cancelación autónoma de citas. Contacta soporte.';
+        }
+
+        $hours = $policy['notice_hours'];
+        if ($now->diffInHours($start, false) < $hours) {
+            return "Las políticas de este centro médico o especialista exigen un mínimo de {$hours} horas de anticipación para cancelar el turno.";
+        }
+
+        return null;
+    }
+
+    /**
+     * @param string      $actor  'patient' (respeta política y plazo), 'doctor', 'clinic', 'admin' o 'system' (sin plazo)
+     * @param string|null $motivo texto libre del motivo (opcional)
+     * @param string      $origin 'web' o 'api'
      */
     public function cancel(Appointment $appointment, string $actor, ?string $motivo = null, string $origin = 'web'): CancellationResult
     {
+        if (!in_array($actor, self::ACTORS, true)) {
+            $actor = 'doctor';
+        }
+
         $appointment->loadMissing(['doctor.settings', 'clinic.settings']);
 
         if (!$appointment->isActive()) {
             return CancellationResult::failure('Esta consulta ya no se puede cancelar.');
         }
 
-        if ($actor === 'patient') {
-            $tz    = \App\Support\Tz::of($appointment); // latam-fase3a: el plazo se mide en la zona de la cita
-            $now   = Carbon::now($tz);
-            $start = Carbon::parse($appointment->date->format('Y-m-d') . ' ' . $appointment->start_time, $tz);
-
-            if ($now->greaterThanOrEqualTo($start)) {
-                return CancellationResult::failure('No es posible cancelar una consulta médica que ya se encuentra en desarrollo o que pertenece al pasado.');
-            }
-
-            $policy = $this->policyFor($appointment);
-
-            if (!$policy['allowed']) {
-                return CancellationResult::failure('Las políticas vigentes no permiten la cancelación autónoma de citas. Contacta soporte.');
-            }
-
-            $hours = $policy['notice_hours'];
-            if ($now->diffInHours($start, false) < $hours) {
-                return CancellationResult::failure("Las políticas de este centro médico o especialista exigen un mínimo de {$hours} horas de anticipación para cancelar el turno.");
-            }
+        if ($actor === 'patient' && ($error = $this->patientWindowError($appointment)) !== null) {
+            return CancellationResult::failure($error);
         }
 
         $reason = $this->reasonFor($actor, $motivo, $origin);
@@ -92,15 +115,13 @@ class AppointmentCancellationService
                 'cancelled',
                 $reason,
                 ['notes' => ($appointment->notes ? $appointment->notes . "\n" : '') . "[Auditoría: {$reason}]"],
-                $actor
+                $this->eventActor($actor)
             );
         } catch (InvalidArgumentException $e) {
             return CancellationResult::failure($e->getMessage());
         }
 
-        if ($actor === 'patient') {
-            $this->notifyProvider($appointment);
-        }
+        $actor === 'patient' ? $this->notifyProvider($appointment) : $this->notifyPatient($appointment, $actor);
 
         if ($origin === 'api') {
             try {
@@ -149,13 +170,15 @@ class AppointmentCancellationService
             return CancellationResult::success('', 'released');
         }
 
-        // Confirmada y sin pago (presencial): cancelación normal, con plazo, aviso y auditoría.
-        return $this->cancel($appointment, $actor === 'patient' ? 'patient' : 'doctor');
+        // Confirmada y sin pago (presencial): cancelación normal, con plazo (si es el paciente), aviso y auditoría.
+        return $this->cancel($appointment, $actor);
     }
 
-    private function reasonFor(string $actor, ?string $motivo, string $origin): string
+    /** Texto de auditoría (queda en las notas de la cita y en el historial de estados). */
+    public function reasonFor(string $actor, ?string $motivo, string $origin = 'web'): string
     {
         $motivo = $motivo !== null ? trim($motivo) : null;
+        $motivo = $motivo === '' ? null : $motivo;
 
         if ($origin === 'api') {
             return 'Cancelada vía API Gateway' . ($motivo ? ". Motivo: {$motivo}" : '');
@@ -167,17 +190,54 @@ class AppointmentCancellationService
                 : 'Cancelado de forma autónoma por el paciente desde la plataforma web.';
         }
 
+        $who = match ($actor) {
+            'clinic' => 'la clínica',
+            'admin'  => 'el administrador',
+            'system' => 'el sistema',
+            default  => 'el profesional',
+        };
+
         return $motivo
-            ? 'Cancelado por el profesional. Motivo: ' . $motivo
-            : 'Cancelado por el profesional desde la plataforma.';
+            ? "Cancelado por {$who}. Motivo: {$motivo}"
+            : "Cancelado por {$who} desde la plataforma.";
     }
 
+    /**
+     * Lo que se manda al evento AppointmentCancelled (reembolso y correos): quién canceló de verdad (patient, doctor, clinic,
+     * admin o system), para que el correo, el reembolso y la campana digan lo mismo que el motivo. Un valor desconocido cuenta como «doctor».
+     */
+    private function eventActor(string $actor): string
+    {
+        return in_array($actor, self::ACTORS, true) ? $actor : 'doctor';
+    }
+
+    /** Campana para el paciente cuando cancela el equipo médico. */
+    private function notifyPatient(Appointment $appointment, string $actor = 'doctor'): void
+    {
+        try {
+            $appointment->loadMissing('patient.user');
+            $appointment->patient?->user?->notify(new AppointmentCancelledNotification($appointment, $actor));
+        } catch (Throwable $e) {
+            Log::warning('cancel.notify_failed', ['appointment_id' => $appointment->id, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /** Campana para el médico (y para la clínica, si la cita es de una clínica) cuando cancela el paciente. */
     private function notifyProvider(Appointment $appointment): void
     {
         try {
-            $doctor = Doctor::find($appointment->doctor_id);
-            $user   = $doctor ? User::find($doctor->user_id) : null;
-            $user?->notify(new AppointmentCancelledNotification($appointment, 'patient'));
+            $appointment->loadMissing(['doctor.user', 'clinic.user']);
+
+            $users = [];
+            foreach ([$appointment->doctor?->user, $appointment->clinic_id ? $appointment->clinic?->user : null] as $user) {
+                if ($user instanceof User && !isset($users[$user->id])) {
+                    $users[$user->id] = $user;
+                }
+            }
+
+            foreach ($users as $user) {
+                $user->notify(new AppointmentCancelledNotification($appointment, 'patient'));
+            }
         } catch (Throwable $e) {
             Log::warning('cancel.notify_failed', ['appointment_id' => $appointment->id, 'error' => $e->getMessage()]);
         }

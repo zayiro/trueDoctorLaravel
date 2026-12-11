@@ -29,6 +29,7 @@ $breadcrumbs = [
 
                 <!-- Lista de errores global -->
                 <x-validation-errors class="mb-4" />
+                <x-schedule-conflicts />
 
                 <div class="divide-y divide-slate-100 border-t border-b border-slate-100">
                     @foreach($schedules as $schedule)

@@ -49,7 +49,12 @@ class AppointmentCancelledNotification extends Notification
             $dir_action = "/partner/appointments";
         } else {
             // Cancela el médico/clínica → se avisa al paciente
-            $message    = "El médico ha cancelado la cita {$reference} que estaba programada para el día {$dateFormatted} a las {$timeFormatted}. Puedes agendar una nueva consulta cuando lo desees.";
+            $quien = match ($this->actor) {
+                'clinic' => 'La clínica',
+                'admin'  => 'El administrador de OpenDoctor',
+                default  => 'El médico',
+            };
+            $message    = "{$quien} ha cancelado la cita {$reference} que estaba programada para el día {$dateFormatted} a las {$timeFormatted}. Puedes agendar una nueva consulta cuando lo desees.";
             $dir_action = "/patient/appointments";
         }
 

@@ -84,13 +84,10 @@ class Schedule extends Model
         return $this->belongsTo(Clinic::class, 'clinic_id');
     }
 
+    /** Nombre del día (1 = Lunes … 7 = Domingo). La lista vive en App\Support\Weekdays. */
     public function getDayNameAttribute(): string
     {
-        $dias = [
-            0 => 'Domingo', 1 => 'Lunes', 2 => 'Martes',
-            3 => 'Miércoles', 4 => 'Jueves', 5 => 'Viernes', 6 => 'Sábado'
-        ];
-        return $dias[$this->day] ?? 'Desconocido';
+        return \App\Support\Weekdays::name((int) $this->day);
     }
 
     /**

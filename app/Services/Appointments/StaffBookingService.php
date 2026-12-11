@@ -250,7 +250,7 @@ class StaffBookingService
 
         $needsLink = $method === 'online' && $price > 0;
 
-        if ($needsLink && $startAt->lt(now()->addMinutes((int) config('booking.payment_link_min_minutes', 30)))) {
+        if ($needsLink && $startAt->lt(now()->addMinutes(BookingSettings::int('payment_link_min_minutes')))) {
             throw new DomainException('Falta muy poco para la cita como para enviar un enlace de pago. Usa "Pago en consulta" o elige otra hora.');
         }
 

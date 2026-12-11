@@ -19,7 +19,6 @@ use App\Services\Twilio\WhatsAppTemplateService;
 use App\Services\Payments\AppointmentCheckout;
 use App\Services\Appointments\AppointmentFinalizer;
 use App\Models\Payment;
-use App\Jobs\SendSmsReminder;
 use App\Mail\AppointmentConfirmed;
 use App\Mail\VirtualRoomAccessMail;
 use App\Mail\PaymentFailedMail;
@@ -51,8 +50,6 @@ use Throwable;
 
 class AppointmentController extends Controller
 {
-    use \App\Traits\SendsReminderSms;
-
     
     protected $whatsapp;
 
@@ -579,7 +576,7 @@ class AppointmentController extends Controller
                 // Ya no se borra la cita: una reserva sin pagar se libera, una cita pagada se rechaza
                 // (se cancela desde Mis citas, con reembolso) y una confirmada sin pago pasa por la cancelación normal.
                 $result = app(\App\Services\Appointments\AppointmentCancellationService::class)
-                    ->abandonBooking($appointment, $user->role === 'patient' ? 'patient' : 'doctor');
+                    ->abandonBooking($appointment, \App\Services\Appointments\AppointmentCancellationService::actorForUser($user));
 
                 if (!$result->ok) {
                     return redirect()->back()->with('error', $result->message);

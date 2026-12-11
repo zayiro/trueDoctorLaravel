@@ -30,7 +30,7 @@ class AppointmentExpirer
     /** @return int citas expiradas */
     public function sweep(int $limit = 200): int
     {
-        $holdMinutes = (int) config('booking.pending_hold_minutes', 120);
+        $holdMinutes = BookingSettings::int('pending_hold_minutes');
         $now = now();
 
         $ids = Appointment::query()

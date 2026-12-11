@@ -31,7 +31,7 @@ class PaymentLinkService
     /** Vencimiento del enlace: 24 h (configurable) pero nunca después de la hora de la cita. */
     public function expiryFor(Carbon $startsAt): Carbon
     {
-        return now()->addHours((int) config('booking.payment_link_hours', 24))->min($startsAt);
+        return now()->addHours(BookingSettings::int('payment_link_hours'))->min($startsAt);
     }
 
     /**
@@ -46,8 +46,8 @@ class PaymentLinkService
     {
         $now = now();
 
-        $deadline = $now->copy()->addMinutes((int) config('booking.pending_hold_minutes', 120))->min($startsAt);
-        $floor = $now->copy()->addMinutes((int) config('booking.min_payment_window_minutes', 10))->min($endsAt);
+        $deadline = $now->copy()->addMinutes(BookingSettings::int('pending_hold_minutes'))->min($startsAt);
+        $floor = $now->copy()->addMinutes(BookingSettings::int('min_payment_window_minutes'))->min($endsAt);
 
         return $deadline->max($floor)->copy()->setTimezone(config('app.timezone', 'America/Bogota'));
     }

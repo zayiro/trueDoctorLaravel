@@ -4,18 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services\Appointments;
 
-use App\Jobs\SendSmsReminder;
 use App\Mail\AppointmentConfirmed;
 use App\Models\Appointment;
 use App\Models\User;
 use App\Notifications\MailLimitExceededNotification;
 use App\Services\Video\VideoRoomService;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -27,8 +24,6 @@ use Throwable;
  */
 class AppointmentFinalizer
 {
-    use \App\Traits\SendsReminderSms;
-
     public function __construct(private readonly VideoRoomService $rooms)
     {
     }
@@ -92,36 +87,11 @@ class AppointmentFinalizer
             return;
         }
 
+        // agenda-sms: confirmación y recordatorios por SMS los maneja una sola clase (textos y tiempos en Administración → SMS de las citas).
         try {
-            $appointmentDateTime = Carbon::parse($appointment->date->format('Y-m-d') . ' ' . (string) $appointment->start_time);
-
-            $name = Str::of($appointment->patient?->user?->name ?? 'Paciente')
-                ->trim()->before(' ')->title()->ascii()->toString();
-
-            $date = $appointmentDateTime->format('d/m/Y');
-            $time = $appointmentDateTime->format('h:i A');
-
-            $phone = $appointment->patient?->phone;
-
-            if (!$phone) {
-                return; // sin teléfono no hay SMS (el trait exige un string)
-            }
-
-            SendSmsReminder::dispatch(
-                $phone,
-                "Hola {$name}, tu cita medica en OpenDoctor quedo agendada para el {$date} a las {$time}. Nos vemos pronto.",
-                "appointment_{$appointment->reference}_confirmation"
-            );
-
-            $this->scheduleReminderBeforeEvent(
-                $phone,
-                "Recordatorio: Tu cita medica en OpenDoctor {$appointment->reference} inicia en 20 min.",
-                $appointmentDateTime,
-                20,
-                "appointment_{$appointment->reference}_reminder"
-            );
+            app(AppointmentSmsReminders::class)->onConfirmed($appointment);
         } catch (Throwable $e) {
-            Log::error('ERROR al programar recordatorios SMS', ['appointment_id' => $appointment->id, 'error' => $e->getMessage()]);
+            Log::error('ERROR al programar los SMS de la cita', ['appointment_id' => $appointment->id, 'error' => $e->getMessage()]);
         }
     }
 }

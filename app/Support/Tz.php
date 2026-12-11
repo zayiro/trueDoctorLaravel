@@ -7,7 +7,7 @@ namespace App\Support;
 /**
  * latam-fase3a: fuente única de zona horaria.
  *
- *  - Tz::business()  → zona del negocio: la que usa el motor de disponibilidad (config booking.timezone).
+ *  - Tz::business()  → zona del negocio: la que usa el motor de disponibilidad (BookingSettings: Administración → Ajustes de agenda).
  *  - Tz::of($cita)   → zona de UNA cita: la que se guardó en appointments.timezone al reservar.
  *                      Si falta o no es válida, cae a la del negocio. Nunca lanza.
  *
@@ -24,7 +24,7 @@ final class Tz
     /** Zona del negocio (reglas de disponibilidad). */
     public static function business(): string
     {
-        $tz = self::clean(config('booking.timezone', self::FALLBACK));
+        $tz = self::clean(\App\Services\Appointments\BookingSettings::timezone());
 
         return $tz ?? self::FALLBACK;
     }

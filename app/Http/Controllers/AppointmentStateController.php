@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\Appointment;
 use App\Notifications\AppointmentStatusChangedNotification;
 use App\Services\AppointmentStateManager;
+use App\Services\Appointments\AppointmentCancellationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,7 +30,8 @@ class AppointmentStateController extends Controller
      * Cambio de estado de una cita desde la interfaz.
      *
      * La validación de la transición, la auditoría y los eventos (Zoom, correos, caché de disponibilidad)
-     * viven en AppointmentStateManager, que es la ÚNICA puerta para cambiar el estado de una cita.
+     * viven en AppointmentStateManager, que es la ÚNICA puerta para cambiar el estado de una cita; y cancelar
+     * siempre pasa por AppointmentCancellationService (la puerta única de cancelación, con el plazo del paciente).
      * Este controlador solo comprueba QUIÉN puede pedir el cambio.
      */
     public function updateStatus(Request $request, Appointment $appointment): RedirectResponse
@@ -51,37 +53,40 @@ class AppointmentStateController extends Controller
         $this->validateRolePermissions($user, $appointment, $newStatus);
 
         $fromStatus = $appointment->status instanceof \BackedEnum ? $appointment->status->value : (string) $appointment->status;
-        $reason = $newStatus === 'cancelled' && !empty($validated['cancellation_notes'])
-            ? trim($validated['cancellation_notes'])
-            : null;
 
-        $additional = [];
-        $notes = $this->buildAuditNotes($appointment, $newStatus, $validated, $user);
-        if ($notes !== $appointment->notes) {
-            $additional['notes'] = $notes;
-        }
-
-        try {
-            app(AppointmentStateManager::class)->transitionTo(
+        if ($newStatus === 'cancelled') {
+            $result = app(AppointmentCancellationService::class)->cancel(
                 $appointment,
-                $newStatus,
-                $reason ?? ('Cambio de estado por ' . (self::ROLE_LABELS[$user->role] ?? 'usuario')),
-                $additional,
-                $user->role === 'patient' ? 'patient' : 'doctor'
+                AppointmentCancellationService::actorForUser($user),
+                !empty($validated['cancellation_notes']) ? trim($validated['cancellation_notes']) : null
             );
-        } catch (\InvalidArgumentException $e) {
-            // Mensaje apto para mostrar (transición no permitida, falta de pago, cita que no ha comenzado…).
-            return redirect()->back()->with('error', $e->getMessage());
-        } catch (\Throwable $e) {
-            Log::error('AppointmentStateController: Error al actualizar estado', [
-                'appointment_id' => $appointment->id,
-                'error'          => $e->getMessage(),
-            ]);
 
-            return redirect()->back()->with('error', 'Ocurrió un error al actualizar el estado de la cita. Por favor, intenta nuevamente.');
+            if (!$result->ok) {
+                return redirect()->back()->with('error', $result->message);
+            }
+        } else {
+            try {
+                app(AppointmentStateManager::class)->transitionTo(
+                    $appointment,
+                    $newStatus,
+                    'Cambio de estado por ' . (self::ROLE_LABELS[$user->role] ?? 'usuario'),
+                    [],
+                    $user->role === 'patient' ? 'patient' : 'doctor'
+                );
+            } catch (\InvalidArgumentException $e) {
+                // Mensaje apto para mostrar (transición no permitida, falta de pago, cita que no ha comenzado…).
+                return redirect()->back()->with('error', $e->getMessage());
+            } catch (\Throwable $e) {
+                Log::error('AppointmentStateController: Error al actualizar estado', [
+                    'appointment_id' => $appointment->id,
+                    'error'          => $e->getMessage(),
+                ]);
+
+                return redirect()->back()->with('error', 'Ocurrió un error al actualizar el estado de la cita. Por favor, intenta nuevamente.');
+            }
+
+            $this->notifyPatient($appointment->fresh(), $newStatus, $user);
         }
-
-        $this->notifyPatient($appointment->fresh(), $newStatus, $user);
 
         Log::info('AppointmentStateController: Estado actualizado', [
             'appointment_id' => $appointment->id,
@@ -132,25 +137,6 @@ class AppointmentStateController extends Controller
             default:
                 abort(403, 'Rol no autorizado para modificar estados médicos.');
         }
-    }
-
-    /**
-     * Construye las notas de auditoría con el formato estandarizado.
-     * Maneja el caso donde $appointment->notes es null.
-     */
-    private function buildAuditNotes(Appointment $appointment, string $newStatus, array $validated, $user): ?string
-    {
-        $notes = $appointment->notes ?? '';
-
-        if ($newStatus === 'cancelled' && !empty($validated['cancellation_notes'])) {
-            $roleLabel = self::ROLE_LABELS[$user->role] ?? 'Usuario';
-            $timestamp = now()->toDateTimeString();
-            $reason = trim($validated['cancellation_notes']);
-
-            return $notes . "\n[Cancelado por {$roleLabel} el {$timestamp}]: {$reason}";
-        }
-
-        return $notes !== '' ? $notes : null;
     }
 
     /**

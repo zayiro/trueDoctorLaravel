@@ -5,10 +5,8 @@ $breadcrumbs = [
     ['name' => 'Configuración de Horarios']
 ];
 $colorState = $address && $address->status ? 'green' : 'red';
-// Preservamos la indexación nativa de tu base de datos (1=Lunes, 7=Domingo)
-$daysMap = [
-    1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 => 'Viernes', 6 => 'Sábado', 7 => 'Domingo'
-];
+// Los nombres de los días viven en una sola fuente: App\Support\Weekdays (1=Lunes, 7=Domingo)
+$daysMap = \App\Support\Weekdays::names();
 $daysColorMeta = [
     1 => 'bg-blue-50 text-blue-800 border-blue-100',
     2 => 'bg-purple-50 text-purple-800 border-purple-100',
@@ -25,44 +23,7 @@ $daysColorMeta = [
     <!-- SECCIÓN DE ALERTAS INTELIGENTES CONTROLADAS CON ALPINE.JS -->
     <div class="space-y-4 mb-8">
         <!-- 🌟 BLINDAJE ABSOLUTO CONTRA EL ERROR DE TIPADO "Attempt to read property on array" -->
-        @if(session('schedule_conflicts'))
-            <div x-data="{ show: true }" x-show="show" x-transition class="mb-8 p-6 bg-red-50 border-2 border-red-200 rounded-[2.5rem] shadow-xl shadow-red-100">
-                <div class="flex items-center gap-3 mb-4 text-red-700">
-                    <svg class="w-8 h-8 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                    <h4 class="font-black uppercase tracking-widest text-lg">Bloqueo de Seguridad</h4>
-                </div>
-                <p class="text-sm text-red-600 mb-4 font-bold">No se puede eliminar la franja de horario. Los siguientes pacientes agendados quedarían sin atención médica:</p>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
-                    @foreach(session('schedule_conflicts') as $app)
-                        @php
-                            // Normalización defensiva para soportar de forma segura objetos y arreglos deserializados de la sesión
-                            $appData = is_array($app) ? $app : $app->toArray();
-                            $patientName = 'Nombre no disponible';
-                            if (is_object($app) && isset($app->patient->user->name)) {
-                                $patientName = $app->patient->user->name;
-                            } elseif (isset($appData['patient']['user']['name'])) {
-                                $patientName = $appData['patient']['user']['name'];
-                            }
-                        @endphp
-                        <div class="flex justify-between items-center text-xs bg-white p-3 rounded-xl border border-red-100 shadow-sm">
-                            <span class="font-bold text-red-800">{{ $patientName }}</span>
-                            <span class="text-red-500 font-black">
-                                {{ isset($appData['date']) ? \Carbon\Carbon::parse($appData['date'])->format('d/m/Y') : 'N/A' }} — 
-                                {{ isset($appData['start_time']) ? \Carbon\Carbon::parse($appData['start_time'])->format('g:i A') : 'N/A' }}
-                            </span>
-                        </div>
-                    @endforeach
-                </div>
-                <div class="flex gap-4">
-                    <a href="{{ route('partner.appointments.index') }}" class="flex-1 bg-red-600 text-white py-3 rounded-2xl font-black text-xs uppercase tracking-widest text-center hover:bg-red-700 transition-all shadow-md shadow-red-200">
-                        Ir a Reagendar Pacientes
-                    </a>
-                    <button type="button" @click="show = false" class="px-6 py-3 text-red-400 font-bold text-xs uppercase tracking-wider hover:text-red-600 transition-colors">
-                        Cerrar Aviso
-                    </button>
-                </div>
-            </div>
-        @endif
+        <x-schedule-conflicts />
         @if (session('success'))
             <div x-data="{ show: true }" x-show="show" x-transition class="flex items-center justify-between p-4 text-emerald-800 rounded-3xl bg-emerald-50 border border-emerald-100 shadow-sm">
                 <div class="flex items-center">
@@ -136,13 +97,9 @@ $daysColorMeta = [
                         <div>
                             <label for="day" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Día Principal</label>
                             <select name="day" id="day" class="w-full rounded-2xl border-slate-200 py-3 text-sm focus:ring-indigo-500 focus:border-indigo-500" required>
-                                <option value="1" {{ old('day') == 1 ? 'selected' : '' }}>Lunes</option>
-                                <option value="2" {{ old('day') == 2 ? 'selected' : '' }}>Martes</option>
-                                <option value="3" {{ old('day') == 3 ? 'selected' : '' }}>Miércoles</option>
-                                <option value="4" {{ old('day') == 4 ? 'selected' : '' }}>Jueves</option>
-                                <option value="5" {{ old('day') == 5 ? 'selected' : '' }}>Viernes</option>
-                                <option value="6" {{ old('day') == 6 ? 'selected' : '' }}>Sábado</option>
-                                <option value="7" {{ old('day') == 7 ? 'selected' : '' }}>Domingo</option>
+                                @foreach($daysMap as $dayNum => $dayName)
+                                    <option value="{{ $dayNum }}" {{ old('day') == $dayNum ? 'selected' : '' }}>{{ $dayName }}</option>
+                                @endforeach
                             </select>
                         </div>
                         <!-- Horas del Bloque -->
@@ -161,7 +118,7 @@ $daysColorMeta = [
                         <div>
                             <span class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Replicar en otros días (Opcional)</span>
                             <div class="flex flex-wrap gap-2">
-                                @foreach([1=>'L', 2=>'Ma', 3=>'Mi', 4=>'J', 5=>'V', 6=>'S', 7=>'D'] as $val => $letra)
+                                @foreach(\App\Support\Weekdays::initials() as $val => $letra)
                                     <label class="cursor-pointer">
                                         <input type="checkbox" name="replicate_days[]" value="{{ $val }}" class="sr-only peer" {{ in_array($val, old('replicate_days', [])) ? 'checked' : '' }}>
                                         <div class="w-8 h-8 flex items-center justify-center text-xs font-bold rounded-xl border border-slate-200 text-slate-500 bg-white peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all select-none">

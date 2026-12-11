@@ -19,7 +19,7 @@ class AppointmentCancelledMail extends Mailable
     /** 'partner' (médico o clínica) o 'patient'. */
     public $userAction;
 
-    /** 'patient', 'doctor', 'system' o null si no se sabe. */
+    /** 'patient', 'doctor', 'clinic', 'admin', 'system' o null si no se sabe. */
     public ?string $actor;
 
     /** A quién se saluda en el correo. */
@@ -47,6 +47,8 @@ class AppointmentCancelledMail extends Mailable
         $this->cancelledBy = match ($actor) {
             'patient' => 'por el paciente',
             'doctor'  => $appointment->clinic_id ? 'por la clínica' : 'por el especialista',
+            'clinic'  => 'por la clínica',
+            'admin'   => 'por el administrador de OpenDoctor',
             'system'  => 'automáticamente por el sistema',
             default   => null,
         };

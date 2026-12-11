@@ -5,16 +5,20 @@ namespace App\Http\Controllers;
 use App\Models\Address;
 use App\Models\Schedule;
 use App\Models\Unavailability;
-use App\Models\Appointment;
-use App\Models\Doctor;
 use App\Models\Clinic;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use App\Services\Scheduling\SlotOverlapChecker;
+use App\Services\Scheduling\ScheduleBlockException;
+use App\Services\Scheduling\ScheduleBlocks;
+use App\Support\Weekdays;
 
 class ScheduleController extends Controller
-{    
+{
+    public function __construct(private readonly ScheduleBlocks $blocks)
+    {
+    }
+
     /**
      * Obtiene el modelo del perfil propietario legal según el espacio de trabajo activo en sesión.
      * 🛡️ GOBERNADO POR CONTEXTO: Inmune a fallos de roles cruzados en opendoctor.online
@@ -85,9 +89,7 @@ class ScheduleController extends Controller
             return redirect()->back()->with('error', 'Perfil comercial o institucional propietario no encontrado.');
         }
 
-        $daysMap = [
-            1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 => 'Viernes', 6 => 'Sábado', 7 => 'Domingo'
-        ];
+        $daysMap = Weekdays::names();
 
         $isReadOnly = (isset($context['type']) && $context['type'] === 'clinic');
 
@@ -189,7 +191,8 @@ class ScheduleController extends Controller
     }
 
     /**
-     * Actualiza bloques horarios existentes en lote de forma segura.
+     * Guarda en lote los cambios de los bloques horarios de la sede.
+     * Todo o nada: ScheduleBlocks revisa los cruces y las citas agendadas antes de guardar nada.
      */
     public function update(Request $request, Address $address)
     {
@@ -207,79 +210,26 @@ class ScheduleController extends Controller
             'schedules.*.end_time.after' => 'La hora de finalización debe ser estrictamente posterior a la hora de inicio.',
         ]);
 
-        foreach ($request->schedules as $id => $data) {
-            $schedule = Schedule::where('id', $id)->where('address_id', $address->id)->first();
+        $rows = [];
+        foreach ((array) $request->input('schedules', []) as $id => $data) {
+            $rows[(int) $id] = [
+                'start'  => $data['start_time'] ?? null,
+                'end'    => $data['end_time'] ?? null,
+                'active' => isset($data['is_active']),
+            ];
+        }
 
-            if (!$schedule) {
-                continue;
-            }
-
-            if (!isset($data['is_active'])) {
-                $hasAppointments = Appointment::where('address_id', $address->id)
-                    ->where('doctor_id', $schedule->doctor_id)
-                    ->whereRaw('DAYOFWEEK(date) = ?', [$schedule->day == 7 ? 1 : $schedule->day + 1])
-                    ->where('date', '>=', now()->toDateString())
-                    ->whereIn('status', ['confirmed', 'pending'])
-                    ->where(function($query) use ($schedule) {
-                        $query->where('start_time', '<', $schedule->end_time)
-                              ->where('end_time', '>', $schedule->start_time);
-                    })
-                    ->exists();
-
-                if (!$hasAppointments) {
-                    $schedule->update(['is_active' => false]);
-                } else {
-                    return back()->withErrors([
-                        'schedule_conflict' => "No se puede desactivar este bloque: existen citas de pacientes agendadas en este rango horario."
-                    ])->withInput();
-                }
-            } else {
-                if ($this->hasTimeConflict(
-                    $schedule->doctor_id,
-                    $schedule->day,
-                    $data['start_time'],
-                    $data['end_time'],
-                    $schedule->clinic_id,
-                    $schedule->id
-                )) {
-                    return back()->withErrors([
-                        'schedule_conflict' => "No se puede actualizar este bloque: el nuevo rango horario se solapa con otro bloque existente del especialista."
-                    ])->withInput();
-                }
-
-                $schedule->update([
-                    'start_time' => $data['start_time'],
-                    'end_time'   => $data['end_time'],
-                ]);
-            }
+        try {
+            $this->blocks->update($address, $rows);
+        } catch (ScheduleBlockException $e) {
+            return back()
+                ->withErrors(['schedule_conflict' => $e->getMessage()])
+                ->with('schedule_conflicts', $e->summary())
+                ->withInput();
         }
 
         return redirect()->route('partner.schedules.index', $address->id)
             ->with('success', 'Los horarios y turnos de la sede han sido actualizados en lote.');
-    }
-
-    /**
-     * 🆕 Valida que NO exista solapamiento de horarios para un doctor en un día específico.
-     * Considera TODOS los contextos: particular + todas las clínicas donde trabaja.
-     * 
-     * Delegado al SlotOverlapChecker como única fuente de verdad.
-     */
-    private function hasTimeConflict(
-        int $doctorId,
-        int $day,
-        string $startTime,
-        string $endTime,
-        ?int $clinicId = null,
-        ?int $excludeScheduleId = null
-    ): bool
-    {
-        return SlotOverlapChecker::overlapsWithSchedules(
-            doctorId: $doctorId,
-            dayOfWeek: $day,
-            newStart: $startTime,
-            newEnd: $endTime,
-            excludeScheduleId: $excludeScheduleId
-        );
     }
 
     /**
@@ -354,129 +304,32 @@ class ScheduleController extends Controller
         $this->authorizeAddressOwner($address);
 
         $targetDoctorId = ($user->role === 'clinic') ? $request->doctor_id : $user->doctor->id;
-        $targetClinicId = ($user->role === 'clinic') ? $user->clinic->id : null;
 
-        //  NORMALIZAR DÍAS A REGISTRAR (ambos formatos terminan en un array de días)
+        // Días a registrar con su rango (ambos formatos terminan en el mismo arreglo).
+        $times = [];
         if ($isBatchFormat) {
-            $daysToRegister = collect($request->input('active_days', []))
-                ->map(fn ($day) => ((int) $day === 0) ? 7 : (int) $day) // Mapear Domingo 0 → 7
-                ->unique()
-                ->values();
+            foreach (collect($request->input('active_days', []))->map(fn ($day) => Weekdays::normalize((int) $day))->unique() as $day) {
+                $times[$day] = [$request->input("start_time.{$day}"), $request->input("end_time.{$day}")];
+            }
         } else {
-            // Formato A: day base + replicate_days
-            $daysToRegister = collect($request->input('replicate_days', []))
-                ->push($request->day)
-                ->unique()
-                ->values();
-        }
-
-        $dayNames = [1=>'Lunes', 2=>'Martes', 3=>'Miércoles', 4=>'Jueves', 5=>'Viernes', 6=>'Sábado', 7=>'Domingo'];
-
-        // 🔍 VALIDACIÓN ANTI-SOLAPAMIENTO Y COHERENCIA TEMPORAL POR DÍA
-        foreach ($daysToRegister as $day) {
-            // Obtener horas según el formato
-            if ($isBatchFormat) {
-                $startTime = $request->input("start_time.{$day}");
-                $endTime = $request->input("end_time.{$day}");
-            } else {
-                $startTime = $request->start_time; // Mismo valor para todos los días
-                $endTime = $request->end_time;
-            }
-
-            // Validar que existan los tiempos
-            if (!$startTime || !$endTime) {
-                return back()
-                    ->withErrors([
-                        'schedule_conflict' => "El día {$dayNames[$day]} no tiene horas de inicio o fin definidas."
-                    ])
-                    ->withInput();
-            }
-
-            // Validar formato de hora (acepta HH:MM o HH:MM:SS)
-            if (!preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $startTime) || !preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $endTime)) {
-                return back()
-                    ->withErrors([
-                        'schedule_conflict' => "El formato de hora para {$dayNames[$day]} es inválido. Use HH:MM."
-                    ])
-                    ->withInput();
-            }
-
-            // Normalizar a HH:MM:SS
-            $startTimeFormatted = strlen($startTime) === 5 ? $startTime . ':00' : $startTime;
-            $endTimeFormatted = strlen($endTime) === 5 ? $endTime . ':00' : $endTime;
-
-            // Validar start_time < end_time
-            if ($startTimeFormatted >= $endTimeFormatted) {
-                return back()
-                    ->withErrors([
-                        'schedule_conflict' => "Conflicto en {$dayNames[$day]}: La hora de inicio ({$startTime}) debe ser anterior a la hora de fin ({$endTime})."
-                    ])
-                    ->withInput();
-            }
-
-            // Validar solapamiento global del doctor
-            if (SlotOverlapChecker::overlapsWithSchedules(
-                doctorId: $targetDoctorId,
-                dayOfWeek: $day,
-                newStart: $startTimeFormatted,
-                newEnd: $endTimeFormatted
-            )) {
-                return back()
-                    ->withErrors([
-                        'schedule_conflict' => "Conflicto de Agenda: El rango seleccionado para {$dayNames[$day]} ({$startTime} - {$endTime}) se solapa con un bloque horario existente del especialista."
-                    ])
-                    ->withInput();
-            }
-
-            // Validar duplicados exactos
-            $exactDuplicate = Schedule::where('doctor_id', $targetDoctorId)
-                ->where('address_id', $address->id)
-                ->where('day', $day)
-                ->where('start_time', $startTimeFormatted)
-                ->where('end_time', $endTimeFormatted)
-                ->where('is_active', true)
-                ->exists();
-
-            if ($exactDuplicate) {
-                return back()
-                    ->withErrors([
-                        'schedule_conflict' => "El horario para {$dayNames[$day]} ({$startTime} - {$endTime}) ya existe en esta sede."
-                    ])
-                    ->withInput();
+            // Formato A: día base + replicate_days
+            foreach (collect($request->input('replicate_days', []))->push($request->day)->map(fn ($day) => (int) $day)->unique() as $day) {
+                $times[$day] = [$request->start_time, $request->end_time];
             }
         }
 
-        // PERSISTENCIA SEGURA MULTI-TENANT
-        $createdCount = 0;
-        foreach ($daysToRegister as $day) {
-            if ($isBatchFormat) {
-                $startTime = $request->input("start_time.{$day}");
-                $endTime = $request->input("end_time.{$day}");
-            } else {
-                $startTime = $request->start_time;
-                $endTime = $request->end_time;
-            }
-
-            $startTimeFormatted = strlen($startTime) === 5 ? $startTime . ':00' : $startTime;
-            $endTimeFormatted = strlen($endTime) === 5 ? $endTime . ':00' : $endTime;
-
-            Schedule::create([
-                'address_id' => $address->id,
-                'doctor_id'  => $targetDoctorId,
-                'clinic_id'  => $targetClinicId,
-                'day'        => $day,
-                'start_time' => $startTimeFormatted,
-                'end_time'   => $endTimeFormatted,
-                'is_active'  => true,
-            ]);
-            $createdCount++;
+        // Los cruces con otros bloques del doctor y la escritura son de ScheduleBlocks (una sola regla para todos).
+        try {
+            $created = $this->blocks->create($address, (int) $targetDoctorId, $times);
+        } catch (ScheduleBlockException $e) {
+            return back()->with('error', $e->getMessage())->withInput();
         }
 
-        return back()->with('success', "¡{$createdCount} bloque(s) de agenda agregado(s) correctamente!");
+        return back()->with('success', "¡{$created} bloque(s) de agenda agregado(s) correctamente!");
     }
 
     /**
-     * Remueve franjas horarias de forma segura evaluando que no altere citas activas.
+     * Quita un bloque horario (lo apaga). No se puede si tiene citas agendadas.
      */
     public function destroy(Schedule $schedule)
     {
@@ -487,26 +340,14 @@ class ScheduleController extends Controller
             abort(403, 'Acción denegada: No posees permisos administrativos para alterar turnos de la infraestructura institucional.');
         }
 
-        $conflicts = Appointment::where('address_id', $schedule->address_id)
-            ->where('doctor_id', $schedule->doctor_id) 
-            ->whereRaw('DAYOFWEEK(date) = ?', [$schedule->day == 7 ? 1 : $schedule->day + 1]) 
-            ->where('date', '>=', now()->toDateString())
-            ->whereIn('status', ['confirmed', 'pending'])
-            ->where(function($query) use ($schedule) {
-                $query->where('start_time', '<', $schedule->end_time)
-                      ->where('end_time', '>', $schedule->start_time);
-            })
-            ->with('patient.user')
-            ->get();
-
-        if ($conflicts->count() > 0) {
+        try {
+            $this->blocks->disable($schedule);
+        } catch (ScheduleBlockException $e) {
             return back()->with([
-                'schedule_conflicts' => $conflicts,
-                'error'              => 'Operación cancelada: No se puede eliminar esta franja porque cuenta con citas de pacientes agendadas de forma activa.'
+                'schedule_conflicts' => $e->summary(),
+                'error'              => $e->getMessage(),
             ]);
         }
-
-        $schedule->update(['is_active' => false]);
 
         return back()->with('success', 'Franja de horario removida correctamente.');
     }
