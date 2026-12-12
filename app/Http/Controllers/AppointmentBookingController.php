@@ -129,7 +129,7 @@ class AppointmentBookingController extends Controller
                 Carbon::parse($data['date'], \App\Support\Tz::business())
             );
 
-            return response()->json(SlotPresenter::legacyWeb($slots));
+            return response()->json(SlotPresenter::staff($slots));
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         } catch (Throwable $e) {
@@ -157,6 +157,7 @@ class AppointmentBookingController extends Controller
             'start_time'     => ['required', 'regex:/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/'],
             'payment_method' => 'required|in:online,onsite',
             'notes'          => 'nullable|string|max:1000',
+            'overbook_reason' => 'nullable|string|max:255',
         ]);
 
         try {

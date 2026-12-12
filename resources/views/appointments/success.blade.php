@@ -110,7 +110,7 @@
                         <div>
                             <span class="text-sm font-black text-indigo-600 uppercase tracking-widest block mb-1">Modalidad de Consulta</span>
                             <span class="inline-flex items-center px-3 py-1 rounded-xl text-xs font-bold {{ $appointment->isVirtual() ? 'bg-purple-100 text-purple-700 border border-purple-200/50' : 'bg-blue-100 text-blue-700 border border-blue-200/50' }}">
-                                {{ $appointment->service->type === 'physical' ? '🏥 Presencial' : '💻 Telemedicina' }}
+                                {{ !$appointment->isVirtual() ? '🏥 Presencial' : '💻 Telemedicina' }}
                             </span>
                         </div>
                         

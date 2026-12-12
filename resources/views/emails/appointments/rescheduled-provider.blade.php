@@ -4,7 +4,7 @@
     $providerName = ($a->clinic_id && $a->clinic) ? ($a->clinic->user->name ?? 'equipo de la clínica') : ('Dr(a). ' . ($a->doctor->user->name ?? ''));
     $medico = $a->doctor->user->name ?? 'Especialista';
     $paciente = $a->patient->user->name ?? 'Paciente';
-    $esVirtual = ($a->service->type ?? null) === 'virtual';
+    $esVirtual = $a->isVirtual();
 @endphp
 # Hola, {{ $providerName }}
 

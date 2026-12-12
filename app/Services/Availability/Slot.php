@@ -18,7 +18,14 @@ final class Slot
         public readonly int $addressId,
         public readonly SlotState $state,
         public readonly ?string $reason = null,
+        /** Datos extra del turno. En un turno «sin cupo» o «sobrecupo»: ['cap' => tope del día, 'booked' => citas que ya tenía]. */
+        public readonly ?array $meta = null,
     ) {
+    }
+
+    public function isOverbook(): bool
+    {
+        return $this->state === SlotState::Overbook;
     }
 
     public function isAvailable(): bool

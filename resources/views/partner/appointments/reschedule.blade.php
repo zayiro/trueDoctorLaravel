@@ -96,6 +96,12 @@ $breadcrumbs = [
                         </div>
                     </div>
 
+                    <!-- Sobrecupo: aparece solo si eliges un turno de un día con el tope lleno -->
+                    <div id="overbookBox" class="hidden mb-8 rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-2">
+                        <p class="flex items-start gap-2 text-xs font-bold text-amber-800"><x-ui-icon name="exclamation-triangle" class="h-4 w-4 shrink-0 text-amber-600" /> Este día ya llegó al tope de citas. Estás moviendo la cita como sobrecupo: queda registrado a tu nombre.</p>
+                        <textarea name="overbook_reason" id="overbookReason" rows="2" maxlength="255" placeholder="Motivo del sobrecupo (obligatorio)" class="w-full bg-white border border-amber-200 rounded-lg px-3 py-2 text-xs"></textarea>
+                    </div>
+
                     <!-- Botones Inferiores de Acción -->
                     <div class="flex flex-col sm:flex-row gap-4 pt-6 mt-6 border-t border-slate-50 items-center justify-between">
                         <a href="{{ $agendaUrl }}" class="text-sm font-bold text-slate-500 hover:text-indigo-600 transition-colors order-2 sm:order-1">
@@ -119,11 +125,20 @@ $breadcrumbs = [
         const slotsContainer = document.getElementById('slotsContainer');
         const spinner = document.getElementById('loadingSpinner');
         const submitBtn = document.getElementById('submitBtn');
+        const overBox = document.getElementById('overbookBox');
+        const overReason = document.getElementById('overbookReason');
+        function syncOverbook(isOver) {
+            overBox.classList.toggle('hidden', !isOver);
+            overReason.required = isOver;
+            if (!isOver) { overReason.value = ''; }
+            submitBtn.disabled = false;
+        }
 
         async function fetchSlots(date) {
             const alertBox = document.getElementById('noScheduleAlert');
             spinner.classList.remove('hidden');
             slotsContainer.innerHTML = '';
+            overBox.classList.add('hidden');
             alertBox.classList.add('hidden');
             submitBtn.disabled = true;
 
@@ -148,17 +163,18 @@ $breadcrumbs = [
 
                 slots.forEach((slot) => {
                     const div = document.createElement('div');
-                    const label = slot.time;
+                    const over = slot.state === 'overbook';
+                    const label = slot.time + (over ? ' · sobrecupo' : '');
 
-                    if (slot.state === 'available') {
+                    if (slot.state === 'available' || over) {
                         div.innerHTML = `
                             <label class="cursor-pointer block select-none">
                                 <input type="radio" name="new_start_time" value="${slot.time}" class="sr-only peer">
-                                <div class="p-3.5 text-center bg-white border border-slate-200 rounded-xl font-bold text-sm text-slate-700 hover:bg-slate-50 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all shadow-sm">
+                                <div class="p-3.5 text-center ${over ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-white border-slate-200 text-slate-700'} border rounded-xl font-bold text-sm hover:bg-slate-50 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all shadow-sm">
                                     ${label}
                                 </div>
                             </label>`;
-                        div.querySelector('input').addEventListener('change', () => { submitBtn.disabled = false; });
+                        div.querySelector('input').addEventListener('change', () => syncOverbook(over));
                     } else {
                         const why = reasons[slot.state] || 'No disponible';
                         div.innerHTML = `
@@ -169,7 +185,7 @@ $breadcrumbs = [
                     slotsContainer.appendChild(div);
                 });
 
-                if (!slots.some((s) => s.state === 'available')) {
+                if (!slots.some((s) => s.state === 'available' || s.state === 'overbook')) {
                     alertBox.classList.remove('hidden');
                 }
             } catch (error) {

@@ -77,9 +77,7 @@ class PartnerAppointmentController extends Controller
             'date'       => 'required|date|after_or_equal:today',
             'doctor_id'  => 'required_without:clinic_id|nullable|integer',
             'clinic_id'  => 'required_without:doctor_id|nullable|integer',
-            'is_virtual' => 'nullable|string',
-            'service_id' => 'nullable|integer',
-            'format'     => 'nullable|in:v2',
+            'service_id' => 'nullable|integer|exists:services,id',
         ]);
 
         $addressId = (int) $request->input('address_id');
@@ -120,18 +118,8 @@ class PartnerAppointmentController extends Controller
                     ->unique()
                     ->toArray();
 
-                if (!empty($doctorsForDay)) {
-                    $doctorIdsArray = $doctorsForDay;
-                } else {
-                    $fallbackDoctorId = DB::table('clinic_doctor')
-                        ->where('clinic_id', $clinicId)
-                        ->where('status', 'approved')
-                        ->value('doctor_id');
-
-                    if ($fallbackDoctorId) {
-                        $doctorIdsArray = [(int) $fallbackDoctorId];
-                    }
-                }
+                // Sin horario ese día no hay turnos: el motor devuelve vacío (no se inventa un médico de respaldo).
+                $doctorIdsArray = $doctorsForDay;
             }
 
             if (empty($doctorIdsArray)) {
@@ -164,11 +152,7 @@ class PartnerAppointmentController extends Controller
                 Carbon::parse($dateInput, config('app.timezone', 'America/Bogota'))
             );
 
-            return response()->json(
-                $request->input('format') === 'v2'
-                    ? SlotPresenter::v2($slots)
-                    : SlotPresenter::legacyWeb($slots)
-            );
+            return response()->json(SlotPresenter::legacyWeb($slots));
         } catch (\Throwable $e) {
             Log::error('getSlots web: falló el motor de disponibilidad', [
                 'address_id' => $addressId, 'doctor_ids' => $doctorIdsArray, 'error' => $e->getMessage(),
@@ -375,10 +359,11 @@ class PartnerAppointmentController extends Controller
         $validated = $request->validate([
             'new_date'       => 'required|date_format:Y-m-d|after_or_equal:today',
             'new_start_time' => 'required|date_format:H:i,H:i:s',
+            'overbook_reason' => 'nullable|string|max:255',
         ]);
 
         try {
-            $result = $rescheduler->reschedule($appointment, auth()->user(), $validated['new_date'], $validated['new_start_time']);
+            $result = $rescheduler->reschedule($appointment, auth()->user(), $validated['new_date'], $validated['new_start_time'], $validated['overbook_reason'] ?? null);
         } catch (AuthorizationException $e) {
             abort(403, $e->getMessage());
         }

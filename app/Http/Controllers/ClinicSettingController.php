@@ -16,12 +16,13 @@ class ClinicSettingController extends Controller
     private const FIELDS = [
         'currency', 'min_notice_hours', 'max_advance_days', 'buffer_time_minutes', 'max_appointments_per_day',
         'allow_patient_cancellation', 'cancellation_notice_hours', 'allow_patient_rescheduling',
-        'virtual_meeting_platform', 'google_calendar_sync', 'email_notifications', 'whatsapp_notifications',
+        'virtual_meeting_platform', 'email_notifications', 'attends_holidays',
     ];
 
     private const BOOLEANS = [
         'allow_patient_cancellation', 'allow_patient_rescheduling',
-        'google_calendar_sync', 'email_notifications', 'whatsapp_notifications',
+        'email_notifications',
+        'attends_holidays',
     ];
 
     public function edit()
@@ -54,9 +55,8 @@ class ClinicSettingController extends Controller
             'cancellation_notice_hours'  => 'required|integer|min:0|max:168',
             'allow_patient_rescheduling' => 'boolean',
             'virtual_meeting_platform'   => 'required|string|in:internal,zoom,meet,teams',
-            'google_calendar_sync'       => 'boolean',
             'email_notifications'        => 'boolean',
-            'whatsapp_notifications'     => 'boolean',
+            'attends_holidays'            => 'boolean',
         ]);
 
         $clinic = Auth::user()->clinic;
@@ -68,9 +68,11 @@ class ClinicSettingController extends Controller
 
         $data = $request->only(self::FIELDS);
 
-        // Un toggle apagado no viaja en el formulario: su ausencia significa "false".
+        // Cada interruptor viaja siempre (0 o 1); si el formulario no manda alguno, se deja como está (antes se apagaba solo).
         foreach (self::BOOLEANS as $field) {
-            $data[$field] = $request->has($field);
+            if ($request->has($field)) {
+                $data[$field] = $request->boolean($field);
+            }
         }
 
         // Política de pago de citas presenciales (exige aceptar la comisión de servicio al activar el pago en línea).

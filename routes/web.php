@@ -587,7 +587,7 @@ Route::get('/medical-partner/{slug}', [PublicProfileController::class, 'show'])-
 Route::get('/clinic/{slug}/{specialty_slug?}', [PublicClinicController::class, 'showClinicStaff'])->name('partner.clinic.public.decision');
 
 
-// Endpoint unificado y ultra-seguro para el cálculo de slots en el calendario (Web y Reagendamiento)
+// Turnos libres de un día para el perfil público (no pide sesión). Reagendar y «Crear cita» usan sus propias rutas; todos salen del mismo motor (AvailabilityResolver).
 Route::get('/slots', [PartnerAppointmentController::class, 'getSlots'])->name('slots.index');
 
 

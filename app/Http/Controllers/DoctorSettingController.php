@@ -29,7 +29,6 @@ class DoctorSettingController extends Controller
     public function update(Request $request)
     {
         $request->validate([
-            'accepts_online_payments'    => 'boolean',
             'currency'                   => 'required|string|size:3',
             'min_notice_hours'           => 'required|integer|min:0|max:168', 
             'max_advance_days'           => 'required|integer|min:1|max:365',  
@@ -39,29 +38,27 @@ class DoctorSettingController extends Controller
             'cancellation_notice_hours'  => 'required|integer|min:0|max:168',
             'allow_patient_rescheduling' => 'boolean',
             'virtual_meeting_platform'   => 'required|string|in:internal,zoom,meet,teams',
-            'google_calendar_sync'       => 'boolean',
             'email_notifications'        => 'boolean',
-            'whatsapp_notifications'     => 'boolean',
+            'attends_holidays'            => 'boolean',
         ]);
 
         $doctor = Auth::user()->doctor;
 
         // Lista cerrada: solo los campos de este formulario. Nada más del request llega a la base (ej. plan_id).
         $data = $request->only([
-            'accepts_online_payments', 'currency', 'min_notice_hours', 'max_advance_days',
+            'currency', 'min_notice_hours', 'max_advance_days',
             'buffer_time_minutes', 'max_appointments_per_day', 'allow_patient_cancellation', 'cancellation_notice_hours', 'allow_patient_rescheduling',
-            'virtual_meeting_platform', 'google_calendar_sync', 'email_notifications', 'whatsapp_notifications',
+            'virtual_meeting_platform', 'email_notifications', 'attends_holidays',
         ]);
         
-        $booleans = [
-            'accepts_online_payments', 'allow_patient_cancellation',
-            'allow_patient_rescheduling', 'google_calendar_sync', 'email_notifications',
-            'whatsapp_notifications'
-        ];
+        // Interruptores del formulario. Cada uno viaja siempre (0 o 1); si un día el formulario no manda alguno, se deja como está
+        // (antes se apagaba solo, y por eso el reagendamiento y los avisos se perdían al guardar). El pago en línea lo decide PresentialPolicy.
+        $booleans = ['allow_patient_cancellation', 'allow_patient_rescheduling', 'email_notifications', 'attends_holidays'];
 
-        // 1. Mapeo inicial de los toggles booleanos según su presencia en el Request
         foreach ($booleans as $field) {
-            $data[$field] = $request->has($field);
+            if ($request->has($field)) {
+                $data[$field] = $request->boolean($field);
+            }
         }
 
         // Política de pago de citas presenciales (exige aceptar la comisión de servicio al activar el pago en línea).

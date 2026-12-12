@@ -328,7 +328,15 @@ final class AppointmentDoctorChanger
         try {
             $appointment->load(['doctor.user', 'patient.user', 'service', 'address', 'clinic.user']);
 
-            $previousUser = Doctor::with('user')->find($previousDoctorId)?->user;
+            $previousDoctor = Doctor::with(['user', 'settings'])->find($previousDoctorId);
+            $previousUser   = $previousDoctor?->user;
+
+            // Cada médico decide si quiere el aviso por correo (Configuración de la consulta → Notificaciones). El paciente siempre lo recibe.
+            $wantsEmail = [
+                'patient'         => true,
+                'previous_doctor' => ProviderEmailPreference::forDoctor($previousDoctor),
+                'new_doctor'      => ProviderEmailPreference::forDoctor($appointment->doctor),
+            ];
 
             $recipients = [
                 'patient'         => $appointment->patient?->user,
@@ -339,7 +347,7 @@ final class AppointmentDoctorChanger
             $sentTo = [];
             foreach ($recipients as $role => $recipient) {
                 $email = $recipient?->email;
-                if (!$email || in_array(strtolower($email), $sentTo, true)) {
+                if (!$email || !($wantsEmail[$role] ?? true) || in_array(strtolower($email), $sentTo, true)) {
                     continue;
                 }
 

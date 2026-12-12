@@ -871,7 +871,6 @@
             document.addEventListener('alpine:init', () => {
                 Alpine.data('bookingSystem', (partnerId, profileType, maxAdvanceDays, fromClinicUrl) => ({
                     selectedAddress: null,
-                    addressType: null,
                     selectedService: null,
                     serviceDuration: null,
                     selectedDate: '{{ $nextAvailableDate }}',
@@ -909,7 +908,6 @@
 
                     selectAddress(id, type) {
                         this.selectedAddress = id;
-                        this.addressType = type;
                         this.selectedService = null;
                         this.availableSlots = [];
                         this.fetchServicesLocal();
@@ -951,9 +949,8 @@
                         try {
                             const searchParams = new URLSearchParams({
                                 date: this.selectedDate,
-                                duration: this.serviceDuration,
-                                address_id: this.selectedAddress,
-                                is_virtual: this.addressType === 'virtual' ? 'true' : 'false'
+                                service_id: this.selectedService,
+                                address_id: this.selectedAddress
                             });
 
                             if (profileType === 'clinic') {

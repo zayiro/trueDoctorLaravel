@@ -4,6 +4,7 @@ namespace App\Listeners;
 
 use App\Events\AppointmentCancelled;
 use App\Mail\AppointmentCancelledMail;
+use App\Services\Appointments\ProviderEmailPreference;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
@@ -87,7 +88,7 @@ class SendCancellationEmail implements ShouldQueue
 
             // 2. ENVIAR AL DOCTOR
             $doctorEmail = $appointment->doctor?->user?->email;
-            if ($doctorEmail) {
+            if ($doctorEmail && ProviderEmailPreference::forDoctor($appointment->doctor)) {
                 Mail::to($doctorEmail)
                     ->send(new AppointmentCancelledMail($appointment, 'partner', $actor));
                 $sentTo[] = strtolower($doctorEmail);
@@ -95,7 +96,7 @@ class SendCancellationEmail implements ShouldQueue
 
             // 3. ENVIAR A LA CLÍNICA (si la cita es de una clínica y su cuenta es distinta a la del médico)
             $clinicEmail = $appointment->clinic_id ? $appointment->clinic?->user?->email : null;
-            if ($clinicEmail && !in_array(strtolower($clinicEmail), $sentTo, true)) {
+            if ($clinicEmail && !in_array(strtolower($clinicEmail), $sentTo, true) && ProviderEmailPreference::forClinic($appointment->clinic)) {
                 Mail::to($clinicEmail)
                     ->send(new AppointmentCancelledMail($appointment, 'partner', $actor, $appointment->clinic->user->name));
                 $sentTo[] = strtolower($clinicEmail);

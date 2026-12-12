@@ -148,13 +148,13 @@ class AccountDataExporter
             'Sin aceptaciones registradas.'));
 
         $this->section($s, 'Citas', fn () => $this->tbl(['Referencia', 'Fecha', 'Hora', 'Profesional', 'Servicio', 'Modalidad', 'Estado', 'Pago', 'Valor'],
-            $patient->appointments()->with(['doctor.user', 'service'])->orderByDesc('date')->limit(self::LIMIT)->get()->map(fn ($a) => [
+            $patient->appointments()->with(['doctor.user', 'service', 'address'])->orderByDesc('date')->limit(self::LIMIT)->get()->map(fn ($a) => [
                 $a->reference,
                 $this->d($a->date),
                 substr((string) $a->start_time, 0, 5),
                 $a->doctor?->user?->name,
                 $a->service?->name,
-                ($a->service?->type) === 'virtual' ? 'Virtual' : 'Presencial',
+                $a->isVirtual() ? 'Virtual' : 'Presencial',
                 $this->status($a->status),
                 $this->payment($a->payment_status),
                 $this->money(((float) $a->price) - ((float) $a->discount_amount)),
@@ -229,8 +229,8 @@ class AccountDataExporter
         });
 
         $this->section($s, 'Detalle de citas (sin datos de pacientes)', fn () => $this->tbl(['Referencia', 'Fecha', 'Servicio', 'Modalidad', 'Estado', 'Pago', 'Tu parte'],
-            \App\Models\Appointment::query()->where('doctor_id', $id)->with('service')->orderByDesc('date')->limit(self::LIMIT)->get()->map(fn ($a) => [
-                $a->reference, $this->d($a->date), $a->service?->name, ($a->service?->type) === 'virtual' ? 'Virtual' : 'Presencial',
+            \App\Models\Appointment::query()->where('doctor_id', $id)->with(['service', 'address'])->orderByDesc('date')->limit(self::LIMIT)->get()->map(fn ($a) => [
+                $a->reference, $this->d($a->date), $a->service?->name, $a->isVirtual() ? 'Virtual' : 'Presencial',
                 $this->status($a->status), $this->payment($a->payment_status), $this->money((float) $a->doctor_amount),
             ])->all(), 'Sin citas.'));
 

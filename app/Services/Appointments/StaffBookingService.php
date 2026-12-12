@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 use App\Services\Availability\AvailabilityQuery;
 use App\Services\Availability\AvailabilityResolver;
+use App\Services\Availability\Slot;
 use App\Services\Availability\SlotNotAvailableException;
 
 /**
@@ -147,6 +148,7 @@ class StaffBookingService
             addressId: (int) $address->id,
             serviceId: $serviceId,
             staffBooking: true,
+            allowOverCapacity: true,
         );
     }
 
@@ -232,7 +234,7 @@ class StaffBookingService
 
         $duration = (int) $service->pivot->duration;
         $price = (float) $service->pivot->price;
-        $isVirtual = $service->type === 'virtual' || $address->type === 'virtual';
+        $isVirtual = \App\Support\Modality::isVirtual($service, $address);
 
         $tz = \App\Support\Tz::business(); // latam-fase3a
         $startAt = Carbon::parse($data['date'] . ' ' . $data['start_time'], $tz);
@@ -291,7 +293,17 @@ class StaffBookingService
         $appointment = $this->availability->withBookableSlot(
             $this->query($doctor, $address, (int) $service->id),
             $startAt,
-            fn () => Appointment::create($fields),
+            function (Slot $slot) use ($fields, $data) {
+                // Sobrecupo: el día llegó a su tope; el personal puede agendar igual, con motivo, y queda registrado.
+                $reason = $slot->isOverbook() ? OverbookAudit::requireReason($data['overbook_reason'] ?? null) : null;
+                $created = Appointment::create($fields);
+
+                if ($reason !== null) {
+                    OverbookAudit::record($created, $slot, $reason, 'created');
+                }
+
+                return $created;
+            },
         );
 
         $mailSent = false;

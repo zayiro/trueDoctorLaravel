@@ -122,7 +122,7 @@ class Appointment extends Model
     /** ¿Cita virtual? (por el servicio o por la dirección). ÚNICA definición: todo lo demás pregunta aquí. */
     public function isVirtual(): bool
     {
-        return ($this->service?->type === 'virtual') || ($this->address?->type === 'virtual');
+        return \App\Support\Modality::isVirtual($this->service, fn () => $this->address);
     }
 
     /**

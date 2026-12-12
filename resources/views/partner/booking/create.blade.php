@@ -38,7 +38,7 @@ $breadcrumbs = [
                     doctorId: '', addressId: '', serviceId: '',
                     month: null, calDates: [], loadingCal: false,
                     date: '', slots: [], loadingSlots: false, time: '',
-                    paymentMethod: 'online', notes: '',
+                    paymentMethod: 'online', notes: '', overbookReason: '',
                     // envío
                     submitting: false, error: '', result: null, copied: false,
 
@@ -90,6 +90,7 @@ $breadcrumbs = [
                     },
                     get address() { return this.addresses.find(a => a.id == this.addressId) || null; },
                     get service() { return this.services.find(s => s.id == this.serviceId) || null; },
+                    // Espejo en JS de App\Support\Modality::isVirtual (servicio O sede virtual): el servidor es quien decide y lo vuelve a validar al crear la cita.
                     get isVirtual() { return !!(this.service && this.service.type === 'virtual') || !!(this.address && this.address.type === 'virtual'); },
                     get isFree() { return !!this.service && this.service.price <= 0; },
                     fmt(v) { return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(v); },
@@ -173,7 +174,9 @@ $breadcrumbs = [
                         const [y, m, d] = this.date.split('-').map(Number);
                         return new Date(y, m - 1, d).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
                     },
-                    get canSubmit() { return this.addressId && this.serviceId && this.date && this.time && (this.doctorId || this.doctors.length === 1); },
+                    get selectedSlot() { return this.slots.find(s => this.to24(s.time) === this.time) || null; },
+                    get needsReason() { return !!(this.selectedSlot && this.selectedSlot.overbook); },
+                    get canSubmit() { return this.addressId && this.serviceId && this.date && this.time && (this.doctorId || this.doctors.length === 1) && (!this.needsReason || this.overbookReason.trim().length >= 5); },
 
                     async submit() {
                         this.submitting = true; this.error = '';
@@ -186,7 +189,7 @@ $breadcrumbs = [
                                     country_code: this.patient.countryCode, phone: this.patient.phone,
                                     doctor_id: this.doctorId || null, address_id: this.addressId, service_id: this.serviceId,
                                     date: this.date, start_time: this.time, payment_method: this.isFree ? 'online' : this.paymentMethod,
-                                    notes: this.notes
+                                    notes: this.notes, overbook_reason: this.needsReason ? this.overbookReason.trim() : null
                                 })
                             });
                             const d = await json(r);
@@ -205,7 +208,7 @@ $breadcrumbs = [
                     restart() {
                         this.patient = { identification: '', found: null, name: '', email: '', countryCode: '+57', phone: '' };
                         this.patientMsg = ''; this.addressId = ''; this.resetFromAddress(); this.notes = '';
-                        this.paymentMethod = 'online'; this.result = null; this.error = ''; this.step = 1;
+                        this.paymentMethod = 'online'; this.overbookReason = ''; this.result = null; this.error = ''; this.step = 1;
                         if (this.doctors.length !== 1) this.doctorId = '';
                     },
                 };
@@ -362,11 +365,15 @@ $breadcrumbs = [
                             <div class="grid grid-cols-3 gap-2 max-h-64 overflow-y-auto">
                                 <template x-for="s in slots" :key="s.time">
                                     <button type="button" @click="time = to24(s.time)"
-                                            :class="time === to24(s.time) ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'"
-                                            class="border rounded-lg py-2 text-xs font-bold" x-text="s.time"></button>
+                                            :class="time === to24(s.time) ? 'bg-blue-600 text-white border-blue-600' : (s.overbook ? 'bg-amber-50 text-amber-800 border-amber-300 hover:border-amber-500' : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400')"
+                                            class="border rounded-lg py-2 text-xs font-bold" x-text="s.time + (s.overbook ? ' · sobrecupo' : '')"></button>
                                 </template>
                             </div>
                             <p x-show="date && !loadingSlots && slots.length === 0" x-cloak class="text-xs font-bold text-red-600">Sin turnos libres ese día.</p>
+                            <div x-show="needsReason" x-cloak class="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2">
+                                <p class="flex items-start gap-2 text-xs font-bold text-amber-800"><x-ui-icon name="exclamation-triangle" class="h-4 w-4 shrink-0 text-amber-600" /> Este día ya llegó al tope de citas. Estás agendando un sobrecupo: queda registrado a tu nombre.</p>
+                                <textarea x-model="overbookReason" rows="2" maxlength="255" placeholder="Motivo del sobrecupo (obligatorio)" class="w-full bg-white border border-amber-200 rounded-lg px-3 py-2 text-xs"></textarea>
+                            </div>
                         </div>
                     </div>
 

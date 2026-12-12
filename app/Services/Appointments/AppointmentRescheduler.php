@@ -31,7 +31,7 @@ use Throwable;
  * (cancellation_notice_hours) y la anticipación/horizonte normales de la agenda. Puede quedar pendiente de aprobación.
  *
  * Reglas del personal (doctor, clínica, admin): modo `staffBooking` (sin anticipación mínima ni horizonte);
- * la cita queda confirmada. Choques, bloqueos, festivos, buffer y cupo diario aplican siempre.
+ * la cita queda confirmada. Choques, bloqueos, ausencias y festivos aplican siempre; el tope diario solo se supera con un sobrecupo (motivo obligatorio y registro: OverbookAudit).
  */
 final class AppointmentRescheduler
 {
@@ -74,7 +74,7 @@ final class AppointmentRescheduler
      *
      * @throws AuthorizationException si el usuario no tiene permiso sobre la cita.
      */
-    public function reschedule(Appointment $appointment, User $user, string $newDate, string $newTime): RescheduleResult
+    public function reschedule(Appointment $appointment, User $user, string $newDate, string $newTime, ?string $overbookReason = null): RescheduleResult
     {
         $actor = $this->resolveActor($appointment, $user);
         $isPatient = $actor === self::ACTOR_PATIENT;
@@ -100,13 +100,14 @@ final class AppointmentRescheduler
             'start_time' => (string) $appointment->start_time,
         ];
 
-        $requiresApproval = $isPatient && $this->requiresApproval($settings);
-
         try {
             $this->resolver->withBookableSlot(
                 $this->query($appointment, !$isPatient),
                 $startAt,
-                function () use ($appointment, $actor, $isPatient, $date, $newStart, $newEnd, $requiresApproval) {
+                function (Slot $slot) use ($appointment, $actor, $isPatient, $date, $newStart, $newEnd, $overbookReason) {
+                    // Sobrecupo: solo el personal lo ve; exige motivo y queda en el historial de la cita.
+                    $overbookReason = $slot->isOverbook() ? OverbookAudit::requireReason($overbookReason) : null;
+
                     // Con el doctor bloqueado se relee la cita: dos reprogramaciones simultáneas no se pisan.
                     $fresh = Appointment::whereKey($appointment->id)->lockForUpdate()->firstOrFail();
 
@@ -124,7 +125,7 @@ final class AppointmentRescheduler
                         'date' => $date,
                         'start_time' => $newStart,
                         'end_time' => $newEnd,
-                        'status' => $requiresApproval ? 'pending' : 'confirmed',
+                        'status' => 'confirmed',
                         'email_sent' => false, // AppointmentObserver envía el correo de reprogramación
                     ];
 
@@ -133,6 +134,9 @@ final class AppointmentRescheduler
                     }
 
                     $fresh->update($changes);
+                    if ($overbookReason !== null) {
+                        OverbookAudit::record($fresh, $slot, $overbookReason, 'rescheduled');
+                    }
                     $appointment->setRawAttributes($fresh->getAttributes(), true);
                 }
             );
@@ -143,10 +147,6 @@ final class AppointmentRescheduler
         }
 
         $this->afterReschedule($appointment, $actor, $original, $date, $newStart);
-
-        if ($requiresApproval) {
-            return RescheduleResult::success('Tu solicitud de cambio fue enviada y está sujeta a la aprobación de la clínica.', true);
-        }
 
         return RescheduleResult::success(
             $isPatient ? 'Tu cita ha sido reprogramada exitosamente.' : 'La consulta médica ha sido reprogramada y confirmada exitosamente.'
@@ -208,16 +208,6 @@ final class AppointmentRescheduler
         return 'Has alcanzado el límite máximo de reprogramaciones permitidas para esta cita. Por favor, contacta con soporte.';
     }
 
-    /** La aprobación manual de citas ya no existe: una reprogramación siempre queda confirmada. */
-    private function requiresApproval(mixed $settings): bool
-    {
-        if (!$settings) {
-            return false;
-        }
-
-        return false; // La aprobación manual de citas ya no existe.
-    }
-
     private function settingsFor(Appointment $appointment): mixed
     {
         return BookingSettings::ownerSettings($appointment);
@@ -232,6 +222,7 @@ final class AppointmentRescheduler
             serviceId: $appointment->service_id ? (int) $appointment->service_id : null,
             excludeAppointmentId: (int) $appointment->id,
             staffBooking: $staff,
+            allowOverCapacity: $staff,
         );
     }
 

@@ -70,7 +70,7 @@ class PayoutReportService
     {
         $lines = self::linesFor($r)->map(function ($p) {
             $a = $p->appointment;
-            $virtual = ($a?->service?->type) === 'virtual';
+            $virtual = (bool) $a?->isVirtual();
 
             return [
                 'appointment' => $p->appointment_id,

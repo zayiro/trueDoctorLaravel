@@ -68,7 +68,7 @@ class AppointmentFinalizer
                 Mail::to($patientEmail)->send(new AppointmentConfirmed($appointment, 'patient'));
             }
 
-            if ($doctorEmail) {
+            if ($doctorEmail && ProviderEmailPreference::forDoctor($appointment->doctor)) {
                 Mail::to($doctorEmail)->send(new AppointmentConfirmed($appointment, 'partner'));
             }
         } catch (Throwable $e) {

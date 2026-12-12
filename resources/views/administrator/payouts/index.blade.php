@@ -125,7 +125,7 @@ $labels = \App\Services\Payments\PayoutFilters::DATE_FIELDS;
                     $isPaid    = $payout->status === 'paid';
                     $isPending = $payout->status === 'pending';
                     $isClinic  = $payout->payable_type === \App\Models\Clinic::class;
-                    $isVirtual = ($a?->service?->type) === 'virtual';
+                    $isVirtual = (bool) $a?->isVirtual();
                     $doctorName = $a?->doctor?->user?->name;
                     $recipient = $isClinic ? ($a?->clinic?->user?->name ?? 'Clínica') : ($doctorName ?? 'Médico');
                     $sede      = $isVirtual ? 'Virtual' : ($a?->address?->name ?? '—');

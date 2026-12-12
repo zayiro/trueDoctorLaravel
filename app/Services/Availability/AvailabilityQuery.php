@@ -25,6 +25,8 @@ final class AvailabilityQuery
         public readonly ?int $serviceId = null,
         public readonly ?int $excludeAppointmentId = null,
         public readonly bool $staffBooking = false,
+        /** true (solo con staffBooking) = los turnos «sin cupo» por el tope diario se ofrecen como «sobrecupo»; quien agenda debe dar el motivo. */
+        public readonly bool $allowOverCapacity = false,
     ) {
     }
 }

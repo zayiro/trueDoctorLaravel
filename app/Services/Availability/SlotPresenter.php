@@ -57,4 +57,19 @@ final class SlotPresenter
             'reason' => $slot->reason,
         ], $slots));
     }
+
+    /**
+     * «Crear cita» del personal: los turnos reservables y, marcados con `overbook`, los de sobrecupo (día con el tope lleno).
+     *
+     * @param Slot[] $slots
+     */
+    public static function staff(array $slots): array
+    {
+        $open = array_filter($slots, fn (Slot $slot) => $slot->isAvailable());
+
+        return array_values(array_map(
+            fn (Slot $slot) => ['time' => $slot->start->format('g:i A'), 'available' => true, 'overbook' => $slot->isOverbook()],
+            $open
+        ));
+    }
 }

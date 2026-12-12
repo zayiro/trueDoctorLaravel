@@ -5,6 +5,7 @@ namespace App\Listeners;
 use App\Events\AppointmentRescheduled;
 use App\Mail\AppointmentRescheduledMail;       // Plantilla para el Paciente
 use App\Mail\ProviderAppointmentRescheduledMail; // Nueva plantilla para el Médico/Clínica
+use App\Services\Appointments\ProviderEmailPreference;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Mail;
@@ -47,7 +48,7 @@ class SendAppointmentRescheduledNotification implements ShouldQueue
             $providerEmail = $appointment->doctor->user->email;
         }
 
-        if ($providerEmail) {
+        if ($providerEmail && ProviderEmailPreference::forAppointmentProvider($appointment)) {
             Mail::to($providerEmail)->send(
                 new ProviderAppointmentRescheduledMail($appointment, $event->previousDateTime)
             );

@@ -66,7 +66,7 @@ class PayoutController extends Controller
                 foreach ($rows as $p) {
                     $a        = $p->appointment;
                     $isClinic = $p->payable_type === Clinic::class;
-                    $virtual  = ($a?->service?->type) === 'virtual';
+                    $virtual  = (bool) $a?->isVirtual();
                     $doctor   = $a?->doctor?->user?->name;
                     fputcsv($out, [
                         $p->id,

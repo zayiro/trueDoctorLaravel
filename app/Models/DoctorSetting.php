@@ -25,9 +25,8 @@ class DoctorSetting extends Model
         'cancellation_notice_hours',
         'allow_patient_rescheduling',
         'virtual_meeting_platform',
-        'google_calendar_sync',
         'email_notifications',
-        'whatsapp_notifications',
+        'attends_holidays',
     ];
 
     public function doctor(): BelongsTo

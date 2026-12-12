@@ -29,6 +29,8 @@ final class AvailabilityData
         public readonly array $settings = [],
         public readonly array $durations = [],
         public readonly array $holidays = [],
+        /** addressId => clinicId (null = sede particular). Sirve para contar el tope diario solo con las citas de la misma agenda. */
+        public readonly array $addressClinics = [],
     ) {
     }
 

@@ -2,7 +2,7 @@
 @php
     $a = $appointment;
     $paciente = $a->patient->user->name ?? 'Paciente';
-    $esVirtual = ($a->service->type ?? null) === 'virtual';
+    $esVirtual = $a->isVirtual();
 @endphp
 # Hola, {{ $role === 'patient' ? $recipientName : 'Dr(a). ' . $recipientName }}
 

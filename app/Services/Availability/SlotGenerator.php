@@ -93,7 +93,7 @@ final class SlotGenerator
                         $dayIsFull,
                     );
 
-                    $slots[$key] = new Slot($cursor, $slotEnd, $doctorId, $addressId, $state, $reason);
+                    $slots[$key] = new Slot($cursor, $slotEnd, $doctorId, $addressId, $state, $reason, $state === SlotState::Full ? ['cap' => $maxAppointmentsPerDay, 'booked' => $bookedCountForDay] : null);
                 }
 
                 $cursor = $slotEnd;

@@ -22,6 +22,7 @@ final class AvailabilityCalculator
         'max_advance_days' => 30,
         'buffer_minutes' => 0,
         'max_per_day' => null,
+        'attends_holidays' => 0,
         'fallback_duration' => 20,
     ];
 
@@ -41,7 +42,7 @@ final class AvailabilityCalculator
      *
      * @return Slot[]
      */
-    public function slotsForDay(AvailabilityData $data, DateTimeImmutable $day, DateTimeImmutable $now, bool $includePast = false, bool $staffBooking = false): array
+    public function slotsForDay(AvailabilityData $data, DateTimeImmutable $day, DateTimeImmutable $now, bool $includePast = false, bool $staffBooking = false, bool $allowOverCapacity = false): array
     {
         $date = $day->format('Y-m-d');
         $isoDay = (int) $day->format('N');
@@ -76,12 +77,12 @@ final class AvailabilityCalculator
                 blocked: $this->blockedIntervals($data, $doctorId, $addressId, $date, $tz),
                 bufferMinutes: (int) $this->setting($data, $doctorId, $addressId, 'buffer_minutes'),
                 maxAppointmentsPerDay: $this->setting($data, $doctorId, $addressId, 'max_per_day'),
-                bookedCountForDay: $this->bookedCount($data, $doctorId, $date),
+                bookedCountForDay: $this->bookedCount($data, $doctorId, $addressId, $date),
             );
 
             foreach ($slots as $slot) {
                 if ($includePast || $slot->state !== SlotState::Past) {
-                    $all[] = $slot;
+                    $all[] = ($staffBooking && $allowOverCapacity) ? $this->asOverbook($slot) : $slot;
                 }
             }
         }
@@ -97,12 +98,12 @@ final class AvailabilityCalculator
      *
      * @return string[]
      */
-    public function enabledDates(AvailabilityData $data, DateTimeImmutable $from, DateTimeImmutable $to, DateTimeImmutable $now, bool $staffBooking = false): array
+    public function enabledDates(AvailabilityData $data, DateTimeImmutable $from, DateTimeImmutable $to, DateTimeImmutable $now, bool $staffBooking = false, bool $allowOverCapacity = false): array
     {
         $dates = [];
 
         for ($day = $from->setTime(0, 0); $day <= $to; $day = $day->modify('+1 day')) {
-            if (SlotGenerator::firstAvailable($this->slotsForDay($data, $day, $now, false, $staffBooking)) !== null) {
+            if (SlotGenerator::firstAvailable($this->slotsForDay($data, $day, $now, false, $staffBooking, $allowOverCapacity)) !== null) {
                 $dates[] = $day->format('Y-m-d');
             }
         }
@@ -126,6 +127,16 @@ final class AvailabilityCalculator
         }
 
         return null;
+    }
+
+    /** Con el tope diario lleno, el personal ve el turno como sobrecupo (reservable con motivo). */
+    private function asOverbook(Slot $slot): Slot
+    {
+        if ($slot->state !== SlotState::Full) {
+            return $slot;
+        }
+
+        return new Slot($slot->start, $slot->end, $slot->doctorId, $slot->addressId, SlotState::Overbook, 'Sobrecupo', $slot->meta);
     }
 
     private function setting(AvailabilityData $data, int $doctorId, int $addressId, string $key): mixed
@@ -159,12 +170,15 @@ final class AvailabilityCalculator
         return $intervals;
     }
 
-    private function bookedCount(AvailabilityData $data, int $doctorId, string $date): int
+    private function bookedCount(AvailabilityData $data, int $doctorId, int $addressId, string $date): int
     {
+        // El tope diario cuenta solo las citas de la MISMA agenda: las del consultorio propio o las de esa clínica.
+        // (Los choques de horario sí miran todas las citas del médico: no puede estar en dos sitios a la vez.)
+        $context = (int) ($data->addressClinics[$addressId] ?? 0);
         $count = 0;
 
         foreach ($data->appointments as $appointment) {
-            if ((int) $appointment['doctor_id'] === $doctorId && $appointment['date'] === $date) {
+            if ((int) $appointment['doctor_id'] === $doctorId && $appointment['date'] === $date && (int) ($appointment['clinic_id'] ?? 0) === $context) {
                 $count++;
             }
         }
@@ -182,7 +196,8 @@ final class AvailabilityCalculator
         $dayStart = new DateTimeImmutable($date . ' 00:00:00', $tz);
         $wholeDay = ['start' => $dayStart, 'end' => $dayStart->modify('+1 day')];
 
-        if (isset($data->holidays[$date])) {
+        // Los festivos cierran el día, salvo que ese médico o clínica haya activado «Atiendo en festivos». Las ausencias siguen valiendo.
+        if (isset($data->holidays[$date]) && (int) $this->setting($data, $doctorId, $addressId, 'attends_holidays') !== 1) {
             return [$wholeDay];
         }
 

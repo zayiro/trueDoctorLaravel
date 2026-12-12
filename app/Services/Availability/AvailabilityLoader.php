@@ -31,6 +31,7 @@ final class AvailabilityLoader
         }
 
         $addressIds = array_values(array_unique(array_column($schedules, 'address_id')));
+        $addressClinics = $this->addressClinics($addressIds);
         $durations = $this->durations($query, $addressIds);
 
         // Si se pidió un servicio, solo cuentan las sedes donde ese servicio se ofrece.
@@ -46,9 +47,10 @@ final class AvailabilityLoader
             schedules: $schedules,
             absences: $this->absences($doctorIds, $from, $to),
             appointments: $this->appointments($query, $doctorIds, $from, $to),
-            settings: $this->settings($schedules, $addressIds),
+            settings: $this->settings($schedules, $addressClinics),
             durations: $durations,
             holidays: $this->holidays($from, $to),
+            addressClinics: $addressClinics,
         );
     }
 
@@ -167,12 +169,13 @@ final class AvailabilityLoader
                                 ->orWhere(fn ($legacy) => $legacy->whereNull('payment_expires_at')->where('created_at', '>=', $holdCutoff)));
                     });
             })
-            ->get(['doctor_id', 'date', 'start_time', 'end_time'])
+            ->get(['doctor_id', 'date', 'start_time', 'end_time', 'clinic_id'])
             ->map(fn ($row) => [
                 'doctor_id' => (int) $row->doctor_id,
                 'date' => substr((string) $row->date, 0, 10),
                 'start' => (string) $row->start_time,
                 'end' => (string) $row->end_time,
+                'clinic_id' => $row->clinic_id !== null ? (int) $row->clinic_id : null,
             ])
             ->all();
     }
@@ -181,9 +184,9 @@ final class AvailabilityLoader
      * Política de cada doctor+sede: en una sede de clínica manda la de la clínica; en una particular, la del doctor.
      * Solo se incluyen los valores que existen; el calculador pone los por defecto.
      */
-    private function settings(array $schedules, array $addressIds): array
+    private function settings(array $schedules, array $addressClinics): array
     {
-        $addressClinic = DB::table('addresses')->whereIn('id', $addressIds)->pluck('clinic_id', 'id');
+        $addressClinic = collect($addressClinics);
         $doctorSettings = DB::table('doctor_settings')
             ->whereIn('doctor_id', array_values(array_unique(array_column($schedules, 'doctor_id'))))
             ->get()
@@ -211,6 +214,7 @@ final class AvailabilityLoader
                 'max_advance_days' => $this->nullableInt(data_get($row, 'max_advance_days')),
                 'buffer_minutes' => $this->nullableInt(data_get($row, 'buffer_time_minutes')),
                 'max_per_day' => $this->nullableInt(data_get($row, 'max_appointments_per_day')),
+                'attends_holidays' => $this->nullableInt(data_get($row, 'attends_holidays')),
             ], fn ($value) => $value !== null);
         }
 
@@ -244,6 +248,14 @@ final class AvailabilityLoader
         }
 
         return $holidays;
+    }
+
+    /** addressId => clinicId (null = sede particular). */
+    private function addressClinics(array $addressIds): array
+    {
+        return DB::table('addresses')->whereIn('id', $addressIds)->pluck('clinic_id', 'id')
+            ->map(fn ($clinicId) => $clinicId !== null ? (int) $clinicId : null)
+            ->all();
     }
 
     private function nullableInt(mixed $value): ?int

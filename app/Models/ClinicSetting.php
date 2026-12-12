@@ -31,9 +31,8 @@ class ClinicSetting extends Model
         'cancellation_notice_hours',
         'allow_patient_rescheduling',
         'virtual_meeting_platform',
-        'google_calendar_sync',
         'email_notifications',
-        'whatsapp_notifications',
+        'attends_holidays',
     ];
 
     /**
@@ -48,9 +47,8 @@ class ClinicSetting extends Model
         'allow_patient_cancellation' => 'boolean',
         'cancellation_notice_hours'  => 'integer',
         'allow_patient_rescheduling' => 'boolean',
-        'google_calendar_sync'       => 'boolean',
         'email_notifications'        => 'boolean',
-        'whatsapp_notifications'     => 'boolean',
+        'attends_holidays'            => 'boolean',
     ];
 
     /**

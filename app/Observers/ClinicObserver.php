@@ -57,9 +57,7 @@ class ClinicObserver
                         'cancellation_notice_hours'  => \App\Services\Appointments\BookingSettings::int('default_cancellation_notice_hours'),
                         'allow_patient_rescheduling' => true,
                         'virtual_meeting_platform'   => 'internal',
-                        'google_calendar_sync'       => false,
                         'email_notifications'        => true,
-                        'whatsapp_notifications'     => false,
                     ]);
                 }
 

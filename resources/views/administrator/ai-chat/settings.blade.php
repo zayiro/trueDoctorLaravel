@@ -216,6 +216,63 @@ $statusLabels = [
 
             </div>
 
+            <!-- 6️⃣ INSTRUCCIONES DEL CHAT -->
+            @php
+                $promptBlocks = [
+                    'ai_chat_prompt_style' => ['Estilo y tono', 'Cómo habla el chat: calidez, largo de los párrafos, cómo saluda.', 'border-sky-500', 'focus:ring-sky-500'],
+                    'ai_chat_prompt_method' => ['Método de la conversación', 'Qué pregunta, cuántas preguntas por turno y cuándo pasa a orientar.', 'border-indigo-500', 'focus:ring-indigo-500'],
+                    'ai_chat_prompt_extra' => ['Instrucciones adicionales (opcional)', 'Algo que quieras reforzar, por ejemplo invitar a agendar con un especialista de OpenDoctor. Nunca anula las reglas de seguridad.', 'border-emerald-500', 'focus:ring-emerald-500'],
+                ];
+                $promptCap = (int) old('ai_chat_prompt_max_chars', $values['ai_chat_prompt_max_chars']);
+            @endphp
+            <div class="bg-slate-950 border border-white/10 rounded-2xl p-6 space-y-4">
+                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                    <x-ui-icon name="cpu-chip" class="h-5 w-5 text-sky-400" />
+                    Instrucciones del chat
+                </h2>
+                <p class="text-slate-400 text-sm">Aquí ajustas cómo conversa la IA. Los cambios se usan desde el siguiente mensaje de cualquier conversación. Si borras un cuadro y guardas, el chat vuelve al texto original.</p>
+
+                <div class="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
+                    <p class="text-slate-300 text-xs">
+                        <strong>🔒</strong> Las reglas de seguridad no se editan desde aquí: urgencias, salud mental, no diagnosticar ni recetar, temas fuera de salud, idioma, especialidad sugerida y el formato de la respuesta.
+                    </p>
+                </div>
+
+                @foreach ($promptBlocks as $field => $meta)
+                    <div class="bg-slate-900 rounded-lg p-4 space-y-2 border-l-4 {{ $meta[2] }}"
+                         x-data="{ n: {{ mb_strlen((string) old($field, $values[$field])) }}, max: {{ $promptCap }} }">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="{{ $field }}" class="text-sm font-bold text-white">{{ $meta[0] }}</label>
+                            <span class="text-xs {{ ($custom[$field] ?? false) ? 'text-amber-400' : 'text-slate-500' }}">{{ ($custom[$field] ?? false) ? 'Personalizado' : 'Texto original' }}</span>
+                        </div>
+                        <textarea id="{{ $field }}" name="{{ $field }}" rows="8"
+                                  x-on:input="n = $event.target.value.length"
+                                  class="{{ $inputBase }} {{ $meta[3] }} font-mono text-sm">{{ old($field, $values[$field]) }}</textarea>
+                        <div class="flex items-start justify-between gap-3 text-xs">
+                            <span class="text-slate-400">{{ $meta[1] }}</span>
+                            <span class="whitespace-nowrap" x-bind:class="n > max ? 'text-red-400 font-bold' : 'text-slate-400'" x-text="n + ' / ' + max"></span>
+                        </div>
+                    </div>
+                @endforeach
+
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label for="ai_chat_emergency_lines" class="block text-sm font-semibold text-slate-300">Líneas de emergencia que menciona el chat</label>
+                        <input type="text" id="ai_chat_emergency_lines" name="ai_chat_emergency_lines" maxlength="300"
+                               value="{{ old('ai_chat_emergency_lines', $values['ai_chat_emergency_lines']) }}"
+                               class="{{ $inputBase }} focus:ring-sky-500">
+                        <p class="text-xs text-slate-400">Ejemplo: en Colombia, el 123; en México, el 911. Si no conoce el país del paciente, el chat le pide llamar al número de emergencias de su país.</p>
+                    </div>
+                    <div class="space-y-1">
+                        <label for="ai_chat_prompt_max_chars" class="block text-sm font-semibold text-slate-300">Largo máximo de cada texto (caracteres)</label>
+                        <input type="number" id="ai_chat_prompt_max_chars" name="ai_chat_prompt_max_chars"
+                               value="{{ old('ai_chat_prompt_max_chars', $values['ai_chat_prompt_max_chars']) }}"
+                               class="{{ $inputBase }} focus:ring-sky-500" min="500" max="6000" required>
+                        <p class="text-xs text-slate-400">Un texto muy largo se envía completo en cada mensaje (más costo) y hace que el modelo siga peor las reglas.</p>
+                    </div>
+                </div>
+            </div>
+
             <!-- BOTÓN GUARDAR -->
             <div class="flex gap-3 sticky bottom-4">
                 <button type="submit"

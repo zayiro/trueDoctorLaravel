@@ -12,13 +12,12 @@ final class RescheduleResult
     private function __construct(
         public readonly bool $ok,
         public readonly string $message,
-        public readonly bool $pendingApproval = false,
     ) {
     }
 
-    public static function success(string $message, bool $pendingApproval = false): self
+    public static function success(string $message): self
     {
-        return new self(true, $message, $pendingApproval);
+        return new self(true, $message);
     }
 
     public static function failure(string $message): self

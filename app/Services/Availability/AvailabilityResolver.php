@@ -36,7 +36,7 @@ final class AvailabilityResolver
         $dayStart = $this->toBusinessTime($day)->setTime(0, 0);
         $data = $this->loader->load($query, $dayStart, $dayStart);
 
-        return $this->calculator->slotsForDay($data, $dayStart, $this->now(), $includePast, $query->staffBooking);
+        return $this->calculator->slotsForDay($data, $dayStart, $this->now(), $includePast, $query->staffBooking, $query->allowOverCapacity);
     }
 
     /**
@@ -50,7 +50,7 @@ final class AvailabilityResolver
         $toDay = $this->toBusinessTime($to)->setTime(0, 0);
         $data = $this->loader->load($query, $fromDay, $toDay);
 
-        return $this->calculator->enabledDates($data, $fromDay, $toDay, $this->now(), $query->staffBooking);
+        return $this->calculator->enabledDates($data, $fromDay, $toDay, $this->now(), $query->staffBooking, $query->allowOverCapacity);
     }
 
     /**

@@ -11,7 +11,7 @@ $breadcrumbs = [
 @endphp
 
 <x-admin-layout :breadcrumbs="$breadcrumbs">
-    <div class="max-w-7xl mx-auto py-8 px-4" x-data="{ acceptsPayments: {{ $settings->accepts_online_payments ? 'true' : 'false' }}, allowCancellation: {{ $settings->allow_patient_cancellation ? 'true' : 'false' }} }">
+    <div class="max-w-7xl mx-auto py-8 px-4" x-data="{ acceptsPayments: {{ $settings->accepts_online_payments ? 'true' : 'false' }}, allowCancellation: {{ $settings->allow_patient_cancellation ? 'true' : 'false' }}, allowRescheduling: {{ $settings->allow_patient_rescheduling ? 'true' : 'false' }}, emailNotifications: {{ ($settings->email_notifications ?? true) ? 'true' : 'false' }}, attendsHolidays: {{ $settings->attends_holidays ? 'true' : 'false' }} }">
         @if (session('success'))
             <div id="alert-success" class="flex items-center p-4 mb-4 text-green-800 rounded-2xl bg-green-50 border border-green-100 shadow-sm transition-opacity duration-500" role="alert">
                 <svg class="flex-shrink-0 w-4 h-4" aria-hidden="true" xmlns="http://w3.org" fill="currentColor" viewBox="0 0 20 20">
@@ -80,7 +80,7 @@ $breadcrumbs = [
                     <div>
                         <label class="block text-sm font-medium text-gray-700">Límite máximo de citas diarias</label>
                         <input type="number" name="max_appointments_per_day" value="{{ $settings->max_appointments_per_day }}" placeholder="Sin límite" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                        <span class="text-xs text-gray-500">Cierra automáticamente el día al alcanzar esta cifra.</span>
+                        <span class="text-xs text-gray-500">Cuenta solo las citas de esta agenda. Al llegar a la cifra el día se cierra para los pacientes; desde «Agendar cita» puedes autorizar un sobrecupo con motivo.</span>
                     </div>
 
                     <div class="form-group">
@@ -92,6 +92,21 @@ $breadcrumbs = [
                     </div>
                 </div>
 
+            </div>
+
+            <!-- SECCIÓN: Festivos -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2"><x-ui-icon name="clock" class="h-5 w-5 text-blue-600" /> Festivos</h2>
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <label class="font-medium text-gray-700 block">Atiendo en festivos</label>
+                        <span class="text-xs text-gray-500">Apagado (lo de siempre): los festivos de Colombia no se ofrecen turnos. Encendido: los festivos se agendan con tu horario normal del día. Las ausencias que registres siguen cerrando el día.</span>
+                    </div>
+                    <button type="button" role="switch" :aria-checked="attendsHolidays" @click="attendsHolidays = !attendsHolidays" :class="attendsHolidays ? 'bg-blue-600' : 'bg-gray-200'" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out">
+                        <input type="hidden" name="attends_holidays" :value="attendsHolidays ? 1 : 0">
+                        <span :class="attendsHolidays ? 'translate-x-5' : 'translate-x-0'" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out mt-0.5 ml-0.5"></span>
+                    </button>
+                </div>
             </div>
 
             <!-- SECCIÓN 3: Cancelaciones -->
@@ -109,14 +124,41 @@ $breadcrumbs = [
                         </button>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" x-show="allowCancellation" x-transition>
+                    <div class="flex items-center justify-between gap-4">
+                        <div>
+                            <label class="font-medium text-gray-700 block">Permitir que el paciente reagende</label>
+                            <span class="text-xs text-gray-500">El paciente puede mover su cita a otro horario disponible desde su panel, con el mismo tiempo de aviso previo.</span>
+                        </div>
+                        <button type="button" role="switch" :aria-checked="allowRescheduling" @click="allowRescheduling = !allowRescheduling" :class="allowRescheduling ? 'bg-blue-600' : 'bg-gray-200'" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out">
+                            <input type="hidden" name="allow_patient_rescheduling" :value="allowRescheduling ? 1 : 0">
+                            <span :class="allowRescheduling ? 'translate-x-5' : 'translate-x-0'" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out mt-0.5 ml-0.5"></span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" x-show="allowCancellation || allowRescheduling" x-transition>
                         <div>
                             <label class="block text-sm font-medium text-gray-700">Tiempo de aviso previo requerido (Horas)</label>
                             <input type="number" name="cancellation_notice_hours" value="{{ $settings->cancellation_notice_hours }}" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                            <span class="text-xs text-gray-500">Límite de tiempo antes de la cita para poder cancelar (ej: 24h).</span>
+                            <span class="text-xs text-gray-500">Límite de tiempo antes de la cita para poder cancelar o reagendar (ej: 24h).</span>
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- SECCIÓN 4: Notificaciones -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2"><x-ui-icon name="bell" class="h-5 w-5 text-blue-600" /> Notificaciones</h2>
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <label class="font-medium text-gray-700 block">Avisos de citas por correo</label>
+                        <span class="text-xs text-gray-500">Te escribimos cuando se reserva, se cancela o se reagenda una cita, y cuando se cambia el médico de una cita. Los avisos dentro de la plataforma (la campana) y los correos de tu cuenta (pagos, plan, seguridad) no se apagan.</span>
+                    </div>
+                    <button type="button" role="switch" :aria-checked="emailNotifications" @click="emailNotifications = !emailNotifications" :class="emailNotifications ? 'bg-blue-600' : 'bg-gray-200'" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out">
+                        <input type="hidden" name="email_notifications" :value="emailNotifications ? 1 : 0">
+                        <span :class="emailNotifications ? 'translate-x-5' : 'translate-x-0'" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out mt-0.5 ml-0.5"></span>
+                    </button>
+                </div>
+
             </div>
 
             <!-- BOTÓN DE ENVÍO -->

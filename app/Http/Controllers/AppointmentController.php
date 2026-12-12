@@ -105,7 +105,7 @@ class AppointmentController extends Controller
             'doctor'      => $appointment->doctor?->user?->name ?? 'Profesional no asignado',
             'clinic'      => $appointment->clinic?->name ?? null,
             'service'     => $appointment->service?->name ?? 'Consulta General',
-            'type'        => $appointment->service?->type ?? 'physical',
+            'type'        => ($appointment->isVirtual() ? 'virtual' : 'physical'),
             'date'        => $appointment->date->format('d/m/Y'), // ✅ Seguro gracias al cast del modelo
             'time'        => Carbon::parse($appointment->start_time)->format('g:i A'),
             'duration'    => $appointment->duration,
@@ -215,8 +215,7 @@ class AppointmentController extends Controller
             }])->find($addressId);
 
             if ($address) {
-                $hasVirtualService = $address->services->contains('type', 'virtual');
-                $isVirtualAddress = ($address->type === 'virtual' || $hasVirtualService); 
+                $isVirtualAddress = \App\Support\Modality::isVirtual($address->services->first(), $address);
             }
         }
 
@@ -357,12 +356,11 @@ class AppointmentController extends Controller
 
         $settings = $address->clinic_id ? $address->clinic->settings : $doctor->settings;
         $acceptsPayments = $settings ? (bool)$settings->accepts_online_payments : false;
-        $requiresApproval = false; // La aprobación manual de citas ya no existe.
         
-        $isVirtual = $serviceSpecific->type === 'virtual' || $address->type === 'virtual';
+        $isVirtual = \App\Support\Modality::isVirtual($serviceSpecific, $address);
         $onlineRequired = $isVirtual || $acceptsPayments;
 
-        $status = $requiresApproval ? AppointmentStatus::PENDING->value : AppointmentStatus::CONFIRMED->value;
+        $status = AppointmentStatus::CONFIRMED->value;
         $payment_status = PaymentStatus::PENDING->value;
         $paymentExpiresAt = null;
         $paidAt = null;
