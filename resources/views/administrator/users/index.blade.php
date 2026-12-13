@@ -17,6 +17,10 @@ $breadcrumbs = [
         <div class="border-b border-slate-200 pb-5">
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Directorio Operativo de Usuarios</h1>
             <p class="text-sm text-slate-500 mt-1">Busca, administra, activa o recupera accesos de usuarios ante cualquier reporte técnico urgente.</p>
+            <div class="my-3 flex flex-wrap gap-2">
+                <a href="{{ route('administrator.messages.create') }}" class="py-2 px-3 text-xs font-semibold rounded-lg bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-50 transition inline-flex items-center gap-2"><x-ui-icon name="bell" class="h-4 w-4" /> Aviso a un grupo</a>
+                <a href="{{ route('administrator.messages.index') }}" class="py-2 px-3 text-xs font-semibold rounded-lg bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">Avisos enviados</a>
+            </div>
             <!-- Botón de Registro Rápido de Staff -->
             <div class="my-3">
                 <a href="{{ route('administrator.users.createAdmin') }}" class="py-2 px-3 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition">
@@ -167,6 +171,11 @@ $breadcrumbs = [
                                             <a href="{{ route('administrator.users.courtesy.revoke', $item) }}" class="py-1.5 px-3 text-xs font-semibold rounded-lg bg-white text-red-600 border border-red-200 hover:bg-red-50 transition" title="Retirar el plan regalado">Quitar cortesía</a>
                                         @endif
 
+                                        <!-- Enviar aviso (correo + notificación en su cuenta) -->
+                                        <button type="button" x-data x-on:click="$dispatch('open-user-message', { action: @js(route('administrator.users.message', $item)), name: @js($item->name) })" class="p-1.5 rounded-lg bg-white text-indigo-600 border border-slate-200 hover:bg-slate-50 transition" title="Enviar aviso por correo y notificación" aria-label="Enviar aviso a {{ $item->name }}">
+                                            <x-ui-icon name="bell" class="h-4 w-4" />
+                                        </button>
+
                                         <!-- Switch de Estado (Activar/Desactivar) -->
                                         <form action="{{ route('administrator.users.toggle', $item) }}" method="POST" onsubmit="return confirm('¿Deseas alterar el estado de acceso de este usuario en producción?');">
                                             @csrf
@@ -220,4 +229,5 @@ $breadcrumbs = [
             </div>
         @endif
     </div>
+@include('administrator.users._message-modal')
 </x-admin-layout>

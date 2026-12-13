@@ -132,6 +132,11 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     // 3. Disparador manual de recuperación de contraseña
     Route::post('/users/{user}/reset-password', [UserManagementController::class, 'sendResetLink'])
         ->name('administrator.users.reset');
+    Route::post('/users/{user}/message', [\App\Http\Controllers\Admin\UserMessageController::class, 'storeUser'])->name('administrator.users.message');
+    Route::get('/admin-messages', [\App\Http\Controllers\Admin\UserMessageController::class, 'index'])->name('administrator.messages.index');
+    Route::get('/admin-messages/create', [\App\Http\Controllers\Admin\UserMessageController::class, 'create'])->name('administrator.messages.create');
+    Route::post('/admin-messages', [\App\Http\Controllers\Admin\UserMessageController::class, 'storeBulk'])->name('administrator.messages.store');
+    Route::post('/admin-messages/settings', [\App\Http\Controllers\Admin\UserMessageController::class, 'saveSettings'])->name('administrator.messages.settings');
 
     // Rutas para la creación de administradores del staff
     Route::get('/users/create-admin', [UserManagementController::class, 'createAdmin'])->name('administrator.users.createAdmin');
