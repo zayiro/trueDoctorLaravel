@@ -51,6 +51,12 @@
             'active' => request()->routeIs('administrator.ai-chat.*'),
         ],
         [
+            'name'   => 'Preguntas y respuestas',
+            'icon'   => \App\Support\Icons::svg('chat', 'w-5 h-5'),
+            'href'   => route('administrator.questions.index'),
+            'active' => request()->routeIs('administrator.questions.*'),
+        ],
+        [
             'name'   => 'SMS de las citas',
             'icon'   => \App\Support\Icons::svg('bell', 'w-5 h-5'),
             'href'   => route('administrator.appointment-sms.index'),

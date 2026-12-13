@@ -58,6 +58,9 @@
                     <li><a href="{{ route('skin-analysis.index') }}">Analisis de Piel IA</a></li>
                     <li><a href="{{ route('doctors.landing') }}">Doctores cerca de mí</a></li>
                     <li><a href="{{ \Illuminate\Support\Facades\Route::has('publications.index') ? route('publications.index') : url('/publications') }}">Publicaciones de médicos</a></li>
+                    @if (\Illuminate\Support\Facades\Route::has('questions.index') && \App\Services\Questions\QuestionSettings::enabled())
+                        <li><a href="{{ route('questions.index') }}">Preguntas a médicos</a></li>
+                    @endif
                     <li><a href="{{ route('ai-chat.landing') }}">Chat de Salud IA<span class="od-footer-new">Nuevo</span></a></li>
                     <li><a href="{{ route('tour.show') }}">Recorrido por la plataforma</a></li>
                     <li><a href="{{ route('plans.index') }}">Planes</a></li>

@@ -152,6 +152,15 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::put('/admin/appointment-sms', [\App\Http\Controllers\Admin\AppointmentSmsSettingController::class, 'update'])->name('administrator.appointment-sms.update');
     Route::get('/admin/booking-settings', [\App\Http\Controllers\Admin\BookingSettingController::class, 'index'])->name('administrator.booking-settings.index');
     Route::put('/admin/booking-settings', [\App\Http\Controllers\Admin\BookingSettingController::class, 'update'])->name('administrator.booking-settings.update');
+    Route::get('/admin/questions', [\App\Http\Controllers\Admin\QuestionSettingController::class, 'index'])->name('administrator.questions.index');
+    Route::put('/admin/questions', [\App\Http\Controllers\Admin\QuestionSettingController::class, 'update'])->name('administrator.questions.update');
+    Route::get('/admin/questions/queue', [\App\Http\Controllers\Admin\QuestionModerationController::class, 'index'])->name('administrator.questions.queue');
+    Route::post('/admin/questions/{question}/approve', [\App\Http\Controllers\Admin\QuestionModerationController::class, 'approve'])->whereNumber('question')->middleware('throttle:60,1')->name('administrator.questions.approve');
+    Route::post('/admin/questions/{question}/reject', [\App\Http\Controllers\Admin\QuestionModerationController::class, 'reject'])->whereNumber('question')->middleware('throttle:60,1')->name('administrator.questions.reject');
+    Route::post('/admin/questions/{question}/reopen', [\App\Http\Controllers\Admin\QuestionModerationController::class, 'reopen'])->whereNumber('question')->middleware('throttle:60,1')->name('administrator.questions.reopen');
+    Route::post('/admin/questions/{question}/reassign', [\App\Http\Controllers\Admin\QuestionModerationController::class, 'reassign'])->whereNumber('question')->middleware('throttle:60,1')->name('administrator.questions.reassign');
+    Route::post('/admin/questions/answers/{answer}/hide', [\App\Http\Controllers\Admin\QuestionModerationController::class, 'hideAnswer'])->whereNumber('answer')->middleware('throttle:60,1')->name('administrator.questions.answers.hide');
+    Route::post('/admin/questions/answers/{answer}/unhide', [\App\Http\Controllers\Admin\QuestionModerationController::class, 'unhideAnswer'])->whereNumber('answer')->middleware('throttle:60,1')->name('administrator.questions.answers.unhide');
     Route::get('/admin/appointments-review', [\App\Http\Controllers\Admin\AppointmentReviewController::class, 'index'])->name('administrator.appointments-review.index');
     Route::get('/admin/patient-profile', [\App\Http\Controllers\Admin\PatientProfileSettingController::class, 'index'])->name('administrator.patient-profile.index');
     Route::put('/admin/patient-profile', [\App\Http\Controllers\Admin\PatientProfileSettingController::class, 'update'])->name('administrator.patient-profile.update');
@@ -218,6 +227,11 @@ Route::middleware(['auth', 'role:doctor'])->group(function () {
     Route::patch('/partner/publications/{publication}/hide', [\App\Http\Controllers\PartnerPublicationController::class, 'hide'])->name('partner.publications.hide');
     Route::patch('/partner/publications/{publication}/unhide', [\App\Http\Controllers\PartnerPublicationController::class, 'unhide'])->name('partner.publications.unhide');
     Route::delete('/partner/publications/{publication}', [\App\Http\Controllers\PartnerPublicationController::class, 'destroy'])->name('partner.publications.destroy');
+    Route::get('/partner/questions', [\App\Http\Controllers\PartnerQuestionController::class, 'index'])->name('partner.questions.index');
+    Route::get('/partner/questions/{question}', [\App\Http\Controllers\PartnerQuestionController::class, 'show'])->whereNumber('question')->name('partner.questions.show');
+    Route::post('/partner/questions/{question}/answer', [\App\Http\Controllers\PartnerQuestionController::class, 'answer'])->whereNumber('question')->middleware('throttle:20,1')->name('partner.questions.answer');
+    Route::put('/partner/questions/answers/{answer}', [\App\Http\Controllers\PartnerQuestionController::class, 'update'])->whereNumber('answer')->middleware('throttle:20,1')->name('partner.questions.answers.update');
+    Route::delete('/partner/questions/answers/{answer}', [\App\Http\Controllers\PartnerQuestionController::class, 'destroy'])->whereNumber('answer')->middleware('throttle:20,1')->name('partner.questions.answers.destroy');
 
     // Mis liquidaciones (médico)
     Route::get('/partner/payouts', [\App\Http\Controllers\PartnerPayoutController::class, 'index'])->name('partner.payouts.index');
@@ -628,9 +642,6 @@ Route::get('/departments/{department}/cities', function ($deptId) {
 // Ruta pública para que Google rastree todos tus enlaces indexables
 Route::get('/sitemap.xml', [SearchController::class, 'generateSitemap'])->name('seo.sitemap');
 
-Route::get('/robots.txt', function () {
-    return response()->view('robots', [], 200)->header('Content-Type', 'text/plain');
-});
 
 // Ruta pública para congelar la geolocalización del paciente en la sesión de Laravel
 Route::post('/api/session/location', [SearchController::class, 'saveDeviceLocationToSession'])->name('api.session.location');
@@ -641,6 +652,18 @@ Route::post('/api/session/location', [SearchController::class, 'saveDeviceLocati
 Route::get('/sintomas', [SymptomDirectoryController::class, 'index'])->name('symptom.index');
 // LA RUTA SEO DINÁMICA: Google y los usuarios entrarán aquí
 Route::get('/sintomas/{slug}', [SymptomDirectoryController::class, 'show'])->name('symptom.landing');
+
+// Preguntas de pacientes a los médicos (fase 1: recibir la pregunta y confirmar el correo)
+Route::get('/questions', [\App\Http\Controllers\QuestionController::class, 'index'])->name('questions.index');
+Route::post('/questions', [\App\Http\Controllers\QuestionController::class, 'store'])->middleware(\Spatie\Honeypot\ProtectAgainstSpam::class)->name('questions.store');
+Route::get('/questions/terms', [\App\Http\Controllers\QuestionController::class, 'terms'])->name('questions.terms');
+Route::get('/questions/status/{token}', [\App\Http\Controllers\QuestionController::class, 'status'])->name('questions.status');
+Route::post('/questions/status/{token}/confirm', [\App\Http\Controllers\QuestionController::class, 'confirm'])->middleware('throttle:10,1')->name('questions.confirm');
+Route::post('/questions/status/{token}/resend', [\App\Http\Controllers\QuestionController::class, 'resend'])->middleware('throttle:5,10')->name('questions.resend');
+Route::get('/questions/answered', [\App\Http\Controllers\QuestionController::class, 'answered'])->name('questions.answered');
+// Debe ir DESPUÉS de las rutas de /questions/<palabra>: es la página de una pregunta respondida.
+Route::get('/questions/{slug}', [\App\Http\Controllers\QuestionController::class, 'show'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('questions.show');
+Route::get('/questions/followup/{followup}/unsubscribe', [\App\Http\Controllers\QuestionFollowupController::class, 'unsubscribe'])->middleware('throttle:30,1')->whereNumber('followup')->name('questions.followup.unsubscribe');
 
 // Directorio médico de socios ordenado por planes de suscripción
 Route::redirect('/medical-directory', '/search', 301)->name('medical.directory');

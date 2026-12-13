@@ -26,6 +26,15 @@
             'visible' => true,
         ],
         [
+            'name'    => 'Preguntas de pacientes',
+            'icon'    => \App\Support\Icons::svg('chat', 'w-5 h-5'),
+            'href'    => route('partner.questions.index'),
+            'active'  => request()->routeIs('partner.questions.*'),
+            'badge'   => \App\Services\Questions\QuestionAnswering::inboxCountFor($user->doctor) ?: null,
+            'badge_class' => 'bg-blue-600',
+            'visible' => $user->role === 'doctor' && $user->doctor && \App\Services\Questions\QuestionSettings::enabled(),
+        ],
+        [
             'name'    => 'Notificaciones',
             'icon'    => '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/></svg>',
             'href'    => route('notifications.index'),
@@ -132,11 +141,11 @@
             'visible' => $hasIndividualPlan,
         ],
         [
-            'name' => 'Conocimientos Médicos',
+            'name' => 'Enfermedades que atiendo',
             'icon' => '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.174L4.3 12m-.04-1.826a5.25 5.25 0 0 1 10.48 0M4.26 10.174a5.25 5.25 0 0 0 10.48 0m0 1.826a5.25 5.25 0 0 1-10.48 0M14.74 12l.04-1.826m0 1.826a5.25 5.25 0 0 0-10.48 0M19.5 12h-4.5m4.5 0a3 3 0 0 1-3 3h-3m6-3a3 3 0 0 0-3-3h-3m0 6h-3m3 0a3 3 0 0 1-3-3V9m3 6a3 3 0 0 0-3-3V9m0 0V5.25A2.25 2.25 0 0 0 8.25 3h-1.5A2.25 2.25 0 0 0 4.5 5.25V9"/></svg>',
             'href' => route('partner.expertises.index'),
-            'active' => request()->routeIs('partner.expertises.index'),
-            'visible' => true,
+            'active' => request()->routeIs('partner.expertises.*'),
+            'visible' => ($user?->role === 'doctor'),
         ],
         [
             'name' => 'Mis liquidaciones',

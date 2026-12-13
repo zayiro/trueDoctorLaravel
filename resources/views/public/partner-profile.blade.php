@@ -119,6 +119,25 @@ Los bloques de reseñas, galería y contacto viven en public/profile/_reviews, _
                     </section>
                 @endif
 
+                {{-- Enfermedades y dolencias que atiende: texto visible y real (los buscadores lo leen; no se oculta ni cambia según quién mira) --}}
+                @if ($pp['expertises'])
+                    <section class="pf-card" aria-labelledby="h-exp">
+                        <h2 id="h-exp" class="pf-h2">Enfermedades y dolencias que atiende</h2>
+                        <p class="pf-note">Información declarada por el profesional.</p>
+                        @foreach ($pp['expertises'] as $exp)
+                            <h3 class="pf-h3" @if ($loop->first) style="margin-top:0" @endif>{{ $exp['name'] }}</h3>
+                            @if ($exp['symptoms'])
+                                <p class="pf-note" style="margin-bottom:6px">Síntomas con los que suelen consultar:</p>
+                                <ul class="pf-tags">
+                                    @foreach ($exp['symptoms'] as $symptom)
+                                        <li class="pf-chip pf-chip--sky">{{ $symptom }}</li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        @endforeach
+                    </section>
+                @endif
+
                 {{-- Servicios y precios --}}
                 @if ($pp['offers'])
                     <section id="servicios" class="pf-card pf-anchor" aria-labelledby="h-serv">
@@ -242,6 +261,9 @@ Los bloques de reseñas, galería y contacto viven en public/profile/_reviews, _
 
                 {{-- Publicaciones del médico (últimas 3) --}}
                 @include('public.profile._publications')
+
+                {{-- Respuestas del médico a preguntas de pacientes (cuántas, según su plan) --}}
+                @include('public.profile._answers')
 
                 {{-- Preguntas frecuentes --}}
                 @if ($pp['faqs'])

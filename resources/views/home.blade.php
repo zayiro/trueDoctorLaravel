@@ -1,6 +1,6 @@
 <x-guest-layout 
-    meta_title="OpenDoctor | Agenda tu Cita Médica Virtual o Presencial con los mejores especialistas de tu ciudad." 
-    meta_description="Encuentra y agenda citas virtuales o presenciales con los mejores médicos en OpenDoctor. Ofrecemos software de gestión médica, historias clínicas electrónicas y telemedicina para profesionales de la salud."
+    :meta_title="\App\Support\PageSeo::home()['title']"
+    :meta_description="\App\Support\PageSeo::home()['description']"
     meta_canonical="{{ $finalCanonical }}"
 >
     <!---hacer que la descripcion sea un array y cambiarlo aleatoriamente--->
@@ -722,6 +722,9 @@
 
     {{-- Opiniones de pacientes: reseñas reales + testimonios con permiso (config/testimonials.php), carrusel al azar --}}
     @include('public.home-reviews')
+
+    {{-- Pregúntale a un médico (solo con la sección de preguntas encendida) --}}
+    @include('public.home-questions')
 
     <!-- Texto de Privacidad de los datos del paciente medico -->
     <section class="py-16 px-4 bg-white">

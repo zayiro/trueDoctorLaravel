@@ -32,6 +32,7 @@ class Plan extends Model
         'max_video_seconds',
         'max_image_mb',
         'max_video_mb',
+        'max_profile_answers',
         'price',
         'duration_days',
         'active',

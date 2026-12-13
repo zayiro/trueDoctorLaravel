@@ -37,6 +37,9 @@ final class PlanFields
                 'max_videos_per_publication'       => ['Videos por publicación', 'int', 0, 5, null],
                 'max_video_seconds'                => ['Duración máxima del video (segundos)', 'int', 5, 600, '90 = un minuto y medio.'],
             ],
+            'Preguntas y respuestas' => [
+                'max_profile_answers' => ['Respuestas visibles en la ficha pública', 'int', 0, 20, 'Cuántas respuestas del médico a preguntas de pacientes muestra su ficha (las más recientes). 0 = la ficha no muestra ese bloque.'],
+            ],
             'Archivos que se suben' => [
                 'max_image_mb' => ['Peso máximo de cada foto (MB)', 'int', 1, MediaSpecs::serverMaxMb(), 'Vale para la galería y las publicaciones.'],
                 'max_video_mb' => ['Peso máximo de cada video (MB)', 'int', 1, MediaSpecs::serverMaxMb(), 'Tu servidor acepta hasta ' . MediaSpecs::serverMaxMb() . ' MB por archivo (upload_max_filesize); para ofrecer más hay que subir ese límite primero.'],

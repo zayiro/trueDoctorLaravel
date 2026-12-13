@@ -3,6 +3,7 @@ User-agent: *
 # 1. PERMITIR el rastreo del SEO Programático de síntomas
 Allow: /
 Allow: /sintomas/
+Allow: /questions
 Allow: /search
 Allow: /search-symptom
 Allow: /doctores-cerca-de-mi
@@ -34,6 +35,8 @@ Disallow: /oauth/
 Disallow: /login
 Disallow: /register
 Disallow: /notifications
+# Seguimiento privado de una pregunta (el enlace es personal)
+Disallow: /questions/status/
 # Chat interno paciente-doctor (no toca /chat-salud-ia)
 Disallow: /chat$
 Disallow: /chat/

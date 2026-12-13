@@ -1,6 +1,8 @@
 <x-guest-layout
-    meta_title="Médicos especialistas en {{ ucwords(str_replace('-', ' ', request('specialty'))) }} | OpenDoctor"
-    meta_description="Agenda citas médicas en línea con especialistas en {{ ucwords(str_replace('-', ' ', request('specialty'))) }}. Telemedicina y consulta presencial disponible."
+    :meta_title="\App\Support\PageSeo::search(request('specialty'))['title']"
+    :meta_description="\App\Support\PageSeo::search(request('specialty'))['description']"
+    :meta_canonical="\App\Support\PageSeo::search(request('specialty'))['canonical']"
+    :meta_robots="\App\Support\SearchIndexing::robots(request('specialty'), isset($results) ? $results->total() : null)"
     keywords="citas médicas en línea, citas médicas, {{ ucwords(str_replace('-', ' ', request('specialty'))) }}, telemedicina, especialistas médicos, consulta médica"
 >
     <main class="max-w-7xl mx-auto px-4 py-8">

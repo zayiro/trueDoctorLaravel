@@ -40,7 +40,7 @@ class PublicProfileData
      */
     public static function build(Doctor $doctor, ?AvailabilityResolver $availability, Collection $clinicAddresses, array $reviewSummary): array
     {
-        $doctor->loadMissing(['user', 'specialties', 'settings', 'educations', 'insurances', 'clinics.user']);
+        $doctor->loadMissing(['user', 'specialties', 'settings', 'educations', 'insurances', 'expertises', 'clinics.user']);
 
         $settings = $doctor->settings;
         $name     = trim((string) ($doctor->user?->name ?? 'Especialista'));
@@ -145,6 +145,12 @@ class PublicProfileData
             }
         }
 
+        // Enfermedades y dolencias que declara atender (texto visible en la ficha: es lo que leen los buscadores)
+        $expertises = $doctor->expertises->sortBy('id')->map(fn ($e) => [
+            'name'     => \App\Support\ExpertiseText::name($e->disease_name),
+            'symptoms' => \App\Support\ExpertiseText::parse($e->symptoms_keywords),
+        ])->filter(fn ($e) => $e['name'] !== '')->values()->all();
+
         // Condiciones de la cita (ajustes del médico)
         $conditions = [];
         if ($settings) {
@@ -196,6 +202,7 @@ class PublicProfileData
             'locations'     => $locations,
             'educations'    => $educations,
             'insurances'    => $insurances,
+            'expertises'    => $expertises,
             'patientTypes'  => $patientTypes,
             'social'        => $social,
             'conditions'    => $conditions,
@@ -507,6 +514,9 @@ class PublicProfileData
         }
         if ($d['social']) {
             $physician['sameAs'] = array_column($d['social'], 'url');
+        }
+        if ($d['expertises']) {
+            $physician['knowsAbout'] = array_column($d['expertises'], 'name');
         }
         $physical = collect($d['locations'])->firstWhere('type', 'physical');
         if ($physical && $physical['address']) {

@@ -185,8 +185,27 @@
     </url>
     @endforeach
 
+    {{-- Preguntas respondidas por médicos (solo las que tienen respuesta publicada) --}}
+    @php($questionPages = $questionPages ?? collect())
+    @if ($questionPages->isNotEmpty())
+    <url>
+        <loc>{{ route('questions.answered') }}</loc>
+        <lastmod>{{ now()->toIso8601String() }}</lastmod>
+        <changefreq>daily</changefreq>
+        <priority>0.7</priority>
+    </url>
+    @foreach($questionPages as $qp)
+    <url>
+        <loc>{{ route('questions.show', $qp->slug) }}</loc>
+        <lastmod>{{ \Carbon\Carbon::parse($qp->last_answer_at ?? $qp->updated_at)->toIso8601String() }}</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    @endforeach
+    @endif
+
     {{-- Especialidades médicas --}}
-    @foreach($specialties as $specialty)
+    @foreach(\App\Support\SearchIndexing::filter($specialties) as $specialty)
     <url>
         <loc>https://opendoctor.online/search?specialty={{ $specialty->slug }}</loc>
         <lastmod>{{ now()->toIso8601String() }}</lastmod>

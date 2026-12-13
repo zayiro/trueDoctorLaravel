@@ -2,131 +2,108 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Doctor;
 use App\Models\MedicalExpertise;
+use App\Support\ExpertiseText;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
+/**
+ * «Enfermedades que atiendo» del médico (panel). Lo que escribe aquí se publica en su ficha pública
+ * (/partner-profile/{slug}) como texto visible y como `knowsAbout` en los datos estructurados de Google.
+ */
 class MedicalExpertiseController extends Controller
 {
-    /**
-     * Obtiene el Tenant actual (Doctor o Clinic) y su respectiva columna en la BD.
-     */
-    private function getOwner(): array
+    /** Médico dueño de la sesión (la ruta ya exige rol médico; esto es el seguro por si cambia). */
+    private function doctor(): Doctor
     {
-        $user = auth()->user();
+        $doctor = auth()->user()?->doctor;
+        abort_unless($doctor, 403);
 
-        if ($user->role === 'clinic') {
-            return [
-                'model' => $user->clinic,
-                'column' => 'clinic_id',
-                'id' => $user->clinic->id
-            ];
-        }
-
-        if ($user->role === 'doctor') {
-            return [
-                'model' => $user->doctor,
-                'column' => 'doctor_id',
-                'id' => $user->doctor->id
-            ];
-        }
-
-        abort(403, 'Unauthorized tenant role.');
+        return $doctor;
     }
 
-    /**
-     * Listado de especialidades médicas o enfermedades del Tenant actual.
-     */
-    public function index()
+    /** Un médico solo toca lo suyo. */
+    private function authorizeOwn(MedicalExpertise $expertise, Doctor $doctor): void
     {
-        $owner = $this->getOwner();
-        
-        // Filtra dinámicamente según el tipo de inquilino conectado
-        $expertises = MedicalExpertise::where($owner['column'], $owner['id'])->get();
-        
-        return view('partner.expertises.index', compact('expertises', 'owner'));
+        abort_unless((int) $expertise->doctor_id === (int) $doctor->id, 403);
     }
 
-    /**
-     * Procesa y almacena una nueva área de experiencia médica.
-     */
-    public function store(Request $request)
+    private function publicUrl(Doctor $doctor): ?string
     {
-        $owner = $this->getOwner();
+        return $doctor->slug ? route('partner.profile.show', ['slug' => $doctor->slug]) : null;
+    }
 
-        // 1. Validación de reglas de negocio básicas
-        $validated = $request->validate([
-            'disease_name' => ['required', 'string', 'max:255'],
-            'symptoms_keywords' => ['required', 'string'],
+    /** Limpia lo escrito ANTES de validar (así «   » cuenta como vacío y los síntomas quedan sin repetidos). */
+    private function validated(Request $request, Doctor $doctor, ?MedicalExpertise $current = null): array
+    {
+        $request->merge([
+            'disease_name'      => ExpertiseText::name($request->input('disease_name')),
+            'symptoms_keywords' => ExpertiseText::normalize($request->input('symptoms_keywords')),
         ]);
 
-        // 2. Validación de límites de suscripción del SaaS
-        if (method_exists($owner['model'], 'canAddMoreExpertises') && !$owner['model']->canAddMoreExpertises()) {
-            return redirect()->back()->with('error', 'Your current plan limit for medical expertises has been reached.');
-        }
-
-        // 3. Asignación masiva inyectando dinámicamente la columna del dueño
-        MedicalExpertise::create(array_merge($validated, [
-            $owner['column'] => $owner['id']
-        ]));
-
-        return redirect()->route('partner.expertises.index')
-            ->with('success', 'Medical expertise added successfully.');
+        return $request->validate([
+            'disease_name' => [
+                'required', 'string', 'max:255',
+                Rule::unique('medical_expertises', 'disease_name')->where('doctor_id', $doctor->id)->ignore($current?->id),
+            ],
+            'symptoms_keywords' => ['required', 'string'],
+        ], [
+            'disease_name.required'      => 'Escribe el nombre de la enfermedad o dolencia.',
+            'disease_name.max'           => 'El nombre es muy largo (máximo 255 caracteres).',
+            'disease_name.unique'        => 'Ya tienes registrada esa enfermedad. Edítala para agregarle más síntomas.',
+            'symptoms_keywords.required' => 'Agrega al menos un síntoma con el que lleguen tus pacientes.',
+        ]);
     }
 
-    /**
-     * Formulario de edición con validación estricta de Tenancy.
-     */
+    public function index()
+    {
+        $doctor     = $this->doctor();
+        $expertises = $doctor->expertises()->orderBy('id')->get();
+        $publicUrl  = $this->publicUrl($doctor);
+
+        return view('partner.expertises.index', compact('expertises', 'publicUrl'));
+    }
+
+    public function store(Request $request)
+    {
+        $doctor = $this->doctor();
+        $data   = $this->validated($request, $doctor);
+
+        $doctor->expertises()->create($data);
+
+        return redirect()->route('partner.expertises.index')
+            ->with('success', 'Listo: agregaste «' . $data['disease_name'] . '». Ya aparece en tu perfil público.');
+    }
+
     public function edit(MedicalExpertise $expertise)
     {
-        $owner = $this->getOwner();
-
-        // SEGURIDAD: Evitar que un inquilino altere o inspeccione registros ajenos
-        if ($expertise->{$owner['column']} !== $owner['id']) {
-            abort(403, 'Unauthorized action.');
-        }
+        $doctor = $this->doctor();
+        $this->authorizeOwn($expertise, $doctor);
 
         return view('partner.expertises.edit', compact('expertise'));
     }
 
-    /**
-     * Procesa la actualización del registro médico.
-     */
     public function update(Request $request, MedicalExpertise $expertise)
     {
-        $owner = $this->getOwner();
+        $doctor = $this->doctor();
+        $this->authorizeOwn($expertise, $doctor);
 
-        // SEGURIDAD: Control de acceso basado en pertenencia del Tenant
-        if ($expertise->{$owner['column']} !== $owner['id']) {
-            abort(403, 'Unauthorized action.');
-        }
-
-        $validated = $request->validate([
-            'disease_name' => ['required', 'string', 'max:255'],
-            'symptoms_keywords' => ['required', 'string'],
-        ]);
-
-        $expertise->update($validated);
+        $expertise->update($this->validated($request, $doctor, $expertise));
 
         return redirect()->route('partner.expertises.index')
-            ->with('success', 'Medical expertise updated successfully.');
+            ->with('success', 'Cambios guardados en «' . $expertise->disease_name . '».');
     }
 
-    /**
-     * Elimina el registro médico del ecosistema del Tenant.
-     */
     public function destroy(MedicalExpertise $expertise)
     {
-        $owner = $this->getOwner();
+        $doctor = $this->doctor();
+        $this->authorizeOwn($expertise, $doctor);
 
-        // SEGURIDAD: Evitar eliminación cruzada entre cuentas
-        if ($expertise->{$owner['column']} !== $owner['id']) {
-            abort(403, 'Unauthorized action.');
-        }
-
+        $name = $expertise->disease_name;
         $expertise->delete();
 
         return redirect()->route('partner.expertises.index')
-            ->with('success', 'Medical expertise removed successfully.');
+            ->with('success', 'Quitaste «' . $name . '» de tu perfil.');
     }
 }
