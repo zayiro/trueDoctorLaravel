@@ -66,7 +66,7 @@
                             </div>
                             <h3 class="text-lg font-bold text-slate-900">¡Mensaje enviado con éxito!</h3>
                             <p class="text-sm text-slate-500 max-w-xs mx-auto">
-                                El especialista ha recibido tu solicitud y se pondrá en contacto contigo a la mayor brevedad.
+                                Recibimos tu mensaje. Lo revisamos y se lo enviamos al especialista; si responde, lo hará a tu correo.
                             </p>
                             <button type="button" @click="isSuccess = false" class="text-xs font-semibold text-sky-600 hover:text-sky-700 underline">
                                 Enviar otro mensaje
@@ -137,8 +137,9 @@
                                     </button>
                                 </div>
 
+                                {{-- REVISAR CON ABOGADO: aviso de revisión previa del mensaje y de no escribir datos clínicos en este formulario --}}
                                 <p class="text-center text-slate-500 text-xs mt-4 leading-normal">
-                                    El profesional recibirá tu mensaje y te contactará directamente.
+                                    Revisamos cada mensaje antes de enviarlo al profesional. No escribas datos clínicos ni urgencias en este formulario.
                                 </p>
                             </form>
                         </div>

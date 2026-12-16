@@ -33,6 +33,13 @@
             'badge' => rescue(fn () => \App\Models\ContactMessage::where('is_read', false)->count(), 0) ?: null,
         ],
         [
+            'name'   => 'Mensajes a médicos',
+            'icon'   => \App\Support\Icons::svg('chat', 'w-5 h-5'),
+            'href'   => route('administrator.doctor-messages.index'),
+            'active' => request()->routeIs('administrator.doctor-messages.*'),
+            'badge'  => rescue(fn () => \App\Services\DoctorContacts\DoctorContactModerator::pendingCount(), 0) ?: null,
+        ],
+        [
             'name' => 'Perfil clínico paciente',
             'icon' => '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 0 0 0 6.364L12 20.364l7.682-7.682a4.5 4.5 0 0 0-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 0 0-6.364 0Z"/></svg>',
             'href' => route('administrator.patient-profile.index'),

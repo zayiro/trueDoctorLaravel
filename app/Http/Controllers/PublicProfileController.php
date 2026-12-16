@@ -7,13 +7,12 @@ use App\Models\Clinic;
 use App\Models\Address;
 use App\Models\Specialty;
 use App\Models\Appointment;
-use App\Models\ContactMessage;
+use App\Models\DoctorContactMessage;
 use App\Services\ReviewService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Str;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Services\Availability\AvailabilityQuery;
@@ -758,28 +757,15 @@ class PublicProfileController extends Controller
         $phone   = $this->sanitizeText($validated['client_phone'] ?? '');
         $content = $this->sanitizeText($validated['message_content'], true);
 
-        $doctorTitle = $doctor->gender === 'female' ? 'Dra.' : 'Dr.';
-        $doctorName  = $this->sanitizeText($doctorTitle . ' ' . ($doctor->user->name ?? ''));
-
-        // Todo el contexto va dentro del campo "message"
-        $message = implode("\n", [
-            '[Contacto desde perfil público]',
-            "Doctor ID: {$doctor->id}",
-            "Doctor: {$doctorName}",
-            "Nombre: {$name}",
-            "Correo: {$email}",
-            'Teléfono: ' . ($phone !== '' ? $phone : 'No indicado'),
-            '',
-            'Mensaje:',
-            $content,
-        ]);
-
+        // Queda pendiente: el administrador lo revisa antes de enviarlo al correo del médico.
         try {
-            ContactMessage::create([
-                'name'    => $name,
-                'email'   => $email,
-                'subject' => Str::limit("Contacto perfil público - {$doctorName} (ID {$doctor->id})", 190, ''),
-                'message' => $message,
+            DoctorContactMessage::create([
+                'doctor_id'    => $doctor->id,
+                'client_name'  => $name,
+                'client_email' => $email,
+                'client_phone' => $phone !== '' ? $phone : null,
+                'message'      => $content,
+                'status'       => DoctorContactMessage::PENDING,
             ]);
         } catch (\Throwable $e) {
             Log::error('Error guardando contact_message del perfil público', [

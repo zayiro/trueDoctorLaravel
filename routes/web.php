@@ -172,6 +172,9 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/admin/contact', [UserManagementController::class, 'contactMessages'])->name('administrator.contact.index');
     Route::delete('/admin/contact/{id}/delete', [UserManagementController::class, 'destroyContact'])->name('administrator.contact.destroy');
     Route::post('/admin/contact/{id}/reply', \App\Http\Controllers\Admin\ContactReplyController::class)->middleware('throttle:20,1')->name('administrator.contact.reply');
+    Route::get('/admin/doctor-messages', [\App\Http\Controllers\Admin\DoctorContactModerationController::class, 'index'])->name('administrator.doctor-messages.index');
+    Route::post('/admin/doctor-messages/{message}/approve', [\App\Http\Controllers\Admin\DoctorContactModerationController::class, 'approve'])->whereNumber('message')->middleware('throttle:30,1')->name('administrator.doctor-messages.approve');
+    Route::delete('/admin/doctor-messages/{message}', [\App\Http\Controllers\Admin\DoctorContactModerationController::class, 'discard'])->whereNumber('message')->middleware('throttle:30,1')->name('administrator.doctor-messages.discard');
 
     Route::get('/administrator/payouts', [\App\Http\Controllers\Admin\PayoutController::class, 'index'])->name('administrator.payouts.index');
     Route::get('/administrator/payouts/export', [\App\Http\Controllers\Admin\PayoutController::class, 'export'])->name('administrator.payouts.export');
