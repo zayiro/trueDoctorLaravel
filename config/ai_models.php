@@ -17,13 +17,15 @@ return [
     'check_every_days' => 15,
 
     'models' => [
+        // 'modules' = módulos que pueden ofrecer ese modelo (AiModelResolver::forModule). Todo módulo nuevo toma sus modelos de AQUÍ. Módulos hoy: questions, ai_chat, doctor_ai, ai_brief, exams (laboratorio, imágenes e informe clínico) y skin (piel).
         'claude-sonnet-4-5' => ['label' => 'Claude Sonnet 4.5', 'retires_at' => '2026-11-30', 'replacement' => 'claude-sonnet-5-5'],
         'claude-opus-4-5'   => ['label' => 'Claude Opus 4.5',   'retires_at' => '2027-01-22', 'replacement' => 'claude-opus-5-5'],
-        'claude-sonnet-4-6' => ['label' => 'Claude Sonnet 4.6'],
-        'claude-sonnet-5-5' => ['label' => 'Claude Sonnet 5.5'],
+        'claude-sonnet-4-6' => ['label' => 'Claude Sonnet 4.6', 'modules' => ['skin']],
+        'claude-sonnet-5-5' => ['label' => 'Claude Sonnet 5.5', 'modules' => ['questions', 'ai_chat', 'doctor_ai', 'exams', 'skin', 'ai_brief']],
         'claude-haiku-4-5'  => ['label' => 'Claude Haiku 4.5'],
-        'claude-haiku-5-5'  => ['label' => 'Claude Haiku 5.5'],
-        'gpt-4o'            => ['label' => 'GPT-4o (OpenAI)'],
+        'claude-haiku-5-5'  => ['label' => 'Claude Haiku 5.5 (económico)', 'modules' => ['questions', 'ai_chat', 'doctor_ai', 'ai_brief']],
+        'gpt-4o'            => ['label' => 'GPT-4o (OpenAI)', 'modules' => ['questions', 'ai_chat', 'doctor_ai', 'exams', 'ai_brief']],
+        'gpt-4o-mini'       => ['label' => 'GPT-4o mini (más económico)', 'modules' => ['ai_brief']],
     ],
 
     // Modelos que están escritos directamente en el código (no se configuran en el panel).

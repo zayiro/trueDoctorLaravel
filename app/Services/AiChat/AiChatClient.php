@@ -20,7 +20,7 @@ class AiChatClient
      */
     public function ask(string $model, string $system, array $messages): array
     {
-        $provider = config("ai_chat.models.{$model}.provider") ?? (str_starts_with($model, 'gpt-') ? 'openai' : 'anthropic');
+        $provider = (\App\Services\AiModels\AiModelResolver::providerFor($model) === 'openai' ? 'openai' : 'anthropic');
 
         return $provider === 'openai'
             ? $this->openai($model, $system, $messages)

@@ -476,7 +476,8 @@
                 <!-- Contenedor de Imagen -->
                 <div class="relative overflow-hidden transform lg:rotate-1 hover:rotate-0 transition duration-300">
                 <img 
-                    src="{{ asset('images/professional-directory-register-medical.webp') }}" 
+                    src="{{ asset('images/professional-directory-register-medical.webp') }}"
+                    width="425" height="350"
                     alt="Médico especialista registrándose en plataforma OpenDoctor para gestionar citas médicas en línea" 
                     class="h-[350px] w-full object-cover sm:h-[450px] md:w-[500px]"
                     style="mask-image: linear-gradient(to bottom, black 75%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, black 75%, transparent 100%);"
@@ -928,7 +929,7 @@
                             <p class="text-xs text-gray-600 mb-3 font-medium">PROCESADOR DE PAGOS</p>
                             <div class="flex items-center gap-2">
                                 <div class="max-w-xs mx-auto">
-                                    <img src="{{ asset('images/wompi.jpg') }}" 
+                                    <img src="{{ asset('images/wompi.jpg') }}" width="237" height="67" 
                                         alt="Logo de Wompi - Pasarela de pagos segura para citas médicas en línea" 
                                         loading="lazy"
                                         class="w-full h-auto rounded-2xl">

@@ -129,6 +129,12 @@ $pendingReview = ($stats['needs_review'] ?? 0) + ($stats['pending_review'] ?? 0)
                 </div>
             </section>
 
+            <x-admin.prompt-editor module="questions" :values="$values" :custom="$custom" :input-base="$inputBase"
+                title="Instrucciones del filtro"
+                intro="Aquí agregas una indicación para la IA que clasifica las preguntas nuevas. Se usa desde la siguiente pregunta que llegue. Si borras el cuadro y guardas, la IA vuelve a usar solo sus reglas."
+                locked="Las reglas del filtro no se editan desde aquí: el texto de la pregunta es un dato y no una orden, qué cuenta como consulta de salud, contenido inapropiado, datos personales, urgencia y tema sensible, la lista cerrada de especialidades y el formato de la respuesta. La IA solo clasifica: quien decide si la pregunta se aprueba, se rechaza o pasa a la cola es el sistema, con los ajustes de este panel.">
+            </x-admin.prompt-editor>
+
             @foreach ($numbers as $group => $fields)
                 <section class="space-y-4 rounded-xl border border-white/10 bg-slate-800 p-6">
                     <h2 class="text-lg font-bold text-white">{{ $group }}</h2>

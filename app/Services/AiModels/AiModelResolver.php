@@ -19,18 +19,6 @@ use App\Models\Setting;
  */
 class AiModelResolver
 {
-    /** Modelos que el panel permite elegir para exámenes (valor guardado => nombre). */
-    public const EXAM_OPTIONS = [
-        'gpt-4o' => 'GPT-4o (OpenAI)',
-        'claude-sonnet-5-5' => 'Claude Sonnet 5.5',
-    ];
-
-    /** Modelos que el panel permite elegir para el análisis de piel (solo Claude: usa el SDK de Anthropic). */
-    public const SKIN_OPTIONS = [
-        'claude-sonnet-5-5' => 'Claude Sonnet 5.5',
-        'claude-sonnet-4-6' => 'Claude Sonnet 4.6',
-    ];
-
     public const SKIN_KEY = 'skin_ai_model';
     public const SKIN_DEFAULT = 'claude-sonnet-5-5';
 
@@ -62,7 +50,7 @@ class AiModelResolver
     /** Modelo efectivo de un grupo de exámenes ('lab' | 'imaging') y rol ('primary' | 'fallback'). */
     public static function examModel(string $group, string $role): string
     {
-        $fromPanel = self::allowedPanel("{$group}_ai_{$role}_model", self::EXAM_OPTIONS);
+        $fromPanel = self::allowedPanel("{$group}_ai_{$role}_model", self::examOptions());
 
         // Informe clínico del paciente: mientras el admin no elija otro, el MISMO modelo que el informe de laboratorio.
         if ($fromPanel === null && $group === 'report') {
@@ -77,6 +65,36 @@ class AiModelResolver
         return $role === 'primary'
             ? (string) config('services.anthropic.vision_model', 'claude-sonnet-5-5')
             : (string) config('services.openai.vision_model', 'gpt-4o');
+    }
+
+    /**
+     * Modelos que un módulo puede ofrecer: los que en config/ai_models.php traen ese módulo en 'modules' (id => nombre).
+     * ES LA lista de «modelos disponibles»: todo módulo nuevo la usa en vez de su propio catálogo.
+     *
+     * @return array<string, string>
+     */
+    public static function forModule(string $module): array
+    {
+        $out = [];
+        foreach ((array) config('ai_models.models', []) as $id => $info) {
+            if (in_array($module, (array) ($info['modules'] ?? []), true)) {
+                $out[$id] = (string) ($info['label'] ?? $id);
+            }
+        }
+
+        return $out;
+    }
+
+    /** Modelos que el panel permite elegir para exámenes y el informe clínico (los que leen imágenes). */
+    public static function examOptions(): array
+    {
+        return self::forModule('exams');
+    }
+
+    /** Modelos que el panel permite elegir para el análisis de piel. */
+    public static function skinOptions(): array
+    {
+        return self::forModule('skin');
     }
 
     /** Proveedor que sirve un modelo. */
@@ -124,7 +142,7 @@ class AiModelResolver
     /** Modelo efectivo del análisis de piel (informe y validación de la foto). */
     public static function skinModel(): string
     {
-        return self::allowedPanel(self::SKIN_KEY, self::SKIN_OPTIONS) ?? self::SKIN_DEFAULT;
+        return self::allowedPanel(self::SKIN_KEY, self::skinOptions()) ?? self::SKIN_DEFAULT;
     }
 
     /**
@@ -143,7 +161,7 @@ class AiModelResolver
                     'key' => $key,
                     'place' => "Exámenes de {$groupLabel} ({$roleLabel})",
                     'model' => self::examModel($group, $role),
-                    'source' => self::allowedPanel($key, self::EXAM_OPTIONS) !== null ? 'panel' : 'defecto',
+                    'source' => self::allowedPanel($key, self::examOptions()) !== null ? 'panel' : 'defecto',
                 ];
             }
         }
@@ -152,7 +170,7 @@ class AiModelResolver
             'key' => self::SKIN_KEY,
             'place' => 'Análisis de piel',
             'model' => self::skinModel(),
-            'source' => self::allowedPanel(self::SKIN_KEY, self::SKIN_OPTIONS) !== null ? 'panel' : 'defecto',
+            'source' => self::allowedPanel(self::SKIN_KEY, self::skinOptions()) !== null ? 'panel' : 'defecto',
         ];
 
         foreach (self::ROLE_LABELS as $role => $roleLabel) {
@@ -160,7 +178,7 @@ class AiModelResolver
                 'key' => "report_ai_{$role}_model",
                 'place' => "Informe clínico del paciente ({$roleLabel})",
                 'model' => self::examModel('report', $role),
-                'source' => self::allowedPanel("report_ai_{$role}_model", self::EXAM_OPTIONS) !== null ? 'panel' : 'defecto',
+                'source' => self::allowedPanel("report_ai_{$role}_model", self::examOptions()) !== null ? 'panel' : 'defecto',
             ];
         }
 

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Services\AiModels\AiModelResolver;
+use App\Services\AiPrompts\EditablePrompt;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,20 +19,25 @@ class DoctorAiSettingController extends Controller
     {
         $stored = Setting::where('group', 'doctor_ai')->pluck('value', 'key')->all();
 
+        [$values, $custom] = EditablePrompt::forAdmin('doctor_ai', $stored, array_merge(config('doctor_ai.defaults'), $stored));
+
         return view('administrator.doctor-ai.settings', [
-            'values' => array_merge(config('doctor_ai.defaults'), $stored),
-            'models' => config('doctor_ai.models'),
+            'values' => $values,
+            'custom' => $custom,
+            'models' => AiModelResolver::forModule('doctor_ai'),
             'stats' => $this->stats(),
         ]);
     }
 
     public function update(Request $request): RedirectResponse
     {
-        $data = $request->validate($this->rules());
+        EditablePrompt::normalizeRequest('doctor_ai', $request);
+
+        $data = $request->validate($this->rules($request), [], EditablePrompt::attributes('doctor_ai'));
 
         DB::transaction(function () use ($data) {
             foreach ($data as $key => $value) {
-                Setting::updateOrCreate(['key' => $key], ['value' => (string) $value, 'group' => 'doctor_ai']);
+                Setting::updateOrCreate(['key' => $key], ['value' => EditablePrompt::storeValue('doctor_ai', $key, (string) $value), 'group' => 'doctor_ai']);
             }
         });
 
@@ -59,9 +66,9 @@ class DoctorAiSettingController extends Controller
         }
     }
 
-    private function rules(): array
+    private function rules(?Request $request = null): array
     {
-        $model = ['required', Rule::in(array_keys(config('doctor_ai.models')))];
+        $model = ['required', Rule::in(array_keys(AiModelResolver::forModule('doctor_ai')))];
 
         return [
             'doctor_ai_enabled' => ['required', Rule::in(['0', '1'])],
@@ -75,6 +82,7 @@ class DoctorAiSettingController extends Controller
             'doctor_ai_send_specialty' => ['required', Rule::in(['0', '1'])],
             'doctor_ai_model' => $model,
             'doctor_ai_model_fallback' => $model,
+            ...EditablePrompt::rules('doctor_ai', $request),
         ];
     }
 }

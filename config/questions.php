@@ -24,9 +24,13 @@ return [
         // Revisión automática (fase 2)
         'questions_auto_mode'        => '0',        // 0 = la IA solo sugiere y todo pasa por la cola; 1 = aprueba/rechaza lo claro
         'questions_review_sensitive' => '1',        // 1 = los temas sensibles (salud mental, sexual…) pasan siempre por la cola
-        'questions_ai_model'         => 'claude-sonnet-5-5',
+        'questions_ai_model'         => 'claude-haiku-5-5',
         'questions_ai_model_fallback' => 'gpt-4o',  // 'none' = sin respaldo
         'questions_rejected_retention_days' => '30', // días que se guarda una pregunta rechazada o vencida antes de borrarla
+
+        // Instrucciones adicionales del filtro de IA (se editan en Administración → Preguntas y respuestas; vacío = ninguna)
+        'questions_prompt_max_chars' => '1000',
+        'questions_prompt_extra'     => '',
 
         // Respuestas de los médicos (fase 3)
         'questions_answer_min_chars'   => '80',

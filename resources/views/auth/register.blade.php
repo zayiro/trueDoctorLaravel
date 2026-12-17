@@ -121,7 +121,7 @@
                     <!-- Contenedor de Imagen -->
                     <div class="relative overflow-hidden transform lg:rotate-1 hover:rotate-0 transition duration-300">
                     <img 
-                        src="{{ asset('images/doctor-and-patient-consultation-isometric-illustration-png.webp') }}" 
+                        src="{{ asset('images/doctor-and-patient-consultation-isometric-illustration-png.webp') }}" width="350" height="350" 
                         alt="Médico especialista usando plataforma OpenDoctor" 
                         class="h-[350px] w-full object-cover sm:h-[450px] md:w-[500px]"
                         style="mask-image: linear-gradient(to bottom, black 75%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, black 75%, transparent 100%);"

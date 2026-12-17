@@ -24,9 +24,6 @@ class SettingController extends Controller
         'mammography' => '🎀 Mamografía',
     ];
 
-    /** Modelos de IA que el panel permite elegir (valor guardado => nombre). */
-    private const AI_MODELS = \App\Services\AiModels\AiModelResolver::EXAM_OPTIONS;
-
     /** Un modelo primario y uno de respaldo por cada grupo de análisis. */
     private const AI_FIELDS = [
         'lab_ai_primary_model',
@@ -68,8 +65,8 @@ class SettingController extends Controller
             'settings' => Setting::all()->pluck('value', 'key'),
             'examTypes' => self::EXAM_TYPES,
             'decimationTypes' => $this->decimationTypes(),
-            'aiModels' => self::AI_MODELS,
-            'skinModels' => \App\Services\AiModels\AiModelResolver::SKIN_OPTIONS,
+            'aiModels' => \App\Services\AiModels\AiModelResolver::examOptions(),
+            'skinModels' => \App\Services\AiModels\AiModelResolver::skinOptions(),
             'skinModelCurrent' => \App\Services\AiModels\AiModelResolver::skinModel(),
             'commissions' => self::COMMISSIONS,
             'gateway' => self::GATEWAY,
@@ -131,13 +128,13 @@ class SettingController extends Controller
         foreach (self::AI_FIELDS as $field) {
             $schema[$field] = [
                 'group' => 'ai',
-                'rules' => ['required', Rule::in(array_keys(self::AI_MODELS))],
+                'rules' => ['required', Rule::in(array_keys(\App\Services\AiModels\AiModelResolver::examOptions()))],
             ];
         }
 
         $schema[\App\Services\AiModels\AiModelResolver::SKIN_KEY] = [
             'group' => 'ai',
-            'rules' => ['nullable', Rule::in(array_keys(\App\Services\AiModels\AiModelResolver::SKIN_OPTIONS))],
+            'rules' => ['nullable', Rule::in(array_keys(\App\Services\AiModels\AiModelResolver::skinOptions()))],
         ];
 
         // Proveedor de SMS: principal y respaldo. Opcionales a propósito: si la vista no los envía, el guardado sigue funcionando.

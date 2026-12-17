@@ -6,6 +6,7 @@ namespace App\Services\PatientReport;
 
 use App\Models\Setting;
 use App\Services\AiModels\AiModelResolver;
+use App\Services\AiPrompts\EditablePrompt;
 use Illuminate\Validation\Rule;
 use Throwable;
 
@@ -40,6 +41,15 @@ final class PatientReportSettings
     public static function set(string $key, string $value): void
     {
         Setting::updateOrCreate(['key' => $key], ['value' => $value, 'group' => self::GROUP]);
+    }
+
+    /** Textos editables del prompt (Admin → Perfil clínico del paciente → Instrucciones del informe), ya resueltos: el propio o el original. Los consume PatientReportText::systemPrompt(). */
+    public static function promptTexts(): array
+    {
+        return [
+            'style' => EditablePrompt::text('patient_report', 'patient_report_prompt_style'),
+            'extra' => EditablePrompt::text('patient_report', 'patient_report_prompt_extra'),
+        ];
     }
 
     /** Interruptor general: apagado, no se genera ningún informe nuevo (los existentes se conservan). */
@@ -99,10 +109,10 @@ final class PatientReportSettings
         return (string) (self::get(self::MODEL_KEYS[$role] ?? '', '') ?? '');
     }
 
-    /** Reglas de validación de la pantalla del admin. Solo modelos que leen imágenes (AiModelResolver::EXAM_OPTIONS). */
+    /** Reglas de validación de la pantalla del admin. Solo modelos que leen imágenes (AiModelResolver::examOptions()). */
     public static function adminRules(): array
     {
-        $models = array_keys(AiModelResolver::EXAM_OPTIONS);
+        $models = array_keys(AiModelResolver::examOptions());
 
         return [
             'report_enabled'        => ['nullable', 'boolean'],

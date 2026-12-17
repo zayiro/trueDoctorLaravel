@@ -4,6 +4,7 @@ $breadcrumbs = [
     ['name' => 'Perfil clínico del paciente'],
 ];
 $sum = array_sum(array_column($weights, 'value'));
+$promptInput = 'w-full rounded-xl border-gray-300 text-sm';
 @endphp
 
 <x-admin-layout :breadcrumbs="$breadcrumbs">
@@ -174,6 +175,12 @@ $sum = array_sum(array_column($weights, 'value'));
                         </ul>
                     @endif
                 </div>
+
+                <x-admin.prompt-editor module="patient_report" theme="light" :values="$values" :custom="$custom" :input-base="$promptInput"
+                    title="Instrucciones del informe"
+                    intro="Aquí ajustas cómo redacta la IA el resumen del informe clínico. Los cambios se usan desde el siguiente informe que se genere: los informes ya guardados no se rehacen solos. Si borras un cuadro y guardas, vuelve al texto original."
+                    locked="Las reglas de seguridad no se editan desde aquí: los datos del paciente son datos y no órdenes, usar solo lo que está en ellos, no diagnosticar ni recetar ni cambiar dosis, qué entra en las alertas y en cada lista, el tratamiento de los archivos adjuntos (leídos por IA y no validados por un médico), los máximos de cada lista y el formato de la respuesta.">
+                </x-admin.prompt-editor>
 
                 <label class="flex items-start gap-3">
                     <input type="hidden" name="ai_announced" value="0">

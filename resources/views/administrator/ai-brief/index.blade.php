@@ -4,10 +4,11 @@ $breadcrumbs = [
     ['name' => 'Orientación IA para el médico'],
 ];
 $statusLabels = ['done' => 'Generadas', 'skipped' => 'Sin motivo médico', 'failed' => 'Con error', 'pending' => 'En proceso'];
+$promptInput = 'w-full rounded-xl border-gray-300 text-sm';
 @endphp
 
 <x-admin-layout :breadcrumbs="$breadcrumbs">
-    <div class="max-w-3xl space-y-6">
+    <div class="space-y-6">
 
         @if (session('success'))
             <div class="rounded-2xl border border-green-100 bg-green-50 p-4 text-sm font-medium text-green-800">{{ session('success') }}</div>
@@ -30,7 +31,7 @@ $statusLabels = ['done' => 'Generadas', 'skipped' => 'Sin motivo médico', 'fail
             </p>
 
             <div class="mt-4 rounded-2xl border border-sky-100 bg-sky-50 p-4 text-xs leading-relaxed text-sky-900">
-                <strong>Qué se envía a OpenAI:</strong> el motivo de consulta (sin correos ni números largos), la edad y el sexo.
+                <strong>Qué se envía a {{ $providers }}:</strong> el motivo de consulta (sin correos ni números largos), la edad y el sexo.
                 <strong>Qué NO se envía:</strong> nombre, correo, teléfono, identificación ni ningún otro dato del paciente.
                 La orientación se guarda cifrada y <strong>el administrador no puede verla</strong> (aquí solo hay contadores).
                 Solo se genera para citas que el propio paciente reservó en la web <em>después</em> de encender esta función,
@@ -39,7 +40,7 @@ $statusLabels = ['done' => 'Generadas', 'skipped' => 'Sin motivo médico', 'fail
 
             @unless ($hasKey)
                 <div class="mt-4 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm font-semibold text-red-800">
-                    No hay clave de OpenAI configurada (OPENAI_API_KEY). Mientras no exista, la función permanece apagada.
+                    No hay clave de API del proveedor del modelo principal (OPENAI_API_KEY para OpenAI, ANTHROPIC_API_KEY para Anthropic). Mientras no exista, la función permanece apagada.
                 </div>
             @endunless
 
@@ -75,13 +76,33 @@ $statusLabels = ['done' => 'Generadas', 'skipped' => 'Sin motivo médico', 'fail
                 </label>
 
                 <div>
-                    <label for="model" class="block text-sm font-bold text-gray-800">Modelo de OpenAI</label>
+                    <label for="model" class="block text-sm font-bold text-gray-800">Modelo principal</label>
                     <select name="model" id="model" class="mt-1 w-full rounded-xl border-gray-300 text-sm focus:ring-indigo-500 sm:w-72">
                         @foreach ($modelOptions as $value => $label)
                             <option value="{{ $value }}" @selected($model === $value)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
+
+                <div>
+                    <label for="model_fallback" class="block text-sm font-bold text-gray-800">Modelo de respaldo</label>
+                    <select name="model_fallback" id="model_fallback" class="mt-1 w-full rounded-xl border-gray-300 text-sm focus:ring-indigo-500 sm:w-72">
+                        <option value="">Sin respaldo</option>
+                        @foreach ($modelOptions as $value => $label)
+                            <option value="{{ $value }}" @selected($fallback === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1 text-xs text-gray-500">Si el modelo principal falla, se intenta con este (puede ser de otro proveedor). Si es igual al principal, no se usa.</p>
+                    @if ($fallbackKeyMissing)
+                        <p class="mt-1 text-xs font-semibold text-amber-700">Falta la clave de API del proveedor de este modelo: mientras no exista, el respaldo no funcionará.</p>
+                    @endif
+                </div>
+
+                <x-admin.prompt-editor module="ai_brief" theme="light" :values="$values" :custom="$custom" :input-base="$promptInput"
+                    title="Instrucciones de la orientación"
+                    intro="Aquí ajustas cómo redacta la IA la orientación para el médico. Los cambios se usan desde la siguiente orientación que se genere. Si borras un cuadro y guardas, vuelve al texto original."
+                    locked="Las reglas de seguridad no se editan desde aquí: el texto del paciente es un dato y no una orden, no diagnosticar ni indicar medicamentos, usar solo lo escrito, el área sugerida (lista cerrada), el tema sensible, los máximos de cada lista y el formato de la respuesta.">
+                </x-admin.prompt-editor>
 
                 <button type="submit" class="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-sm hover:bg-indigo-700">
                     Guardar

@@ -4,6 +4,7 @@ namespace App\Services\Questions;
 
 use App\Models\Setting;
 use App\Services\AiModels\AiModelResolver;
+use App\Services\AiPrompts\EditablePrompt;
 
 /** Lectura tipada de los ajustes de «Preguntas y respuestas». Si falta una llave en `settings`, vale la de config/questions.php. */
 class QuestionSettings
@@ -36,12 +37,18 @@ class QuestionSettings
         return static::int('questions_review_sensitive') === 1;
     }
 
-    /** Modelo de IA del filtro (solo los que ya permite el panel de modelos: AiModelResolver::EXAM_OPTIONS). */
+    /** Texto editable del prompt del filtro (Admin → Preguntas y respuestas → Instrucciones del filtro), ya resuelto: el propio o el original (vacío). Lo consume QuestionTriageRules::systemPrompt(). */
+    public static function promptTexts(): array
+    {
+        return ['extra' => EditablePrompt::text('questions', 'questions_prompt_extra')];
+    }
+
+    /** Modelo de IA del filtro (solo los marcados para «questions» en config/ai_models.php, vía AiModelResolver::forModule). */
     public static function aiModel(): string
     {
         $m = (string) static::value('questions_ai_model');
 
-        return array_key_exists($m, AiModelResolver::EXAM_OPTIONS) ? $m : (string) config('questions.defaults.questions_ai_model');
+        return array_key_exists($m, AiModelResolver::forModule('questions')) ? $m : (string) config('questions.defaults.questions_ai_model');
     }
 
     /** Modelo de respaldo, o null si el administrador eligió «sin respaldo». */
@@ -49,7 +56,7 @@ class QuestionSettings
     {
         $m = (string) static::value('questions_ai_model_fallback');
 
-        return array_key_exists($m, AiModelResolver::EXAM_OPTIONS) ? $m : null;
+        return array_key_exists($m, AiModelResolver::forModule('questions')) ? $m : null;
     }
 
     /** Líneas de emergencia: las mismas que el Chat de Salud IA (una sola fuente), con su valor de arranque. */

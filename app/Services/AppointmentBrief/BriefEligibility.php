@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Cuándo una cita puede tener orientación IA:
- *  - función encendida y con clave de OpenAI,
+ *  - función encendida y con clave del proveedor del modelo elegido,
  *  - reservada por el propio paciente en la web (channel = web: vio el aviso),
  *  - creada DESPUÉS de encender la función (las anteriores no vieron el aviso),
  *  - confirmada,

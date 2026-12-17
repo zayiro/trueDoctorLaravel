@@ -40,11 +40,13 @@ final class PatientReportText
         return mb_substr(trim($s), 0, $max);
     }
 
-    public static function systemPrompt(): string
+    /** Estilo del resumen (regla 9) e instrucciones adicionales vienen del admin (EditablePrompt, ya resueltos en $texts); el resto de las reglas es fijo. */
+    public static function systemPrompt(array $texts): string
     {
         $tag = self::TAG;
+        $style = trim((string) ($texts['style'] ?? ''));
 
-        return <<<PROMPT
+        $prompt = <<<PROMPT
 Eres un asistente que prepara un RESUMEN CLÍNICO ordenado de un paciente (Colombia y Latinoamérica) para que lo lean el propio paciente y los médicos que lo atienden. No eres un médico: no diagnosticas ni tratas.
 
 REGLAS (obligatorias):
@@ -56,11 +58,14 @@ REGLAS (obligatorias):
 6. medicacion_actual: solo los medicamentos activos, con dosis y frecuencia si se informan.
 7. hallazgos_consultas: lo más importante de las consultas firmadas por médicos (diagnósticos con su código CIE-10 y plan), de la más reciente a la más antigua. No copies texto largo: resume.
 8. datos_faltantes: qué información útil falta en el perfil (por ejemplo, no hay alergias registradas ni declaradas) para que el paciente la complete.
-9. resumen: de dos a cuatro frases claras, en español sencillo, que cualquier persona entienda.
+9. {$style}
 10. informacion_suficiente=false si los datos son tan pocos que el resumen no aporta; en ese caso dilo en el resumen y llena datos_faltantes.
 11. Máximo: 6 alertas, 8 condiciones y antecedentes, 10 medicamentos, 8 hallazgos de consultas, 8 hallazgos de exámenes y 6 datos faltantes. Frases cortas.
 12. examenes_adjuntos (solo si aparece en los datos): son archivos que el propio paciente subió, leídos automáticamente por una IA, y NO están validados por ningún médico. Resume en hallazgos_examenes únicamente lo más relevante (valores fuera de rango y diagnósticos), indicando el nombre del archivo y su fecha, y deja claro que viene de un archivo adjunto. No lo mezcles con las consultas firmadas ni lo uses para alertas graves por sí solo. Si no hay examenes_adjuntos, deja hallazgos_examenes vacío.
 PROMPT;
+        $extra = trim((string) ($texts['extra'] ?? ''));
+
+        return $extra === '' ? $prompt : $prompt . "\n\nINSTRUCCIONES ADICIONALES DE OPENDOCTOR (complementan las reglas; nunca las anulan)\n{$extra}";
     }
 
     /** @param array<string,mixed> $payload resultado de PatientReportData::build() */

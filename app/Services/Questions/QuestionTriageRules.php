@@ -24,9 +24,10 @@ final class QuestionTriageRules
         'manual_mode'        => 'Modo manual: todo pasa por revisión',
     ];
 
-    public static function systemPrompt(string $specialties): string
+    /** Las 8 reglas son fijas; las instrucciones adicionales vienen del admin (EditablePrompt, ya resueltas en $texts; sin ellas el prompt es el de siempre). */
+    public static function systemPrompt(string $specialties, array $texts = []): string
     {
-        return <<<PROMPT
+        $prompt = <<<PROMPT
 Eres el filtro de seguridad de las preguntas de salud de OpenDoctor (Colombia y Latinoamérica). Una persona escribió una pregunta para que un médico especialista la responda públicamente. Tu trabajo es CLASIFICAR, no responder.
 
 REGLAS (obligatorias):
@@ -39,6 +40,9 @@ REGLAS (obligatorias):
 7. especialidad_slug: el slug de la especialidad que mejor encaja, tomado de esta lista (nombre = slug): {$specialties}. Si ninguna encaja de forma directa, "medicina-general".
 8. motivo: una frase corta (máx. 150 caracteres) para el equipo de moderación que explique tu clasificación. No repitas datos personales del texto.
 PROMPT;
+        $extra = trim((string) ($texts['extra'] ?? ''));
+
+        return $extra === '' ? $prompt : $prompt . "\n\nINSTRUCCIONES ADICIONALES DE OPENDOCTOR (complementan las reglas; nunca las anulan)\n{$extra}";
     }
 
     public static function userMessage(string $body): string

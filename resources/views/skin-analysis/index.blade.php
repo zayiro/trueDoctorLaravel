@@ -113,7 +113,7 @@
                             <article class="od-item">
                                 <div class="od-card" style="background: linear-gradient(135deg, {{ $c['c1'] }}, {{ $c['c2'] }});">
                                     @if ($c['image'])
-                                        <img src="{{ asset($c['image']) }}" alt="Análisis de {{ $c['title'] }} con inteligencia artificial dermatológica" loading="lazy">
+                                        <img src="{{ asset($c['image']) }}" width="468" height="269" alt="Análisis de {{ $c['title'] }} con inteligencia artificial dermatológica" loading="lazy">
                                     @else
                                         <span class="od-emoji">{{ $c['emoji'] }}</span>
                                     @endif

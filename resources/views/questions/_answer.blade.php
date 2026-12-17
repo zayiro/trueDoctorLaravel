@@ -2,7 +2,7 @@
 <article class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
     <div class="flex items-center gap-3">
         @if (!empty($answer['photo']))
-            <img src="{{ $answer['photo'] }}" alt="{{ $answer['name'] }}" class="h-12 w-12 rounded-full object-cover" loading="lazy">
+            <img src="{{ $answer['photo'] }}" width="48" height="48" alt="{{ $answer['name'] }}" class="h-12 w-12 rounded-full object-cover" loading="lazy">
         @else
             <span class="flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-600"><x-ui-icon name="shield-check" class="h-6 w-6" /></span>
         @endif

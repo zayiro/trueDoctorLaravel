@@ -162,7 +162,7 @@
                                 <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
                             </button>
 
-                            <img src="{{ $partner->user->profile_photo_url ?? asset('images/default-clinic.png') }}" 
+                            <img src="{{ $partner->user->profile_photo_url ?? asset('images/default-clinic.png') }}" width="128" height="128" 
                                  alt="Foto de perfil de {{ $profileType === 'clinic' ? $partner->name : ucfirst($partner->user->name) }}" 
                                  class="w-32 h-32 rounded-full mx-auto border-4 border-indigo-50 shadow-sm object-cover"
                                  loading="lazy">

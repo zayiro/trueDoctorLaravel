@@ -98,7 +98,7 @@
         {{-- Imagen con tarjetas flotantes --}}
         <div class="relative mb-8 lg:mb-0">
             <div class="rounded-3xl border border-slate-200 bg-slate-50 p-3 sm:p-4 shadow-sm">
-                <img src="{{ asset('images/examenes-medicos-con-ia.jpg') }}"
+                <img src="{{ asset('images/examenes-medicos-con-ia.jpg') }}" width="384" height="393"
                      alt="Análisis de exámenes médicos con inteligencia artificial - Citas médicas en línea"
                      class="h-64 w-full rounded-2xl object-cover sm:h-80 lg:h-96"
                      loading="lazy">

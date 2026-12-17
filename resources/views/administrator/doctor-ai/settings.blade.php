@@ -109,8 +109,8 @@ $statLabels = [
                         <div class="space-y-1">
                             <label for="{{ $key }}" class="text-sm font-bold text-white">{{ $label }}</label>
                             <select id="{{ $key }}" name="{{ $key }}" class="{{ $inputBase }}">
-                                @foreach ($models as $id => $m)
-                                    <option value="{{ $id }}" @selected((string) old($key, $values[$key]) === (string) $id)>{{ $m['label'] }}</option>
+                                @foreach ($models as $id => $modelName)
+                                    <option value="{{ $id }}" @selected((string) old($key, $values[$key]) === (string) $id)>{{ $modelName }}</option>
                                 @endforeach
                             </select>
                             <p class="text-xs text-slate-500">{{ $hint }}</p>
@@ -118,6 +118,12 @@ $statLabels = [
                     @endforeach
                 </div>
             </div>
+
+            <x-admin.prompt-editor module="doctor_ai" :values="$values" :custom="$custom" :input-base="$inputBase"
+                title="Instrucciones del asistente"
+                intro="Aquí ajustas cómo responde el asistente clínico al médico. Los cambios se usan desde la siguiente pregunta de cualquier cita. Si borras un cuadro y guardas, el asistente vuelve al texto original."
+                locked="Las reglas fijas no se editan desde aquí: solo medicina clínica, no usar datos que identifiquen al paciente, temas fuera de ámbito, contexto regional, especialidad del médico y el formato de la respuesta.">
+            </x-admin.prompt-editor>
 
             <button type="submit" class="px-6 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Guardar</button>
         </form>

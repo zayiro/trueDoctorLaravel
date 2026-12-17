@@ -31,7 +31,7 @@ class PatientReportGenerator
         foreach ($plan['order'] as $provider) {
             $model = $plan['models'][$provider];
             try {
-                $res = $client->complete($provider, $model, PatientReportText::systemPrompt(), PatientReportText::userMessage($payload), PatientReportText::schema(), 'informe_clinico');
+                $res = $client->complete($provider, $model, PatientReportText::systemPrompt(PatientReportSettings::promptTexts()), PatientReportText::userMessage($payload), PatientReportText::schema(), 'informe_clinico');
 
                 return [
                     'data'       => PatientReportText::normalize($res['data']),

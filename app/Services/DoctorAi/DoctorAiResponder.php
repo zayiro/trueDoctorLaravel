@@ -6,6 +6,7 @@ use App\Models\Appointment;
 use App\Models\DoctorAiChat;
 use App\Models\DoctorAiMessage;
 use App\Models\User;
+use App\Services\AiPrompts\EditablePrompt;
 use App\Services\Countries\CountryCatalog;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -81,7 +82,11 @@ class DoctorAiResponder
             ->map(fn ($m) => ['role' => $m->role, 'content' => (string) $m->content])->all();
         $history = DoctorAiText::history($rows, (int) config('doctor_ai.history_messages', 12));
 
-        $system = DoctorAiText::system($this->context($appointment, $doctor), max(50, DoctorAiSettings::int('doctor_ai_max_reply_words')));
+        $system = DoctorAiText::system($this->context($appointment, $doctor), max(50, DoctorAiSettings::int('doctor_ai_max_reply_words')), [
+            'what' => EditablePrompt::text('doctor_ai', 'doctor_ai_prompt_what'),
+            'how' => EditablePrompt::text('doctor_ai', 'doctor_ai_prompt_how'),
+            'extra' => EditablePrompt::text('doctor_ai', 'doctor_ai_prompt_extra'),
+        ]);
 
         $result = null;
         $models = array_values(array_unique(array_filter([

@@ -6,7 +6,7 @@
 |--------------------------------------------------------------------------
 | Los valores de "defaults" son los de arranque: el admin los cambia desde
 | "Chat de Salud IA" y quedan en la tabla `settings` (grupo ai_chat).
-| Para ofrecer un modelo nuevo en los selectores, agrégalo en "models".
+| Para ofrecer un modelo nuevo en los selectores, márcalo con 'ai_chat' en config/ai_models.php.
 | Las claves de API NO van aquí ni en el admin: siguen en .env / services.
 */
 
@@ -26,13 +26,6 @@ return [
         '+57' => '🇨🇴 +57', '+54' => '🇦🇷 +54', '+591' => '🇧🇴 +591', '+55' => '🇧🇷 +55',
         '+56' => '🇨🇱 +56', '+593' => '🇪🇨 +593', '+595' => '🇵🇾 +595', '+51' => '🇵🇪 +51',
         '+598' => '🇺🇾 +598', '+58' => '🇻🇪 +58',
-    ],
-
-    // Modelos que el admin puede elegir (valor guardado => datos).
-    'models' => [
-        'claude-sonnet-5-5' => ['label' => 'Claude Sonnet 5.5 (Anthropic)', 'provider' => 'anthropic'],
-        'claude-haiku-5-5'  => ['label' => 'Claude Haiku 5.5 (Anthropic · económico)', 'provider' => 'anthropic'],
-        'gpt-4o'            => ['label' => 'GPT-4o (OpenAI)', 'provider' => 'openai'],
     ],
 
     // Valores de arranque (clave en `settings` => valor).

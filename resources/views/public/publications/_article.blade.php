@@ -49,7 +49,7 @@
     @if($extra->isNotEmpty())
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-8">
             @foreach($extra as $m)
-                <a href="{{ $m->url }}" target="_blank" rel="noopener"><img src="{{ $m->url }}" alt="" loading="lazy" class="w-full h-36 object-cover rounded-xl border border-slate-200"></a>
+                <a href="{{ $m->url }}" target="_blank" rel="noopener"><img src="{{ $m->url }}" width="400" height="144" alt="" loading="lazy" class="w-full h-36 object-cover rounded-xl border border-slate-200"></a>
             @endforeach
         </div>
     @endif

@@ -68,7 +68,7 @@ class ClaudeDriver implements AIVisionDriver
                     ['role' => 'user', 'content' => $userContent],
                 ],
                 'tools' => [$tool],
-                'tool_choice' => ['type' => 'tool', 'name' => 'reportar_analisis_clinico'],
+                // Sin tool_choice forzado: Sonnet 5.5 y Haiku 5.5 lo rechazan (HTTP 400). La orden de usar la herramienta va en el system.
             ]);
 
         if ($response->failed()) {
@@ -79,12 +79,25 @@ class ClaudeDriver implements AIVisionDriver
         $contentBlocks = $response->json('content', []);
         $toolUseBlock = collect($contentBlocks)->firstWhere('type', 'tool_use');
 
-        if (! $toolUseBlock || empty($toolUseBlock['input'])) {
-            Log::error("Claude driver: no se encontró bloque tool_use. Body: " . $response->body());
+        $data = ($toolUseBlock && ! empty($toolUseBlock['input'])) ? $toolUseBlock['input'] : null;
+
+        // Sin tool_choice forzado el modelo puede contestar con JSON en texto: se aprovecha igual (como en AiJsonClient).
+        if ($data === null) {
+            $text = trim((string) collect($contentBlocks)->where('type', 'text')->pluck('text')->implode("\n"));
+            $json = json_decode((string) preg_replace('/^```(?:json)?\s*|\s*```$/i', '', $text), true);
+            $data = (is_array($json) && $json !== []) ? $json : null;
+        }
+
+        if ($data === null) {
+            // Sin el cuerpo de la respuesta: puede repetir datos del examen del paciente.
+            Log::error('Claude driver: no se encontró bloque tool_use ni JSON en texto.', [
+                'stop_reason' => $response->json('stop_reason'),
+                'blocks' => collect($contentBlocks)->pluck('type')->all(),
+            ]);
             throw new \RuntimeException('Claude no devolvió la estructura esperada (tool_use).');
         }
 
-        return $toolUseBlock['input'];
+        return $data;
     }
 
     protected function shouldRetry(\Throwable $e): bool

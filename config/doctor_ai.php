@@ -12,13 +12,7 @@
 
 return [
 
-    // Modelos que el admin puede elegir (valor guardado => datos).
-    'models' => [
-        'claude-sonnet-5-5' => ['label' => 'Claude Sonnet 5.5 (Anthropic)', 'provider' => 'anthropic'],
-        'claude-haiku-5-5'  => ['label' => 'Claude Haiku 5.5 (Anthropic · económico)', 'provider' => 'anthropic'],
-        'gpt-4o'            => ['label' => 'GPT-4o (OpenAI)', 'provider' => 'openai'],
-    ],
-
+    // Los modelos que el admin puede elegir salen de config/ai_models.php (los marcados con 'doctor_ai').
     // Turnos de la conversación que se reenvían a la IA (acota el costo de una cita larga).
     'history_messages' => 12,
 
@@ -35,5 +29,23 @@ return [
         'doctor_ai_send_specialty'    => 1,     // 1 = la especialidad del médico viaja al prompt
         'doctor_ai_model'             => 'claude-sonnet-5-5',
         'doctor_ai_model_fallback'    => 'gpt-4o',
+
+        // Instrucciones del asistente editables desde el admin (el marco, el contexto regional y los LÍMITES son fijos en DoctorAiText).
+        // Si un texto queda vacío en el admin, se usa este original. En «Cómo respondes», __PALABRAS__ es el máximo de palabras de «Límites».
+        'doctor_ai_prompt_max_chars' => 2000,   // tope de caracteres de cada texto editable
+        'doctor_ai_prompt_extra' => '',
+        'doctor_ai_prompt_what' => <<<'TXT'
+        - Medicamentos: para qué se usan, mecanismo en una frase, dosis habituales (adultos y pediatría cuando lo pida), contraindicaciones, interacciones, embarazo y lactancia, ajustes por función renal o hepática y alternativas.
+        - Diagnóstico diferencial: dado el cuadro que describe el médico, qué más considerar, qué señales de alarma descartar y qué estudios podrían ayudar.
+        - Contraste de su hipótesis: si el médico plantea una, evalúala con honestidad: qué la apoya, qué no encaja y qué alternativas conviene tener presentes. No le des la razón por cortesía.
+        - Conductas y guías habituales, aclarando que pueden variar según la guía y el país.
+        TXT,
+        'doctor_ai_prompt_how' => <<<'TXT'
+        - Al grano, en español profesional y cercano. Máximo __PALABRAS__ palabras. Listas cortas solo cuando ayuden; sin encabezados largos.
+        - Usa el principio activo (denominación común). Los nombres comerciales solo como ejemplo y recordando que su disponibilidad varía: que verifique en el vademécum local.
+        - Si un dato depende de edad, peso, función renal u otra condición que no te dijo, dilo y da el rango con esa condición o pregúntalo.
+        - Marca la incertidumbre. Si no estás seguro de una dosis, interacción o norma, dilo con claridad y recomienda verificarla en la fuente oficial. Nunca inventes dosis, presentaciones, estudios ni citas.
+        - Si el cuadro descrito sugiere urgencia, dilo primero, en una línea.
+        TXT,
     ],
 ];

@@ -61,7 +61,7 @@ class QuestionScreening
         $names = Specialty::query()->where('status', 1)->orderBy('name')->get(['name', 'slug'])
             ->map(fn ($s) => "{$s->name} = {$s->slug}")->implode('; ');
 
-        $system = QuestionTriageRules::systemPrompt($names);
+        $system = QuestionTriageRules::systemPrompt($names, QuestionSettings::promptTexts());
         $user   = QuestionTriageRules::userMessage((string) $question->body);
 
         $models = array_values(array_unique(array_filter([QuestionSettings::aiModel(), QuestionSettings::aiFallbackModel()])));

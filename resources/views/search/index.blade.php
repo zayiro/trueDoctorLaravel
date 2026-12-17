@@ -146,7 +146,7 @@
                     <!-- Foto / Icono Lateral Izquierdo -->
                     <div class="flex-shrink-0 text-center">
                         @if($result['user'] && $result['user']->profile_photo_path)
-                            <img src="{{ \Storage::url($result['user']->profile_photo_path) }}" 
+                            <img src="{{ \Storage::url($result['user']->profile_photo_path) }}" width="96" height="96" 
                                  alt="Foto de perfil de {{ $result['title'] }}" 
                                  class="w-24 h-24 rounded-2xl mx-auto mb-3 object-cover border-2 border-indigo-50 shadow-inner"
                                  loading="lazy">

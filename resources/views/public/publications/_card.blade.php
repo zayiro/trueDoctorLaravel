@@ -7,7 +7,7 @@
 <article class="bg-white rounded-2xl border border-slate-200 hover:border-blue-300 hover:shadow-md transition overflow-hidden flex flex-col">
     <a href="{{ route('publications.show', $p->slug) }}" class="block relative bg-slate-100 aspect-[16/9]">
         @if($cover)
-            <img src="{{ $cover->url }}" alt="{{ $p->title }}" loading="lazy" class="w-full h-full object-cover">
+            <img src="{{ $cover->url }}" width="640" height="360" alt="{{ $p->title }}" loading="lazy" class="w-full h-full object-cover">
         @else
             <div class="w-full h-full flex items-center justify-center text-slate-300 text-4xl" aria-hidden="true">✚</div>
         @endif

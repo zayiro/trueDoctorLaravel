@@ -37,7 +37,7 @@
                                             </span>
                                         </div>
                                     @else
-                                        <img src="{{ \Storage::url($image->path) }}"
+                                        <img src="{{ \Storage::url($image->path) }}" width="640" height="360"
                                             alt="Instalación {{ $index + 1 }} de {{ $doctor->user->name }}"
                                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                             loading="lazy">

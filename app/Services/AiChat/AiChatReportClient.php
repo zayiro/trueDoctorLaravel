@@ -17,7 +17,7 @@ class AiChatReportClient
     /** @return array{data: array, tokens_in: int, tokens_out: int, model: string} */
     public function generate(string $model, string $system, string $userMessage): array
     {
-        $provider = config("ai_chat.models.{$model}.provider") ?? (str_starts_with($model, 'gpt-') ? 'openai' : 'anthropic');
+        $provider = (\App\Services\AiModels\AiModelResolver::providerFor($model) === 'openai' ? 'openai' : 'anthropic');
 
         [$raw, $in, $out] = $provider === 'openai'
             ? $this->openai($model, $system, $userMessage)

@@ -13,6 +13,7 @@ use App\Models\Setting;
 use App\Services\Patients\PatientProfileReminderService;
 use App\Services\Patients\PatientProfileScore;
 use App\Services\AiModels\AiModelResolver;
+use App\Services\AiPrompts\EditablePrompt;
 use App\Services\Consents\ConsentService;
 use App\Services\Patients\PatientProfileSettings as S;
 use App\Services\PatientReport\PatientReportSettings as R;
@@ -37,10 +38,15 @@ class PatientProfileSettingController extends Controller
             'patients'     => Patient::count(),
         ];
 
+        $stored = Setting::where('group', 'patient_report')->pluck('value', 'key')->all();
+        [$values, $custom] = EditablePrompt::forAdmin('patient_report', $stored, array_merge(config('ai_prompts.defaults.patient_report'), $stored));
+
         return view('administrator.patient-profile.index', [
             'threshold'   => S::threshold(),
             'weights'     => $weights,
             'aiAnnounced' => S::aiReportAnnounced(),
+            'values'      => $values,
+            'custom'      => $custom,
             'reminders'   => [
                 'enabled'     => S::remindersEnabled(),
                 'per_month'   => S::remindersPerMonth(),
@@ -60,7 +66,7 @@ class PatientProfileSettingController extends Controller
                 'keep'          => R::keepVersions(),
                 'max_histories' => R::maxHistories(),
                 'refresh_hours' => R::refreshHours(),
-                'options'       => AiModelResolver::EXAM_OPTIONS,
+                'options'       => AiModelResolver::examOptions(),
                 'primary'       => R::modelSetting('primary'),
                 'fallback'      => R::modelSetting('fallback'),
                 'now_primary'   => AiModelResolver::examModel('report', 'primary'),
@@ -94,10 +100,13 @@ class PatientProfileSettingController extends Controller
             'pre_hours'             => ['required', 'integer', 'min:1', 'max:168'],
         ];
         $rules += R::adminRules();
+        $rules += EditablePrompt::rules('patient_report', $request);
         foreach (array_keys(PatientProfileScore::SECTIONS) as $key) {
             $rules["weights.$key"] = ['required', 'integer', 'min:0', 'max:100'];
         }
-        $data = $request->validate($rules);
+        EditablePrompt::normalizeRequest('patient_report', $request);
+
+        $data = $request->validate($rules, [], EditablePrompt::attributes('patient_report'));
 
         if (array_sum($data['weights']) <= 0) {
             return back()->withInput()->with('error', 'Al menos una sección debe tener peso mayor que 0.');
@@ -119,6 +128,10 @@ class PatientProfileSettingController extends Controller
         S::set(S::KEY_PRE_ENABLED, !empty($data['pre_enabled']) ? '1' : '0');
         S::set(S::KEY_PRE_HOURS, (string) (int) $data['pre_hours']);
         R::saveAdmin($data);
+
+        foreach (array_keys(EditablePrompt::rules('patient_report')) as $key) {
+            R::set($key, EditablePrompt::storeValue('patient_report', $key, (string) ($data[$key] ?? '')));
+        }
         PatientProfileScore::flush();
         \Illuminate\Support\Facades\Cache::forget('ai-model-alerts'); // el aviso de modelos del dashboard se recalcula
 

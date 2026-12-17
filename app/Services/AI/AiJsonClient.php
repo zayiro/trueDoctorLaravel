@@ -73,11 +73,10 @@ class AiJsonClient
             ->timeout($timeout)->post('https://api.anthropic.com/v1/messages', [
                 'model'       => $model,
                 'max_tokens'  => self::MAX_TOKENS,
-                'temperature' => 0.2,
                 'system'      => $system . " SIEMPRE debes responder usando la herramienta '{$name}'.",
                 'messages'    => [['role' => 'user', 'content' => $user]],
                 'tools'       => [['name' => $name, 'description' => 'Entrega el resultado estructurado.', 'input_schema' => $schema]],
-                'tool_choice' => ['type' => 'tool', 'name' => $name],
+                // Sin temperature ni tool_choice forzado: Sonnet 5.5 y Haiku 5.5 los rechazan (igual que en el Chat de Salud IA). La orden de usar la herramienta va en el system.
             ]);
 
         if ($r->failed()) {
@@ -85,11 +84,19 @@ class AiJsonClient
             throw new RuntimeException("Claude: HTTP {$r->status()}");
         }
 
-        $block = collect($r->json('content', []))->firstWhere('type', 'tool_use');
-        if (!$block || empty($block['input']) || !is_array($block['input'])) {
+        $content = collect($r->json('content', []));
+        $block = $content->firstWhere('type', 'tool_use');
+        $data = (is_array($block) && !empty($block['input']) && is_array($block['input'])) ? $block['input'] : null;
+        if ($data === null) {
+            // Sin herramienta (pasa si el modelo no se fuerza): se aprovecha un JSON escrito en texto, como en el Chat de Salud IA.
+            $text = trim((string) $content->where('type', 'text')->pluck('text')->implode("\n"));
+            $json = json_decode((string) preg_replace('/^```(?:json)?\s*|\s*```$/i', '', $text), true);
+            $data = (is_array($json) && $json !== []) ? $json : null;
+        }
+        if ($data === null) {
             throw new RuntimeException('Claude: no devolvió la estructura esperada');
         }
 
-        return ['data' => $block['input'], 'tokens_in' => (int) $r->json('usage.input_tokens', 0), 'tokens_out' => (int) $r->json('usage.output_tokens', 0)];
+        return ['data' => $data, 'tokens_in' => (int) $r->json('usage.input_tokens', 0), 'tokens_out' => (int) $r->json('usage.output_tokens', 0)];
     }
 }

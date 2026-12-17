@@ -26,6 +26,10 @@ class AiModelMonitor
         'ai_chat_model_fallback' => 'Chat de Salud IA (respaldo)',
         'doctor_ai_model' => 'Chat IA médicos (conversación)', // chatmed-b
         'doctor_ai_model_fallback' => 'Chat IA médicos (respaldo)', // chatmed-b
+        'questions_ai_model' => 'Preguntas y respuestas (revisión)',
+        'questions_ai_model_fallback' => 'Preguntas y respuestas (respaldo)',
+        'ai_brief_model' => 'Orientación IA para el médico',
+        'ai_brief_model_fallback' => 'Orientación IA para el médico (respaldo)',
     ];
 
     /** Id sin sufijo de fecha: claude-sonnet-4-5-20250929 → claude-sonnet-4-5 */
@@ -40,7 +44,7 @@ class AiModelMonitor
         $usage = [];
         $add = function (?string $id, string $place) use (&$usage) {
             $id = self::normalize((string) $id);
-            if ($id !== '') {
+            if ($id !== '' && $id !== 'none') {
                 $usage[$id][] = $place;
             }
         };

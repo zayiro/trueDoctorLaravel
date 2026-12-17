@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Question;
 use App\Models\Setting;
 use App\Services\AiModels\AiModelResolver;
+use App\Services\AiPrompts\EditablePrompt;
 use App\Services\Questions\QuestionIntake;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,17 +21,21 @@ class QuestionSettingController extends Controller
     {
         $stored = Setting::where('group', 'questions')->pluck('value', 'key')->all();
 
+        [$values, $custom] = EditablePrompt::forAdmin('questions', $stored, array_merge(config('questions.defaults'), $stored));
+
         return view('administrator.questions.settings', [
-            'values'      => array_merge(config('questions.defaults'), $stored),
+            'values'      => $values,
+            'custom'      => $custom,
             'stats'       => Question::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')->all(),
             'specialties' => count(QuestionIntake::specialtyOptions()),
-            'models'      => AiModelResolver::EXAM_OPTIONS,
+            'models'      => AiModelResolver::forModule('questions'),
         ]);
     }
 
     public function update(Request $request): RedirectResponse
     {
         $request->merge(['questions_followup_days' => trim((string) $request->input('questions_followup_days'))]);
+        EditablePrompt::normalizeRequest('questions', $request);
 
         $data = $request->validate([
             'questions_enabled'          => ['required', 'in:0,1'],
@@ -43,8 +48,8 @@ class QuestionSettingController extends Controller
             'questions_resend_max'       => ['required', 'integer', 'min:0', 'max:10'],
             'questions_auto_mode'        => ['required', 'in:0,1'],
             'questions_review_sensitive' => ['required', 'in:0,1'],
-            'questions_ai_model'         => ['required', Rule::in(array_keys(AiModelResolver::EXAM_OPTIONS))],
-            'questions_ai_model_fallback' => ['required', Rule::in(array_merge(['none'], array_keys(AiModelResolver::EXAM_OPTIONS)))],
+            'questions_ai_model'         => ['required', Rule::in(array_keys(AiModelResolver::forModule('questions')))],
+            'questions_ai_model_fallback' => ['required', Rule::in(array_merge(['none'], array_keys(AiModelResolver::forModule('questions'))))],
             'questions_rejected_retention_days' => ['required', 'integer', 'min:1', 'max:365'],
             'questions_answer_min_chars' => ['required', 'integer', 'min:20', 'max:1000'],
             'questions_answer_max_chars' => ['required', 'integer', 'min:200', 'max:10000', 'gte:questions_answer_min_chars'],
@@ -56,6 +61,7 @@ class QuestionSettingController extends Controller
             'questions_followup_days'    => ['nullable', 'string', 'max:60', 'regex:/^\s*\d{1,3}(\s*[,;]\s*\d{1,3})*\s*$/'],
             'questions_followup_enabled' => ['required', 'in:0,1'],
             'questions_followup_keep_days' => ['required', 'integer', 'min:1', 'max:730'],
+            ...EditablePrompt::rules('questions', $request),
         ], [
             'questions_followup_days.regex' => 'Escribe los días separados por comas, por ejemplo: 7, 15, 30.',
             'questions_max_chars.gte'       => 'El máximo de caracteres no puede ser menor que el mínimo.',
@@ -71,11 +77,12 @@ class QuestionSettingController extends Controller
             'questions_max_answers' => 'Respuestas por pregunta', 'questions_notify_window_hours' => 'Horas de avisos',
             'questions_unanswered_days' => 'Días sin respuesta',
             'questions_public_per_page' => 'Preguntas por página', 'questions_public_side_max' => 'Preguntas relacionadas',
+            ...EditablePrompt::attributes('questions'),
         ]);
 
         DB::transaction(function () use ($data) {
             foreach ($data as $key => $value) {
-                Setting::updateOrCreate(['key' => $key], ['value' => (string) $value, 'group' => 'questions']);
+                Setting::updateOrCreate(['key' => $key], ['value' => EditablePrompt::storeValue('questions', $key, (string) $value), 'group' => 'questions']);
             }
         });
 

@@ -4,6 +4,7 @@ namespace App\Services\AiChat;
 
 use App\Models\AiChatSession;
 use App\Models\Patient;
+use App\Services\AiPrompts\EditablePrompt;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -17,18 +18,15 @@ use Throwable;
  */
 class AiChatPrompt
 {
-    /** Tope duro de cada texto editable al armar el prompt (el tope que se ve en el admin es menor o igual). */
-    private const HARD_CAP = 6000;
-
     public static function system(AiChatSession $session): string
     {
         $language = $session->locale === 'en' ? 'inglés (English)' : 'español';
         $maxWords = max(80, AiChatSettings::int('ai_chat_max_reply_words'));
         $slugs = implode(', ', AiChatSpecialties::slugs());
 
-        $style = self::block('ai_chat_prompt_style');
-        $method = self::block('ai_chat_prompt_method');
-        $extra = self::block('ai_chat_prompt_extra');
+        $style = EditablePrompt::text('ai_chat', 'ai_chat_prompt_style');
+        $method = EditablePrompt::text('ai_chat', 'ai_chat_prompt_method');
+        $extra = EditablePrompt::text('ai_chat', 'ai_chat_prompt_extra');
         $emergency = self::emergencyLines();
 
         $extraSection = $extra === ''
@@ -66,17 +64,6 @@ CONTEXTO DE ESTA SESIÓN
 PROMPT;
     }
 
-    /** Texto editable ya limpio; si queda vacío (o solo espacios) se usa el original de config. Las instrucciones adicionales sí pueden ir vacías. */
-    private static function block(string $key): string
-    {
-        $text = self::clean((string) AiChatSettings::value($key));
-        if ($text === '' && $key !== 'ai_chat_prompt_extra') {
-            $text = self::clean((string) config("ai_chat.defaults.{$key}"));
-        }
-
-        return mb_substr($text, 0, self::HARD_CAP);
-    }
-
     /** Líneas de emergencia que menciona el chat (una sola línea de texto). */
     public static function emergencyLines(): string
     {
@@ -87,24 +74,6 @@ PROMPT;
         }
 
         return $text !== '' ? mb_substr($text, 0, 300) : 'el número de emergencias de su país';
-    }
-
-    /** Normaliza un texto editable: saltos de línea \n, sin caracteres de control, sin más de una línea en blanco seguida. */
-    public static function clean(string $text): string
-    {
-        $text = str_replace(["\r\n", "\r"], "\n", $text);
-        $text = preg_replace('/[^\P{C}\n\t]+/u', '', $text) ?? $text;
-        $text = preg_replace("/\n{3,}/", "\n\n", $text) ?? $text;
-
-        return trim($text);
-    }
-
-    /** Lo que se guarda en settings: vacío si el texto es igual al original (así los cambios futuros del original sí llegan). */
-    public static function valueToStore(string $key, ?string $value): string
-    {
-        $clean = self::clean((string) $value);
-
-        return $clean === self::clean((string) config("ai_chat.defaults.{$key}")) ? '' : $clean;
     }
 
     /** Se arma aparte para no mezclar variables con el heredoc (y poder probarlo). */
